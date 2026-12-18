@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman Fight v0.1</title>
+  <title>Stickman Fight v0.2</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -16,6 +16,7 @@
       justify-content: center;
       min-height: 100vh;
       gap: 12px;
+      user-select: none;
     }
     h1 { font-size: 20px; letter-spacing: 1px; color: #7dd3fc; }
     canvas {
@@ -25,6 +26,7 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
       max-width: 96vw;
       height: auto;
+      cursor: crosshair;
     }
     .controls {
       font-size: 14px;
@@ -43,13 +45,13 @@
   </style>
 </head>
 <body>
-  <h1>Stickman Fight — v0.1</h1>
+  <h1>Stickman Fight — v0.2</h1>
   <canvas id="game" width="900" height="480"></canvas>
   <div class="controls">
     移動：<kbd>A</kbd> / <kbd>D</kbd> 或 <kbd>←</kbd> / <kbd>→</kbd> ｜
     跳躍：<kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> ｜
-    出拳：<kbd>J</kbd> ｜
-    踢腿：<kbd>K</kbd> ｜
+    出拳：<kbd>滑鼠左鍵</kbd> ｜
+    減速技能（1秒冷卻）：<kbd>滑鼠右鍵</kbd> ｜
     重來：<kbd>R</kbd>
   </div>
 
@@ -60,6 +62,8 @@
     // 場地與物理常數
     const GROUND_Y = 390;
     const GRAVITY = 0.65;
+    const SKILL_COOLDOWN_MAX = 60; // 1 秒（60 幀）
+    const SLOW_DURATION_MAX = 180; // 敵人減速持續 3 秒
 
     // 鍵盤狀態
     const keys = {};
@@ -69,15 +73,26 @@
         e.preventDefault();
       }
       if (e.code === 'KeyR' && gameOver) resetGame();
-      if (e.code === 'KeyJ') triggerAttack('punch');
-      if (e.code === 'KeyK') triggerAttack('kick');
     });
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
     });
 
+    // 滑鼠操作：左鍵出拳、右鍵放減速技能
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault(); // 關閉瀏覽器預設右鍵選單
+    });
+    canvas.addEventListener('mousedown', (e) => {
+      if (gameOver) return;
+      if (e.button === 0) {
+        triggerPunch();
+      } else if (e.button === 2) {
+        triggerSlowSkill();
+      }
+    });
+
     // 遊戲狀態
-    let player, enemies, particles, score, gameOver, spawnTimer, hitStop;
+    let player, enemies, particles, shockwaves, score, gameOver, spawnTimer, hitStop;
 
     function resetGame() {
       player = {
@@ -89,33 +104,33 @@
         onGround: true,
         hp: 100,
         maxHp: 100,
-        attackType: null, // 'punch' | 'kick'
-        attackTimer: 0,
-        attackCooldown: 0,
+        punchTimer: 0,
+        punchCooldown: 0,
+        skillCooldown: 0,
         hurtTimer: 0,
         walkCycle: 0
       };
       enemies = [];
       particles = [];
+      shockwaves = [];
       score = 0;
       gameOver = false;
       spawnTimer = 60;
       hitStop = 0;
     }
 
-    function triggerAttack(type) {
-      if (gameOver || player.attackCooldown > 0) return;
-      player.attackType = type;
-      player.attackTimer = type === 'punch' ? 12 : 16;
-      player.attackCooldown = type === 'punch' ? 18 : 26;
+    // 滑鼠左鍵：出拳
+    function triggerPunch() {
+      if (gameOver || player.punchCooldown > 0) return;
+      player.punchTimer = 12;
+      player.punchCooldown = 18;
 
-      // 攻擊判定範圍
-      const range = type === 'punch' ? 62 : 78;
-      const damage = type === 'punch' ? 25 : 40;
-      const knockback = type === 'punch' ? 9 : 13;
+      const range = 66;
+      const damage = 25;
+      const knockback = 9;
 
       const hitX = player.x + player.facing * (range * 0.55);
-      const hitY = player.y - (type === 'punch' ? 52 : 36);
+      const hitY = player.y - 52;
 
       for (const en of enemies) {
         const dx = en.x - hitX;
@@ -136,6 +151,27 @@
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
+    // 滑鼠右鍵：減速技能（1 秒冷卻，讓敵人速度削減 50%）
+    function triggerSlowSkill() {
+      if (gameOver || player.skillCooldown > 0) return;
+      player.skillCooldown = SKILL_COOLDOWN_MAX;
+
+      // 產生視覺衝擊波
+      shockwaves.push({
+        x: player.x,
+        y: player.y - 40,
+        radius: 16,
+        maxRadius: 950,
+        alpha: 0.9
+      });
+
+      // 把場上所有敵人減速 50%
+      for (const en of enemies) {
+        en.slowTimer = SLOW_DURATION_MAX;
+        spawnSparks(en.x, en.y - 45, '#38bdf8', 8);
+      }
+    }
+
     function spawnEnemy() {
       const fromLeft = Math.random() < 0.5;
       enemies.push({
@@ -146,7 +182,8 @@
         facing: fromLeft ? 1 : -1,
         hp: 50,
         maxHp: 50,
-        speed: 1.8 + Math.min(score / 1500, 2.2),
+        baseSpeed: 1.8 + Math.min(score / 1500, 2.2),
+        slowTimer: 0,
         hurtTimer: 0,
         attackCooldown: 30,
         walkCycle: Math.random() * Math.PI * 2
@@ -174,7 +211,8 @@
       ctx.translate(x, y);
       ctx.scale(facing, 1);
 
-      const stroke = hurtTimer > 0 ? '#ffffff' : color;
+      const isSlowed = !isPlayer && ent.slowTimer > 0;
+      const stroke = hurtTimer > 0 ? '#ffffff' : (isSlowed ? '#67e8f9' : color);
       ctx.strokeStyle = stroke;
       ctx.fillStyle = stroke;
       ctx.lineWidth = 4;
@@ -182,7 +220,7 @@
       ctx.lineJoin = 'round';
 
       const swing = Math.sin(walkCycle) * 14;
-      const attacking = isPlayer && ent.attackTimer > 0;
+      const punching = isPlayer && ent.punchTimer > 0;
 
       // 頭
       ctx.beginPath();
@@ -197,7 +235,7 @@
 
       // 手臂
       ctx.beginPath();
-      if (attacking && ent.attackType === 'punch') {
+      if (punching) {
         // 出拳姿勢
         ctx.moveTo(0, -54);
         ctx.lineTo(36, -54);
@@ -213,41 +251,38 @@
 
       // 雙腿
       ctx.beginPath();
-      if (attacking && ent.attackType === 'kick') {
-        // 踢腿姿勢
-        ctx.moveTo(0, -30);
-        ctx.lineTo(42, -38);
-        ctx.moveTo(0, -30);
-        ctx.lineTo(-10, 0);
-      } else {
-        ctx.moveTo(0, -30);
-        ctx.lineTo(swing, 0);
-        ctx.moveTo(0, -30);
-        ctx.lineTo(-swing, 0);
-      }
+      ctx.moveTo(0, -30);
+      ctx.lineTo(swing, 0);
+      ctx.moveTo(0, -30);
+      ctx.lineTo(-swing, 0);
       ctx.stroke();
 
-      // 拳頭/腳部特效光暈
-      if (attacking) {
+      // 拳頭特效光暈
+      if (punching) {
         ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
         ctx.beginPath();
-        if (ent.attackType === 'punch') {
-          ctx.arc(40, -54, 8, 0, Math.PI * 2);
-        } else {
-          ctx.arc(46, -38, 10, 0, Math.PI * 2);
-        }
+        ctx.arc(40, -54, 8, 0, Math.PI * 2);
         ctx.fill();
       }
 
       ctx.restore();
 
-      // 敵人頭上血條
-      if (!isPlayer && ent.hp < ent.maxHp) {
-        const w = 34;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(x - w / 2, y - 94, w, 5);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(x - w / 2, y - 94, w * (ent.hp / ent.maxHp), 5);
+      // 敵人頭上血條與減速標記
+      if (!isPlayer) {
+        if (ent.hp < ent.maxHp) {
+          const w = 34;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x - w / 2, y - 94, w, 5);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(x - w / 2, y - 94, w * (ent.hp / ent.maxHp), 5);
+        }
+        if (isSlowed) {
+          ctx.fillStyle = '#67e8f9';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SLOW 50%', x, y - 100);
+          ctx.textAlign = 'left';
+        }
       }
     }
 
@@ -293,8 +328,9 @@
       player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
 
       if (moving && player.onGround) player.walkCycle += 0.25;
-      if (player.attackTimer > 0) player.attackTimer--;
-      if (player.attackCooldown > 0) player.attackCooldown--;
+      if (player.punchTimer > 0) player.punchTimer--;
+      if (player.punchCooldown > 0) player.punchCooldown--;
+      if (player.skillCooldown > 0) player.skillCooldown--;
       if (player.hurtTimer > 0) player.hurtTimer--;
 
       // 生成紅色火柴人敵人
@@ -306,14 +342,18 @@
 
       // 更新敵人
       for (const en of enemies) {
+        if (en.slowTimer > 0) en.slowTimer--;
+        const speedMultiplier = en.slowTimer > 0 ? 0.5 : 1.0; // 減速 50%
+        const currentSpeed = en.baseSpeed * speedMultiplier;
+
         if (en.hurtTimer > 0) {
           en.hurtTimer--;
         } else {
           const dx = player.x - en.x;
           en.facing = dx >= 0 ? 1 : -1;
           if (Math.abs(dx) > 36) {
-            en.vx += (en.facing * en.speed - en.vx) * 0.2;
-            en.walkCycle += 0.18;
+            en.vx += (en.facing * currentSpeed - en.vx) * 0.2;
+            en.walkCycle += 0.18 * speedMultiplier;
           } else {
             en.vx *= 0.7;
             // 攻擊玩家
@@ -339,6 +379,13 @@
           en.vy = 0;
         }
       }
+
+      // 更新衝擊波
+      for (const sw of shockwaves) {
+        sw.radius += 28;
+        sw.alpha -= 0.04;
+      }
+      shockwaves = shockwaves.filter((sw) => sw.alpha > 0);
 
       // 更新粒子
       for (const p of particles) {
@@ -369,6 +416,17 @@
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(0, GROUND_Y, canvas.width, 4);
 
+      // 畫減速技能衝擊波
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${sw.alpha})`;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // 畫火柴人
       drawStickman(player, '#38bdf8', true);
       for (const en of enemies) {
@@ -383,7 +441,7 @@
       }
       ctx.globalAlpha = 1;
 
-      // UI: 血量條與分數
+      // UI: 血量條
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(20, 20, 220, 20);
       ctx.fillStyle = player.hp > 35 ? '#22c55e' : '#ef4444';
@@ -395,6 +453,27 @@
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 16px sans-serif';
       ctx.fillText(`HP: ${player.hp}`, 28, 36);
+
+      // UI: 減速技能冷卻條
+      const cdRatio = 1 - player.skillCooldown / SKILL_COOLDOWN_MAX;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 48, 220, 16);
+      ctx.fillStyle = player.skillCooldown === 0 ? '#38bdf8' : '#64748b';
+      ctx.fillRect(22, 50, 216 * cdRatio, 12);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(20, 48, 220, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(
+        player.skillCooldown === 0 ? 'SLOW SKILL: READY (右鍵)' : `COOLING: ${(player.skillCooldown / 60).toFixed(1)}s`,
+        28,
+        60
+      );
+
+      // UI: 分數
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 16px sans-serif';
       ctx.fillText(`SCORE: ${score}`, canvas.width - 140, 36);
 
       if (gameOver) {
