@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman Fight v0.5</title>
+  <title>Stickman Fight v0.6</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -45,14 +45,15 @@
   </style>
 </head>
 <body>
-  <h1>Stickman Fight — v0.5</h1>
+  <h1>Stickman Fight — v0.6</h1>
   <canvas id="game" width="900" height="480"></canvas>
   <div class="controls">
     移動：<kbd>A</kbd> / <kbd>D</kbd> 或 <kbd>←</kbd> / <kbd>→</kbd> ｜
     跳躍：<kbd>W</kbd> / <kbd>↑</kbd> ｜
     向下穿過平台：<kbd>S</kbd> / <kbd>↓</kbd> ｜
-    遠程追蹤：<kbd>滑鼠左鍵</kbd> ｜
-    減速技能：<kbd>滑鼠右鍵</kbd> ｜
+    輕點左鍵：追蹤彈 ｜
+    長按左鍵：蓄力大光球 ｜
+    右鍵：減速技能 ｜
     大招：<kbd>Space</kbd> ｜
     重來：<kbd>R</kbd>
   </div>
@@ -67,13 +68,14 @@
     const SKILL_COOLDOWN_MAX = 60; // 右鍵減速技能 1 秒冷卻
     const SLOW_DURATION_MAX = 180; // 減速持續 3 秒
 
-    // 遊戲數值平衡常數（v0.5 調整）
+    // 遊戲數值平衡常數（v0.6）
     const PLAYER_MAX_HP = 250;
-    const ENEMY_MAX_HP = 100;      // 敵人血量提高
+    const ENEMY_MAX_HP = 100;
     const ENEMY_DAMAGE = 5;
     const MAX_ENEMIES = 4;
-    const ULT_MAX = 100;           // 大招能量上限
-    const ULT_DAMAGE = 80;         // 大招傷害
+    const ULT_MAX = 100;
+    const ULT_DAMAGE = 80;
+    const CHARGE_FRAMES_MAX = 42; // 長按約 0.7 秒蓄滿大光球
 
     // 地形：懸空平台清單
     const PLATFORMS = [
@@ -98,16 +100,27 @@
       keys[e.code] = false;
     });
 
-    // 滑鼠操作
+    // 滑鼠狀態（用於長按蓄力）
+    let isCharging = false;
+    let chargeFrames = 0;
+
     canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
     });
     canvas.addEventListener('mousedown', (e) => {
       if (gameOver) return;
       if (e.button === 0) {
-        triggerHomingShot();
+        isCharging = true;
+        chargeFrames = 0;
       } else if (e.button === 2) {
         triggerSlowSkill();
+      }
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0 && isCharging) {
+        releaseShot();
+        isCharging = false;
+        chargeFrames = 0;
       }
     });
 
@@ -125,8 +138,8 @@
         onGround: true,
         hp: PLAYER_MAX_HP,
         maxHp: PLAYER_MAX_HP,
-        ult: 50, // 開場先給一半能量，方便體驗大招
-        powerTimer: 0, // 強化道具持續時間
+        ult: 50,
+        powerTimer: 0,
         attackTimer: 0,
         attackCooldown: 0,
         skillCooldown: 0,
@@ -134,6 +147,8 @@
         walkCycle: 0,
         dropTimer: 0
       };
+      isCharging = false;
+      chargeFrames = 0;
       enemies = [];
       projectiles = [];
       items = [];
@@ -143,7 +158,7 @@
       score = 0;
       gameOver = false;
       spawnTimer = 80;
-      itemTimer = 260; // 大約 4 秒後掉落第一個道具
+      itemTimer = 260;
       hitStop = 0;
       shakeTimer = 0;
       ultFlash = 0;
@@ -195,41 +210,54 @@
       return nearest;
     }
 
-    // 滑鼠左鍵：發射遠程追蹤能量彈
-    function triggerHomingShot() {
+    // 鬆開左鍵：依據蓄力時間發射「普通彈」或「蓄力大光球」
+    function releaseShot() {
       if (gameOver || player.attackCooldown > 0) return;
-      player.attackTimer = 10;
-      player.attackCooldown = 16;
 
-      const startX = player.x + player.facing * 24;
+      const isCharged = chargeFrames >= 26; // 按住超過約 0.45 秒即為蓄力大光球
+      player.attackTimer = isCharged ? 16 : 10;
+      player.attackCooldown = isCharged ? 22 : 14;
+
+      const startX = player.x + player.facing * 26;
       const startY = player.y - 52;
       const target = findNearestEnemy(startX, startY);
 
-      let vx = player.facing * 7.5;
+      const speed = isCharged ? 9.6 : 8.2;
+      let vx = player.facing * speed;
       let vy = 0;
       if (target) {
         player.facing = target.x >= player.x ? 1 : -1;
         const dx = target.x - startX;
         const dy = (target.y - 42) - startY;
         const dist = Math.hypot(dx, dy) || 1;
-        vx = (dx / dist) * 7.5;
-        vy = (dy / dist) * 7.5;
+        vx = (dx / dist) * speed;
+        vy = (dy / dist) * speed;
       }
 
       const powered = player.powerTimer > 0;
+      const baseDamage = isCharged ? 70 : 25;
+      const finalDamage = powered ? baseDamage * 2 : baseDamage;
+
       projectiles.push({
         x: startX,
         y: startY,
         vx,
         vy,
-        speed: powered ? 9.5 : 8.2,
-        damage: powered ? 50 : 25,
+        speed: powered ? speed + 1.2 : speed,
+        damage: finalDamage,
+        radius: isCharged ? 18 : (powered ? 9 : 7),
+        isCharged,
         powered,
-        life: 180,
+        life: 200,
         trail: []
       });
 
-      spawnSparks(startX, startY, powered ? '#c084fc' : '#fde047', 6);
+      if (isCharged) {
+        shakeTimer = 6;
+        spawnSparks(startX, startY, '#fb923c', 16);
+      } else {
+        spawnSparks(startX, startY, powered ? '#c084fc' : '#fde047', 6);
+      }
     }
 
     // 滑鼠右鍵：減速技能
@@ -294,9 +322,8 @@
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
-    // 生成道具（會掉落在主地板或某個懸空平台上）
     function spawnItem() {
-      if (items.length >= 2) return; // 場上最多同時保留 2 個道具
+      if (items.length >= 2) return;
       const types = ['heal', 'ult', 'power'];
       const type = types[Math.floor(Math.random() * types.length)];
 
@@ -389,7 +416,7 @@
 
       // 手臂
       ctx.beginPath();
-      if (casting) {
+      if (casting || (isPlayer && isCharging)) {
         ctx.moveTo(0, -54);
         ctx.lineTo(30, -52);
         ctx.moveTo(0, -54);
@@ -410,8 +437,26 @@
       ctx.lineTo(-swing, 0);
       ctx.stroke();
 
-      // 發射光球
-      if (casting) {
+      // 蓄力中的光球特效
+      if (isPlayer && isCharging && chargeFrames > 4) {
+        const ratio = Math.min(1, chargeFrames / CHARGE_FRAMES_MAX);
+        const isFull = chargeFrames >= 26;
+        const r = 4 + ratio * 16 + (isFull ? Math.sin(chargeFrames * 0.8) * 2.5 : 0);
+        const orbColor = ent.powerTimer > 0 ? '#c084fc' : (isFull ? '#fb923c' : '#fde047');
+
+        ctx.save();
+        ctx.shadowColor = orbColor;
+        ctx.shadowBlur = isFull ? 20 : 10;
+        ctx.fillStyle = orbColor;
+        ctx.beginPath();
+        ctx.arc(34, -52, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(34, -52, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (casting) {
         ctx.fillStyle = ent.powerTimer > 0 ? 'rgba(192, 132, 252, 0.9)' : 'rgba(250, 204, 21, 0.85)';
         ctx.beginPath();
         ctx.arc(32, -52, 7, 0, Math.PI * 2);
@@ -479,6 +524,11 @@
         return;
       }
 
+      // 蓄力計時
+      if (isCharging && chargeFrames < CHARGE_FRAMES_MAX) {
+        chargeFrames++;
+      }
+
       // 玩家移動
       const moveSpeed = 4.8;
       let moving = false;
@@ -529,10 +579,10 @@
       itemTimer--;
       if (itemTimer <= 0) {
         spawnItem();
-        itemTimer = 360 + Math.floor(Math.random() * 180); // 每 6~9 秒掉落一次
+        itemTimer = 360 + Math.floor(Math.random() * 180);
       }
 
-      // 更新道具與拾取判定（碰到就直接生效）
+      // 道具拾取
       for (const it of items) {
         it.bob += 0.08;
         it.life--;
@@ -548,7 +598,7 @@
             addFloatingText(it.x, it.y - 16, '+50 能量', '#fde047');
             spawnSparks(it.x, it.y, '#facc15', 14);
           } else {
-            player.powerTimer = 300; // 5 秒攻擊力翻倍
+            player.powerTimer = 300;
             addFloatingText(it.x, it.y - 16, '攻擊翻倍 5s!', '#c084fc');
             spawnSparks(it.x, it.y, '#a855f7', 14);
           }
@@ -561,7 +611,7 @@
       for (const proj of projectiles) {
         proj.life--;
         proj.trail.push({ x: proj.x, y: proj.y });
-        if (proj.trail.length > 8) proj.trail.shift();
+        if (proj.trail.length > (proj.isCharged ? 12 : 8)) proj.trail.shift();
 
         const target = findNearestEnemy(proj.x, proj.y);
         if (target) {
@@ -580,20 +630,51 @@
         for (const en of enemies) {
           const dx = en.x - proj.x;
           const dy = (en.y - 42) - proj.y;
-          if (Math.hypot(dx, dy) < 28) {
-            en.hp -= proj.damage;
-            en.vx = (proj.vx >= 0 ? 1 : -1) * 6;
-            en.vy = -3.2;
-            en.hurtTimer = 10;
-            hitStop = 1;
-            proj.life = 0;
-            player.ult = Math.min(ULT_MAX, player.ult + 10); // 命中集氣
-            spawnSparks(proj.x, proj.y, proj.powered ? '#c084fc' : '#fde047', 12);
-            if (en.hp <= 0) {
-              score += 100;
-              player.ult = Math.min(ULT_MAX, player.ult + 15); // 擊殺額外集氣
-              spawnSparks(en.x, en.y - 40, '#ef4444', 18);
+          if (Math.hypot(dx, dy) < proj.radius + 22) {
+            if (proj.isCharged) {
+              // 蓄力大光球：範圍爆炸傷害 + 擊飛 + 震動
+              shakeTimer = 10;
+              hitStop = 3;
+              shockwaves.push({
+                x: proj.x,
+                y: proj.y,
+                radius: 12,
+                alpha: 0.9,
+                color: proj.powered ? '192, 132, 252' : '251, 146, 60'
+              });
+              for (const other of enemies) {
+                const od = Math.hypot(other.x - proj.x, (other.y - 42) - proj.y);
+                if (od < 95) {
+                  other.hp -= proj.damage;
+                  other.vx = (other.x >= proj.x ? 1 : -1) * 11;
+                  other.vy = -6;
+                  other.hurtTimer = 14;
+                  addFloatingText(other.x, other.y - 78, `-${proj.damage}`, '#fb923c');
+                  if (other.hp <= 0) {
+                    score += 100;
+                    player.ult = Math.min(ULT_MAX, player.ult + 18);
+                    spawnSparks(other.x, other.y - 40, '#ef4444', 20);
+                  }
+                }
+              }
+              player.ult = Math.min(ULT_MAX, player.ult + 20);
+              spawnSparks(proj.x, proj.y, proj.powered ? '#c084fc' : '#fb923c', 20);
+            } else {
+              // 普通追蹤彈
+              en.hp -= proj.damage;
+              en.vx = (proj.vx >= 0 ? 1 : -1) * 6;
+              en.vy = -3.2;
+              en.hurtTimer = 10;
+              hitStop = 1;
+              player.ult = Math.min(ULT_MAX, player.ult + 10);
+              spawnSparks(proj.x, proj.y, proj.powered ? '#c084fc' : '#fde047', 12);
+              if (en.hp <= 0) {
+                score += 100;
+                player.ult = Math.min(ULT_MAX, player.ult + 15);
+                spawnSparks(en.x, en.y - 40, '#ef4444', 18);
+              }
             }
+            proj.life = 0;
             break;
           }
         }
@@ -645,14 +726,14 @@
         applyPhysicsAndPlatforms(en, false);
       }
 
-      // 更新衝擊波
+      // 衝擊波
       for (const sw of shockwaves) {
         sw.radius += 28;
         sw.alpha -= 0.04;
       }
       shockwaves = shockwaves.filter((sw) => sw.alpha > 0);
 
-      // 更新粒子與飄字
+      // 粒子與飄字
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
@@ -712,149 +793,3 @@
         ctx.stroke();
         ctx.restore();
       }
-
-      // 道具
-      for (const it of items) {
-        drawItem(it);
-      }
-
-      // 火柴人
-      drawStickman(player, '#38bdf8', true);
-      for (const en of enemies) {
-        drawStickman(en, '#ef4444', false);
-      }
-
-      // 追蹤能量彈
-      for (const proj of projectiles) {
-        if (proj.trail.length > 1) {
-          ctx.save();
-          ctx.strokeStyle = proj.powered ? 'rgba(192, 132, 252, 0.5)' : 'rgba(253, 224, 71, 0.45)';
-          ctx.lineWidth = proj.powered ? 6 : 4;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(proj.trail[0].x, proj.trail[0].y);
-          for (const t of proj.trail) ctx.lineTo(t.x, t.y);
-          ctx.stroke();
-          ctx.restore();
-        }
-        ctx.fillStyle = proj.powered ? '#c084fc' : '#fde047';
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, proj.powered ? 9 : 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 粒子特效
-      for (const p of particles) {
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = Math.max(0, p.life / 25);
-        ctx.fillRect(p.x, p.y, 4, 4);
-      }
-      ctx.globalAlpha = 1;
-
-      // 飄字提示
-      for (const ft of floatingTexts) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, ft.life / 45);
-        ctx.fillStyle = ft.color;
-        ctx.font = 'bold 15px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
-      }
-
-      // 大招閃光
-      if (ultFlash > 0) {
-        ctx.fillStyle = `rgba(254, 240, 138, ${ultFlash})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      ctx.restore();
-
-      // UI: 血量條
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(20, 18, 220, 20);
-      ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(22, 20, 216 * (player.hp / player.maxHp), 16);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(20, 18, 220, 20);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(`HP: ${player.hp} / ${player.maxHp}`, 28, 33);
-
-      // UI: 大招能量條 (Space)
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(20, 44, 220, 18);
-      ctx.fillStyle = player.ult >= ULT_MAX ? '#facc15' : '#f97316';
-      ctx.fillRect(22, 46, 216 * (player.ult / ULT_MAX), 14);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(20, 44, 220, 18);
-      ctx.fillStyle = player.ult >= ULT_MAX ? '#0f172a' : '#f8fafc';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(
-        player.ult >= ULT_MAX ? 'ULT READY! 按 Space 釋放' : `ULT: ${player.ult}%`,
-        28,
-        57
-      );
-
-      // UI: 減速技能冷卻條
-      const cdRatio = 1 - player.skillCooldown / SKILL_COOLDOWN_MAX;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(20, 68, 220, 16);
-      ctx.fillStyle = player.skillCooldown === 0 ? '#38bdf8' : '#64748b';
-      ctx.fillRect(22, 70, 216 * cdRatio, 12);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(20, 68, 220, 16);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(
-        player.skillCooldown === 0 ? 'SLOW SKILL: READY (右鍵)' : `COOLING: ${(player.skillCooldown / 60).toFixed(1)}s`,
-        28,
-        80
-      );
-
-      // UI: 分數與場上敵人數
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(`SCORE: ${score}`, canvas.width - 140, 34);
-      ctx.font = '13px sans-serif';
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(`ENEMIES: ${enemies.length} / ${MAX_ENEMIES}`, canvas.width - 140, 56);
-
-      if (player.powerTimer > 0) {
-        ctx.fillStyle = '#c084fc';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillText(`⚔ 強化剩餘: ${(player.powerTimer / 60).toFixed(1)}s`, canvas.width - 140, 78);
-      }
-
-      if (gameOver) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#f87171';
-        ctx.font = 'bold 42px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 16);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '20px sans-serif';
-        ctx.fillText(`最終分數: ${score} ｜ 按 R 鍵重新開始`, canvas.width / 2, canvas.height / 2 + 26);
-        ctx.textAlign = 'left';
-      }
-    }
-
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    resetGame();
-    loop();
-  </script>
-</body>
-</html>
