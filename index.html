@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman Fight v1.0</title>
+  <title>Stickman World v2.0</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #141824;
+      background: #0f172a;
       color: #f4f6fb;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       display: flex;
@@ -15,20 +15,47 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      gap: 10px;
+      gap: 8px;
       user-select: none;
     }
-    h1 { font-size: 20px; letter-spacing: 1px; color: #7dd3fc; }
+    .header {
+      width: 960px;
+      max-width: 96vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    h1 { font-size: 18px; letter-spacing: 0.5px; color: #7dd3fc; }
+    .zone-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .zone-btn {
+      padding: 5px 10px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .zone-btn:hover { border-color: #38bdf8; color: #ffffff; }
+    .zone-btn.active { background: #0284c7; border-color: #7dd3fc; color: #ffffff; }
     .game-wrapper {
       position: relative;
-      width: 900px;
+      width: 960px;
       max-width: 96vw;
     }
     canvas {
       display: block;
       width: 100%;
       height: auto;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      background: #0f172a;
       border: 2px solid #38bdf8;
       border-radius: 10px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -37,10 +64,10 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.9);
       border-radius: 10px;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: center;
       gap: 16px;
       padding: 16px;
@@ -52,22 +79,16 @@
       background: #1e293b;
       border: 1px solid #38bdf8;
       border-radius: 12px;
-      padding: 14px 16px;
-      width: 500px;
+      padding: 16px 18px;
+      width: 440px;
       max-width: 100%;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    .panel-lb { width: 320px; }
-    .panel h2 {
-      font-size: 16px;
-      color: #7dd3fc;
-      margin-bottom: 10px;
-      text-align: center;
-    }
+    .panel-wide { width: 520px; }
+    .panel h2 { font-size: 16px; color: #7dd3fc; margin-bottom: 10px; text-align: center; }
     .status-bar {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 8px;
@@ -75,199 +96,111 @@
       margin-bottom: 10px;
       font-size: 13px;
     }
-    .gold-text { color: #fde047; font-weight: bold; }
-    .lv-text { color: #38bdf8; font-weight: bold; }
-    .input-group {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 10px;
-    }
+    .input-group { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
     .input-group label { font-size: 12px; color: #cbd5e1; white-space: nowrap; }
     .input-group input {
-      flex: 1;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 14px;
-      outline: none;
-    }
-    .input-group input:focus { border-color: #38bdf8; }
-    .selector-label {
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-bottom: 5px;
-      display: block;
+      flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; font-size: 14px; outline: none;
     }
     .option-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      gap: 7px;
       margin-bottom: 10px;
-    }
-    .option-grid-weapons {
-      grid-template-columns: repeat(3, 1fr);
     }
     .option-card {
       background: #0f172a;
       border: 2px solid #334155;
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 8px 10px;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      font-size: 11px;
-      line-height: 1.3;
+      font-size: 12px;
+      line-height: 1.35;
     }
     .option-card:hover { border-color: #64748b; }
-    .option-card.active {
-      border-color: #38bdf8;
-      background: #172554;
-    }
-    .option-card.locked {
-      border-color: #475569;
-      background: #0f172a;
-      opacity: 0.92;
-    }
-    .option-title {
-      font-weight: bold;
-      color: #f8fafc;
-      font-size: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .option-desc { color: #94a3b8; font-size: 10.5px; margin-top: 2px; }
-    .badge-price {
-      background: #ca8a04;
-      color: #0f172a;
-      font-size: 10px;
-      font-weight: bold;
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-    .badge-melee {
-      color: #fb923c;
-      font-size: 10px;
-    }
-    .badge-ranged {
-      color: #38bdf8;
-      font-size: 10px;
-    }
+    .option-card.active { border-color: #38bdf8; background: #172554; }
+    .option-title { font-weight: bold; color: #f8fafc; display: flex; justify-content: space-between; }
+    .option-desc { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+    .badge-price { background: #ca8a04; color: #0f172a; font-size: 10px; font-weight: bold; padding: 1px 5px; border-radius: 4px; }
     .btn {
-      width: 100%;
-      padding: 9px 14px;
-      border: none;
-      border-radius: 8px;
-      background: #0ea5e9;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: background 0.15s;
+      width: 100%; padding: 9px 14px; border: none; border-radius: 8px;
+      background: #0ea5e9; color: #fff; font-size: 14px; font-weight: bold; cursor: pointer;
     }
     .btn:hover { background: #0284c7; }
-    .btn-secondary { background: #334155; margin-top: 7px; font-size: 12px; padding: 7px 10px; }
+    .btn-secondary { background: #334155; margin-top: 7px; font-size: 12px; padding: 7px; }
     .btn-secondary:hover { background: #475569; }
-    .leaderboard-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 10px;
-      min-height: 150px;
-    }
+    .shop-msg { min-height: 18px; font-size: 12px; text-align: center; margin-bottom: 6px; color: #4ade80; }
+    .leaderboard-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
     .leaderboard-list li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 9px;
-      background: #0f172a;
-      border-radius: 6px;
-      font-size: 12px;
-      border-left: 3px solid #38bdf8;
+      display: flex; justify-content: space-between; padding: 6px 10px;
+      background: #0f172a; border-radius: 6px; font-size: 12px; border-left: 3px solid #38bdf8;
     }
-    .leaderboard-list li.rank-1 { border-left-color: #facc15; }
-    .leaderboard-list li.rank-2 { border-left-color: #cbd5e1; }
-    .leaderboard-list li.rank-3 { border-left-color: #fb923c; }
-    .lb-empty {
-      color: #94a3b8;
-      font-size: 12px;
-      text-align: center;
-      padding: 36px 0;
-    }
-    .lb-score { color: #fde047; font-weight: bold; }
-    .shop-msg {
-      min-height: 18px;
-      font-size: 12px;
-      color: #4ade80;
-      text-align: center;
-      margin-bottom: 6px;
-    }
-    .controls {
-      font-size: 13px;
-      color: #cbd5e1;
-      text-align: center;
-      line-height: 1.6;
-    }
-    kbd {
-      background: #334155;
-      border: 1px solid #64748b;
-      border-radius: 4px;
-      padding: 2px 6px;
-      font-size: 12px;
-      color: #f8fafc;
-    }
+    .controls { font-size: 12.5px; color: #cbd5e1; text-align: center; line-height: 1.5; }
+    kbd { background: #334155; border: 1px solid #64748b; border-radius: 4px; padding: 1px 5px; font-size: 11px; color: #f8fafc; }
   </style>
 </head>
 <body>
-  <h1>Stickman Fight — v1.0 (RPG Edition)</h1>
-  <div class="game-wrapper">
-    <canvas id="game" width="900" height="480"></canvas>
+  <div class="header">
+    <h1>Stickman Open World — v2.0</h1>
+    <div class="zone-bar" id="zoneBar">
+      <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
+      <button class="zone-btn" data-zone="wild">🌲 野外刷怪</button>
+      <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場決鬥</button>
+      <button class="zone-btn" data-zone="boss">🔥 秘境BOSS</button>
+    </div>
+  </div>
 
-    <!-- 登入、商店與配裝介面 -->
+  <div class="game-wrapper">
+    <canvas id="game" width="960" height="480"></canvas>
+
+    <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>⚔️ 登入、升級與商店</h2>
+        <h2>🌍 歡迎來到火柴人大世界</h2>
         <div class="status-bar">
-          <span class="lv-text" id="profileLvText">Lv.1 (EXP 0/100)</span>
-          <span class="gold-text" id="profileGoldText">💰 0 金幣</span>
+          <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1</span>
+          <span style="color:#fde047;font-weight:bold;" id="loginGoldText">💰 0 金幣</span>
         </div>
         <div class="input-group">
-          <label for="playerNameInput">遊戲暱稱：</label>
+          <label for="playerNameInput">你的暱稱：</label>
           <input id="playerNameInput" type="text" maxlength="14" placeholder="例如：Daniel" />
         </div>
-
-        <span class="selector-label">職業（點擊已解鎖裝備 / 點擊鎖定項目用金幣購買）：</span>
-        <div id="classGrid" class="option-grid"></div>
-
-        <span class="selector-label">武器（包含 <span class="badge-melee">近戰</span> 與 <span class="badge-ranged">遠程</span>）：</span>
-        <div id="weaponGrid" class="option-grid option-grid-weapons"></div>
-
-        <div id="shopMsg" class="shop-msg"></div>
-        <button id="startBtn" class="btn">開始戰鬥！</button>
+        <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin-bottom:12px;">
+          • <b>主城村莊</b>：找鐵匠買武器、找導師換職業、找長老補血<br>
+          • <b>野外森林</b>：自由刷怪賺金幣與經驗升級<br>
+          • <b>鬥獸場</b>：1v1 兩人決鬥拿高額獎金<br>
+          • <b>秘境祭壇</b>：單獨挑戰暗影大 BOSS
+        </p>
+        <button id="startBtn" class="btn">進入大世界</button>
       </div>
-
-      <div class="panel panel-lb">
-        <h2>🏆 排行榜 (Top 5)</h2>
+      <div class="panel" style="width:320px;">
+        <h2>🏆 英雄排行榜 (Top 5)</h2>
         <ul id="loginLeaderboard" class="leaderboard-list"></ul>
-        <button id="clearLbBtn" class="btn btn-secondary">清空排行榜</button>
         <button id="resetSaveBtn" class="btn btn-secondary">重置存檔（金幣/等級/解鎖）</button>
       </div>
     </div>
 
-    <!-- Game Over 介面 -->
-    <div id="gameOverOverlay" class="overlay hidden">
-      <div class="panel panel-lb" style="text-align: center;">
-        <h2 style="color: #f87171; font-size: 22px;">GAME OVER</h2>
-        <p id="finalStats" style="margin-bottom: 14px; line-height: 1.7; font-size: 14px;"></p>
-        <button id="retryBtn" class="btn">再玩一次 (R)</button>
-        <button id="backToLoginBtn" class="btn btn-secondary">回商店 / 換職業與武器</button>
+    <!-- NPC 互動 / 商店彈窗 -->
+    <div id="npcOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2 id="npcTitle">NPC 互動</h2>
+        <div class="status-bar">
+          <span style="color:#38bdf8;font-weight:bold;" id="npcLvText">Lv.1</span>
+          <span style="color:#fde047;font-weight:bold;" id="npcGoldText">💰 0 金幣</span>
+        </div>
+        <div id="npcContent"></div>
+        <div id="shopMsg" class="shop-msg"></div>
+        <button id="closeNpcBtn" class="btn btn-secondary">關閉對話 (Esc / E)</button>
       </div>
-      <div class="panel panel-lb">
-        <h2>🏆 排行榜 (Top 5)</h2>
-        <ul id="overLeaderboard" class="leaderboard-list"></ul>
+    </div>
+
+    <!-- 勝負/死亡彈窗 -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="panel" style="text-align:center;width:360px;">
+        <h2 id="resultTitle" style="font-size:22px;">結果</h2>
+        <p id="resultDesc" style="font-size:14px;line-height:1.7;margin-bottom:14px;"></p>
+        <button id="resultVillageBtn" class="btn">回到主城村莊</button>
+        <button id="resultRetryBtn" class="btn btn-secondary">再次挑戰此區域</button>
       </div>
     </div>
   </div>
@@ -276,527 +209,494 @@
     移動：<kbd>A</kbd> / <kbd>D</kbd> ｜
     跳躍：<kbd>W</kbd> / <kbd>↑</kbd> ｜
     穿過平台：<kbd>S</kbd> / <kbd>↓</kbd> ｜
-    長按左鍵：<kbd>三段蓄力</kbd> ｜
+    互動/交易/傳送：<kbd>E</kbd> ｜
+    長按左鍵：<kbd>三段蓄力攻擊</kbd> ｜
     右鍵：<kbd>職業技能</kbd> ｜
-    大招：<kbd>Space</kbd> ｜
-    重來：<kbd>R</kbd>
+    大招：<kbd>Space</kbd>
   </div>
 
   <script>
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
 
-    // UI 元素
     const loginOverlay = document.getElementById('loginOverlay');
-    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const npcOverlay = document.getElementById('npcOverlay');
+    const resultOverlay = document.getElementById('resultOverlay');
     const playerNameInput = document.getElementById('playerNameInput');
-    const profileLvText = document.getElementById('profileLvText');
-    const profileGoldText = document.getElementById('profileGoldText');
-    const shopMsg = document.getElementById('shopMsg');
-    const classGrid = document.getElementById('classGrid');
-    const weaponGrid = document.getElementById('weaponGrid');
     const startBtn = document.getElementById('startBtn');
-    const retryBtn = document.getElementById('retryBtn');
-    const backToLoginBtn = document.getElementById('backToLoginBtn');
-    const clearLbBtn = document.getElementById('clearLbBtn');
     const resetSaveBtn = document.getElementById('resetSaveBtn');
-    const loginLeaderboard = document.getElementById('loginLeaderboard');
-    const overLeaderboard = document.getElementById('overLeaderboard');
-    const finalStats = document.getElementById('finalStats');
+    const closeNpcBtn = document.getElementById('closeNpcBtn');
+    const resultVillageBtn = document.getElementById('resultVillageBtn');
+    const resultRetryBtn = document.getElementById('resultRetryBtn');
+    const npcTitle = document.getElementById('npcTitle');
+    const npcContent = document.getElementById('npcContent');
+    const shopMsg = document.getElementById('shopMsg');
+    const zoneButtons = document.querySelectorAll('.zone-btn');
 
-    // ===== 職業設定（包含解鎖價格） =====
+    // ===== 職業資料 =====
     const CLASSES = {
-      warrior: {
-        id: 'warrior', name: '戰士', icon: '🔵', color: '#38bdf8',
-        hp: 320, speed: 4.7, skillName: '旋風震擊', skillDesc: 'HP 320｜範圍擊飛',
-        skillCooldown: 72, price: 0
-      },
-      mage: {
-        id: 'mage', name: '法師', icon: '🟣', color: '#a855f7',
-        hp: 200, speed: 4.8, skillName: '寒冰領域', skillDesc: 'HP 200｜全場減速50%',
-        skillCooldown: 60, price: 120
-      },
-      ranger: {
-        id: 'ranger', name: '遊俠', icon: '🟢', color: '#22c55e',
-        hp: 230, speed: 5.8, skillName: '疾風閃射', skillDesc: 'HP 230｜衝刺+2箭',
-        skillCooldown: 60, price: 160
-      },
-      paladin: {
-        id: 'paladin', name: '聖騎士', icon: '🟡', color: '#facc15',
-        hp: 380, speed: 4.2, skillName: '聖光護體', skillDesc: 'HP 380｜回血+45震開',
-        skillCooldown: 120, price: 220
-      }
+      warrior: { id: 'warrior', name: '戰士', icon: '🔵', color: '#38bdf8', hp: 320, speed: 4.8, skillName: '旋風震擊', skillDesc: 'HP 320｜近身範圍擊飛', skillCooldown: 72, price: 0 },
+      mage: { id: 'mage', name: '法師', icon: '🟣', color: '#a855f7', hp: 210, speed: 4.9, skillName: '寒冰領域', skillDesc: 'HP 210｜全場減速50%', skillCooldown: 60, price: 120 },
+      ranger: { id: 'ranger', name: '遊俠', icon: '🟢', color: '#22c55e', hp: 240, speed: 5.8, skillName: '疾風閃射', skillDesc: 'HP 240｜衝刺+2箭', skillCooldown: 60, price: 160 },
+      paladin: { id: 'paladin', name: '聖騎士', icon: '🟡', color: '#facc15', hp: 380, speed: 4.3, skillName: '聖光護體', skillDesc: 'HP 380｜回血+45震開', skillCooldown: 120, price: 220 }
     };
 
-    // ===== 武器設定（近戰 melee + 遠程 ranged + 價格） =====
+    // ===== 武器資料 =====
     const WEAPONS = {
-      sword: {
-        id: 'sword', name: '鐵劍', icon: '⚔️', type: 'melee',
-        desc: '近戰揮砍｜蓄力放劍氣',
-        baseDamage: 32, range: 92, cooldown: 14, color: '#e2e8f0', price: 0
-      },
-      orb: {
-        id: 'orb', name: '追蹤法球', icon: '✨', type: 'ranged',
-        desc: '遠程追蹤｜平衡型',
-        baseDamage: 24, speed: 8.6, cooldown: 14, count: 1, spread: 0,
-        radius: 7, color: '#fde047', homing: 0.18, price: 0
-      },
-      dagger: {
-        id: 'dagger', name: '疾風飛刀', icon: '🗡️', type: 'ranged',
-        desc: '超快射速｜輕量追蹤',
-        baseDamage: 16, speed: 11.8, cooldown: 7, count: 1, spread: 0,
-        radius: 5, color: '#67e8f9', homing: 0.14, price: 80
-      },
-      hammer: {
-        id: 'hammer', name: '雷霆戰鎚', icon: '🔨', type: 'melee',
-        desc: '近戰重擊｜超大擊飛',
-        baseDamage: 58, range: 115, cooldown: 24, color: '#facc15', price: 150
-      },
-      axe: {
-        id: 'axe', name: '狂戰巨斧', icon: '🪓', type: 'ranged',
-        desc: '遠程重斧｜超高傷害',
-        baseDamage: 48, speed: 7.4, cooldown: 24, count: 1, spread: 0,
-        radius: 12, color: '#fb923c', homing: 0.12, price: 180
-      },
-      bow: {
-        id: 'bow', name: '三連長弓', icon: '🏹', type: 'ranged',
-        desc: '扇形連射 3 支箭',
-        baseDamage: 16, speed: 10.6, cooldown: 19, count: 3, spread: 0.18,
-        radius: 5, color: '#4ade80', homing: 0.1, price: 200
-      }
+      sword: { id: 'sword', name: '鐵劍', icon: '⚔️', type: 'melee', desc: '近戰揮砍｜蓄力放劍氣', baseDamage: 34, range: 96, cooldown: 14, color: '#e2e8f0', price: 0 },
+      orb: { id: 'orb', name: '追蹤法球', icon: '✨', type: 'ranged', desc: '遠程追蹤｜平衡型', baseDamage: 24, speed: 8.8, cooldown: 14, count: 1, spread: 0, radius: 7, color: '#fde047', homing: 0.18, price: 0 },
+      dagger: { id: 'dagger', name: '疾風飛刀', icon: '🗡️', type: 'ranged', desc: '超快射速｜輕量追蹤', baseDamage: 16, speed: 12, cooldown: 7, count: 1, spread: 0, radius: 5, color: '#67e8f9', homing: 0.14, price: 80 },
+      hammer: { id: 'hammer', name: '雷霆戰鎚', icon: '🔨', type: 'melee', desc: '近戰重擊｜超大擊飛', baseDamage: 62, range: 118, cooldown: 23, color: '#facc15', price: 150 },
+      axe: { id: 'axe', name: '狂戰巨斧', icon: '🪓', type: 'ranged', desc: '遠程重斧｜超高傷害', baseDamage: 50, speed: 7.5, cooldown: 23, count: 1, spread: 0, radius: 12, color: '#fb923c', homing: 0.12, price: 180 },
+      bow: { id: 'bow', name: '三連長弓', icon: '🏹', type: 'ranged', desc: '扇形連射 3 支箭', baseDamage: 16, speed: 10.8, cooldown: 18, count: 3, spread: 0.18, radius: 5, color: '#4ade80', homing: 0.1, price: 200 }
     };
 
-    // ===== 存檔系統（金幣 / 等級 / 經驗 / 解鎖） =====
-    const STORAGE_LB_KEY = 'stickman_leaderboard_v3';
-    const STORAGE_SAVE_KEY = 'stickman_save_v1';
+    // ===== 存檔與排行榜 =====
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v2';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v2';
 
     function defaultSave() {
       return {
-        name: 'Daniel',
-        gold: 0,
-        level: 1,
-        exp: 0,
+        name: 'Daniel', gold: 50, level: 1, exp: 0, score: 0,
         unlockedClasses: ['warrior'],
         unlockedWeapons: ['sword', 'orb'],
         selectedClass: 'warrior',
         selectedWeapon: 'sword'
       };
     }
-
-    function loadSave() {
+    let saveData = (() => {
       try {
         const raw = localStorage.getItem(STORAGE_SAVE_KEY);
-        if (!raw) return defaultSave();
-        const data = JSON.parse(raw);
-        return { ...defaultSave(), ...data };
-      } catch {
-        return defaultSave();
-      }
-    }
+        return raw ? { ...defaultSave(), ...JSON.parse(raw) } : defaultSave();
+      } catch { return defaultSave(); }
+    })();
+    function persistSave() { localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(saveData)); }
 
-    let saveData = loadSave();
-    function persistSave() {
-      localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(saveData));
-    }
-
-    function getExpNeeded(level) {
-      return 100 + (level - 1) * 50;
-    }
-
-    function addExp(amount) {
-      saveData.exp += amount;
-      let leveledUp = false;
+    function getExpNeeded(lv) { return 100 + (lv - 1) * 50; }
+    function getLevelDamageMult() { return 1 + (saveData.level - 1) * 0.1; }
+    function addExp(amt) {
+      saveData.exp += amt;
+      let up = false;
       while (saveData.exp >= getExpNeeded(saveData.level)) {
         saveData.exp -= getExpNeeded(saveData.level);
         saveData.level++;
-        leveledUp = true;
+        up = true;
       }
       persistSave();
-      return leveledUp;
+      return up;
     }
 
-    function updateProfileUI() {
-      const needed = getExpNeeded(saveData.level);
-      profileLvText.textContent = `Lv.${saveData.level} (EXP ${saveData.exp}/${needed})`;
-      profileGoldText.textContent = `💰 ${saveData.gold} 金幣`;
-    }
-
-    function renderShopCards() {
-      updateProfileUI();
-
-      classGrid.innerHTML = '';
-      Object.values(CLASSES).forEach((cls) => {
-        const unlocked = saveData.unlockedClasses.includes(cls.id);
-        const active = unlocked && saveData.selectedClass === cls.id;
-        const card = document.createElement('div');
-        card.className = `option-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
-        const priceBadge = unlocked ? '' : `<span class="badge-price">💰 ${cls.price}</span>`;
-        card.innerHTML = `
-          <div class="option-title"><span>${cls.icon} ${cls.name}</span>${priceBadge}</div>
-          <div class="option-desc">${cls.skillDesc}<br>技能：${cls.skillName}</div>
-        `;
-        card.addEventListener('click', () => {
-          if (unlocked) {
-            saveData.selectedClass = cls.id;
-            persistSave();
-            shopMsg.textContent = `已裝備職業：${cls.name}`;
-            shopMsg.style.color = '#38bdf8';
-          } else if (saveData.gold >= cls.price) {
-            saveData.gold -= cls.price;
-            saveData.unlockedClasses.push(cls.id);
-            saveData.selectedClass = cls.id;
-            persistSave();
-            shopMsg.textContent = `購買成功！已解鎖職業「${cls.name}」`;
-            shopMsg.style.color = '#4ade80';
-          } else {
-            shopMsg.textContent = `金幣不足！還差 ${cls.price - saveData.gold} 金幣`;
-            shopMsg.style.color = '#f87171';
-          }
-          renderShopCards();
-        });
-        classGrid.appendChild(card);
-      });
-
-      weaponGrid.innerHTML = '';
-      Object.values(WEAPONS).forEach((wp) => {
-        const unlocked = saveData.unlockedWeapons.includes(wp.id);
-        const active = unlocked && saveData.selectedWeapon === wp.id;
-        const card = document.createElement('div');
-        card.className = `option-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
-        const priceBadge = unlocked ? '' : `<span class="badge-price">💰 ${wp.price}</span>`;
-        const typeLabel = wp.type === 'melee'
-          ? '<span class="badge-melee">[近戰]</span>'
-          : '<span class="badge-ranged">[遠程]</span>';
-        card.innerHTML = `
-          <div class="option-title"><span>${wp.icon} ${wp.name}</span>${priceBadge}</div>
-          <div class="option-desc">${typeLabel} ${wp.desc}</div>
-        `;
-        card.addEventListener('click', () => {
-          if (unlocked) {
-            saveData.selectedWeapon = wp.id;
-            persistSave();
-            shopMsg.textContent = `已裝備武器：${wp.name}`;
-            shopMsg.style.color = '#38bdf8';
-          } else if (saveData.gold >= wp.price) {
-            saveData.gold -= wp.price;
-            saveData.unlockedWeapons.push(wp.id);
-            saveData.selectedWeapon = wp.id;
-            persistSave();
-            shopMsg.textContent = `購買成功！已解鎖武器「${wp.name}」`;
-            shopMsg.style.color = '#4ade80';
-          } else {
-            shopMsg.textContent = `金幣不足！還差 ${wp.price - saveData.gold} 金幣`;
-            shopMsg.style.color = '#f87171';
-          }
-          renderShopCards();
-        });
-        weaponGrid.appendChild(card);
-      });
-    }
-
-    // 場地與物理常數
-    const GROUND_Y = 395;
-    const GRAVITY = 0.65;
-    const SLOW_DURATION_MAX = 180;
-    const ENEMY_DAMAGE = 5;
-    const ULT_MAX = 100;
-    const ULT_DAMAGE = 80;
-    const CHARGE_LV2_FRAMES = 24;
-    const CHARGE_LV3_FRAMES = 58;
-
-    const STAGE_LAYOUTS = [
-      [
-        { x: 110, y: 295, w: 190, h: 14 },
-        { x: 600, y: 295, w: 190, h: 14 },
-        { x: 345, y: 205, w: 210, h: 14 }
-      ],
-      [
-        { x: 200, y: 295, w: 500, h: 14 },
-        { x: 90, y: 200, w: 160, h: 14 },
-        { x: 650, y: 200, w: 160, h: 14 }
-      ],
-      [
-        { x: 90, y: 300, w: 180, h: 14 },
-        { x: 360, y: 245, w: 180, h: 14 },
-        { x: 630, y: 190, w: 180, h: 14 }
-      ]
-    ];
-    let PLATFORMS = STAGE_LAYOUTS[0];
-
-    let gameState = 'login';
-    playerNameInput.value = saveData.name || 'Daniel';
-
-    // 排行榜讀寫
-    function loadLeaderboard() {
-      try {
-        const raw = localStorage.getItem(STORAGE_LB_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
+    function updateLeaderboard(name, lv, scoreVal) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(STORAGE_LB_KEY) || '[]'); } catch {}
+      const existing = list.find((e) => e.name === name);
+      if (existing) {
+        if (scoreVal > existing.score) { existing.score = scoreVal; existing.lv = lv; }
+      } else {
+        list.push({ name, lv, score: scoreVal });
       }
+      list.sort((a, b) => b.score - a.score);
+      list = list.slice(0, 5);
+      localStorage.setItem(STORAGE_LB_KEY, JSON.stringify(list));
+      return list;
     }
 
-    function saveScore(name, className, lv, scoreVal, stageVal) {
-      const list = loadLeaderboard();
-      list.push({ name, className, lv, score: scoreVal, stage: stageVal, ts: Date.now() });
-      list.sort((a, b) => b.score - a.score || b.stage - a.stage);
-      const top5 = list.slice(0, 5);
-      localStorage.setItem(STORAGE_LB_KEY, JSON.stringify(top5));
-      return top5;
-    }
-
-    function renderLeaderboard(ulElement) {
-      const list = loadLeaderboard();
-      ulElement.innerHTML = '';
+    function renderLeaderboard(ulEl) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(STORAGE_LB_KEY) || '[]'); } catch {}
+      ulEl.innerHTML = '';
       if (list.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'lb-empty';
-        empty.textContent = '目前還沒有紀錄，快來挑戰第一名！';
-        ulElement.appendChild(empty);
+        ulEl.innerHTML = '<li style="justify-content:center;color:#94a3b8;border:none;">暫無紀錄，快去冒險吧！</li>';
         return;
       }
-      list.forEach((entry, idx) => {
+      list.forEach((e, i) => {
         const li = document.createElement('li');
-        if (idx < 3) li.classList.add(`rank-${idx + 1}`);
-        const left = document.createElement('span');
-        left.textContent = `#${idx + 1} ${entry.name} [Lv.${entry.lv || 1} ${entry.className}] · S${entry.stage}`;
-        const right = document.createElement('span');
-        right.className = 'lb-score';
-        right.textContent = `${entry.score}`;
-        li.appendChild(left);
-        li.appendChild(right);
-        ulElement.appendChild(li);
+        li.innerHTML = `<span>#${i + 1} ${e.name} (Lv.${e.lv})</span><span style="color:#fde047;font-weight:bold;">${e.score} 分</span>`;
+        ulEl.appendChild(li);
       });
     }
 
-    function startNewGame() {
-      saveData.name = playerNameInput.value.trim() || 'Player';
-      persistSave();
-      shopMsg.textContent = '';
-      loginOverlay.classList.add('hidden');
-      gameOverOverlay.classList.add('hidden');
-      gameState = 'playing';
-      resetGame();
-    }
+    // ===== 四個世界區域定義 =====
+    const GROUND_Y = 398;
+    const GRAVITY = 0.65;
+    const ZONES = {
+      village: {
+        name: '🏰 主城村莊',
+        width: 1400,
+        skyTop: '#1e3a5f',
+        skyBottom: '#0f172a',
+        groundColor: '#334155',
+        edgeColor: '#38bdf8',
+        platforms: [
+          { x: 240, y: 300, w: 180, h: 14 },
+          { x: 610, y: 270, w: 180, h: 14 },
+          { x: 980, y: 300, w: 180, h: 14 }
+        ],
+        npcs: [
+          { id: 'blacksmith', name: '鐵匠 (武器商店)', x: 380, color: '#fb923c', icon: '🔨' },
+          { id: 'master', name: '導師 (職業轉職)', x: 700, color: '#a855f7', icon: '🧙' },
+          { id: 'elder', name: '村長 (補血/榜單)', x: 1020, color: '#22c55e', icon: '💚' }
+        ],
+        portals: [
+          { x: 120, target: 'wild', label: '前往野外 [E]', color: '#4ade80' },
+          { x: 1280, target: 'arena', label: '前往鬥獸場 [E]', color: '#facc15' }
+        ]
+      },
+      wild: {
+        name: '🌲 野外森林',
+        width: 1800,
+        skyTop: '#134e4a',
+        skyBottom: '#0f172a',
+        groundColor: '#1e293b',
+        edgeColor: '#22c55e',
+        platforms: [
+          { x: 220, y: 300, w: 200, h: 14 },
+          { x: 560, y: 240, w: 220, h: 14 },
+          { x: 940, y: 300, w: 240, h: 14 },
+          { x: 1320, y: 250, w: 200, h: 14 }
+        ],
+        npcs: [],
+        portals: [
+          { x: 90, target: 'village', label: '回主城 [E]', color: '#38bdf8' },
+          { x: 1710, target: 'boss', label: '前往秘境BOSS [E]', color: '#f43f5e' }
+        ]
+      },
+      arena: {
+        name: '⚔️ 鬥獸場 (1v1決鬥)',
+        width: 960,
+        skyTop: '#451a03',
+        skyBottom: '#0f172a',
+        groundColor: '#292524',
+        edgeColor: '#facc15',
+        platforms: [
+          { x: 140, y: 290, w: 180, h: 14 },
+          { x: 640, y: 290, w: 180, h: 14 },
+          { x: 380, y: 210, w: 200, h: 14 }
+        ],
+        npcs: [],
+        portals: [
+          { x: 80, target: 'village', label: '離開鬥獸場 [E]', color: '#38bdf8' }
+        ]
+      },
+      boss: {
+        name: '🔥 秘境祭壇 (BOSS試煉)',
+        width: 1100,
+        skyTop: '#4c0519',
+        skyBottom: '#09090b',
+        groundColor: '#18181b',
+        edgeColor: '#f43f5e',
+        platforms: [
+          { x: 180, y: 290, w: 180, h: 14 },
+          { x: 460, y: 220, w: 180, h: 14 },
+          { x: 740, y: 290, w: 180, h: 14 }
+        ],
+        npcs: [],
+        portals: [
+          { x: 80, target: 'village', label: '逃離秘境 [E]', color: '#38bdf8' }
+        ]
+      }
+    };
 
-    function showLoginScreen() {
-      gameState = 'login';
-      isCharging = false;
-      chargeFrames = 0;
-      renderShopCards();
-      renderLeaderboard(loginLeaderboard);
-      gameOverOverlay.classList.add('hidden');
-      loginOverlay.classList.remove('hidden');
-    }
+    let currentZoneId = 'village';
+    let appMode = 'login'; // 'login' | 'playing' | 'npc' | 'result'
+    let cameraX = 0;
 
-    function triggerGameOver() {
-      gameState = 'gameover';
-      isCharging = false;
-      chargeFrames = 0;
+    let player, enemies, projectiles, enemyProjectiles, slashes, items, particles, shockwaves, floatingTexts;
+    let spawnTimer = 60, itemTimer = 260, hitStop = 0, shakeTimer = 0, ultFlash = 0;
+    let isCharging = false, chargeFrames = 0;
+    let mouseWorldX = 500, mouseWorldY = 300;
+    const CHARGE_LV2_FRAMES = 24, CHARGE_LV3_FRAMES = 58;
+    const ULT_MAX = 100, SLOW_DURATION_MAX = 180;
+
+    function createPlayer() {
       const cls = CLASSES[saveData.selectedClass];
-      const wp = WEAPONS[saveData.selectedWeapon];
-      saveScore(saveData.name, cls.name, saveData.level, score, stage);
-      renderLeaderboard(overLeaderboard);
-      finalStats.innerHTML =
-        `玩家：<b>${saveData.name}</b> (Lv.${saveData.level})<br>` +
-        `組合：${cls.icon} ${cls.name} / ${wp.icon} ${wp.name}<br>` +
-        `到達：<b>STAGE ${stage}</b> ｜ 分數：<b style="color:#fde047;">${score}</b><br>` +
-        `目前金幣：<b style="color:#fde047;">💰 ${saveData.gold}</b>`;
-      gameOverOverlay.classList.remove('hidden');
+      const maxHp = cls.hp + (saveData.level - 1) * 20;
+      return {
+        x: 520, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true,
+        hp: maxHp, maxHp, speed: cls.speed, color: cls.color,
+        classId: cls.id, weaponId: saveData.selectedWeapon,
+        ult: 60, powerTimer: 0, attackTimer: 0, attackCooldown: 0,
+        skillCooldown: 0, skillCooldownMax: cls.skillCooldown,
+        hurtTimer: 0, walkCycle: 0, dropTimer: 0
+      };
     }
 
-    startBtn.addEventListener('click', startNewGame);
-    retryBtn.addEventListener('click', startNewGame);
-    backToLoginBtn.addEventListener('click', showLoginScreen);
-    playerNameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') startNewGame();
+    function enterZone(zoneId) {
+      currentZoneId = zoneId;
+      zoneButtons.forEach((b) => b.classList.toggle('active', b.dataset.zone === zoneId));
+      const zone = ZONES[zoneId];
+      player = createPlayer();
+      player.x = zoneId === 'village' ? 540 : 200;
+      enemies = [];
+      projectiles = [];
+      enemyProjectiles = [];
+      slashes = [];
+      items = [];
+      particles = [];
+      shockwaves = [];
+      floatingTexts = [];
+      cameraX = 0;
+      spawnTimer = 60;
+      itemTimer = 260;
+
+      if (zoneId === 'arena') {
+        const duelHp = 320 + saveData.level * 30;
+        enemies.push({
+          type: 'duelist', name: '鬥獸場冠軍', x: 760, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true,
+          hp: duelHp, maxHp: duelHp, baseSpeed: 3.4, color: '#facc15', scale: 1.05,
+          slowTimer: 0, hurtTimer: 0, attackCooldown: 50, jumpCooldown: 90, skillCooldown: 120, walkCycle: 0
+        });
+        addFloatingText(480, 140, '⚔️ 1v1 決鬥開始！', '#facc15');
+      } else if (zoneId === 'boss') {
+        const bossHp = 750 + saveData.level * 60;
+        enemies.push({
+          type: 'boss', name: '暗影魔王 BOSS', x: 860, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true,
+          hp: bossHp, maxHp: bossHp, baseSpeed: 2.3, color: '#e11d48', scale: 1.75,
+          slowTimer: 0, hurtTimer: 0, attackCooldown: 60, jumpCooldown: 140, skillCooldown: 100, walkCycle: 0
+        });
+        addFloatingText(520, 130, '🔥 暗影魔王降臨！', '#fb7185');
+      } else if (zoneId === 'wild') {
+        addFloatingText(280, 150, '🌲 進入野外森林（自由刷怪）', '#4ade80');
+      } else {
+        addFloatingText(540, 150, '🏰 歡迎回到主城村莊', '#7dd3fc');
+      }
+      resultOverlay.classList.add('hidden');
+      npcOverlay.classList.add('hidden');
+      if (appMode !== 'login') appMode = 'playing';
+    }
+
+    // ===== UI 按鈕與輸入 =====
+    zoneButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (appMode === 'login') return;
+        enterZone(btn.dataset.zone);
+      });
     });
-    clearLbBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_LB_KEY);
-      renderLeaderboard(loginLeaderboard);
+
+    startBtn.addEventListener('click', () => {
+      saveData.name = playerNameInput.value.trim() || 'Daniel';
+      persistSave();
+      loginOverlay.classList.add('hidden');
+      appMode = 'playing';
+      enterZone('village');
     });
     resetSaveBtn.addEventListener('click', () => {
       saveData = defaultSave();
       persistSave();
       playerNameInput.value = saveData.name;
-      shopMsg.textContent = '已重置存檔！';
-      shopMsg.style.color = '#fb923c';
-      renderShopCards();
+      document.getElementById('loginLvText').textContent = `Lv.${saveData.level}`;
+      document.getElementById('loginGoldText').textContent = `💰 ${saveData.gold} 金幣`;
     });
+    closeNpcBtn.addEventListener('click', () => {
+      npcOverlay.classList.add('hidden');
+      appMode = 'playing';
+    });
+    resultVillageBtn.addEventListener('click', () => enterZone('village'));
+    resultRetryBtn.addEventListener('click', () => enterZone(currentZoneId));
 
-    // 鍵盤與滑鼠
     const keys = {};
     window.addEventListener('keydown', (e) => {
-      if (gameState !== 'playing') {
-        if (gameState === 'gameover' && e.code === 'KeyR') startNewGame();
+      if (appMode === 'npc' && (e.code === 'Escape' || e.code === 'KeyE')) {
+        npcOverlay.classList.add('hidden');
+        appMode = 'playing';
         return;
       }
+      if (appMode !== 'playing') return;
       keys[e.code] = true;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault();
-      }
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (e.code === 'Space') triggerUltimate();
+      if (e.code === 'KeyE') tryInteract();
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    let isCharging = false;
-    let chargeFrames = 0;
-
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      mouseWorldX = (e.clientX - rect.left) * scaleX + cameraX;
+      mouseWorldY = (e.clientY - rect.top) * scaleY;
+    });
     canvas.addEventListener('mousedown', (e) => {
-      if (gameState !== 'playing') return;
+      if (appMode !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      mouseWorldX = (e.clientX - rect.left) * (canvas.width / rect.width) + cameraX;
+      mouseWorldY = (e.clientY - rect.top) * (canvas.height / rect.height);
       if (e.button === 0) {
         isCharging = true;
         chargeFrames = 0;
+        // 立刻讓角色面向滑鼠方向，解決往右揮砍的同步問題
+        player.facing = mouseWorldX >= player.x ? 1 : -1;
       } else if (e.button === 2) {
         triggerClassSkill();
       }
     });
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 0 && isCharging && gameState === 'playing') {
+      if (e.button === 0 && isCharging && appMode === 'playing') {
         releaseShot();
         isCharging = false;
         chargeFrames = 0;
       }
     });
 
-    let player, enemies, projectiles, slashes, items, particles, shockwaves, floatingTexts;
-    let score, spawnTimer, itemTimer, hitStop, shakeTimer, ultFlash;
-    let stage, stageTotalEnemies, stageSpawned, stageKilled, stageClearTimer;
-
-    function getChargeLevel(frames) {
-      if (frames >= CHARGE_LV3_FRAMES) return 3;
-      if (frames >= CHARGE_LV2_FRAMES) return 2;
-      return 1;
+    // ===== NPC 互動（武器交易 / 職業轉職 / 補血） =====
+    function tryInteract() {
+      const zone = ZONES[currentZoneId];
+      for (const p of zone.portals) {
+        if (Math.abs(player.x - p.x) < 60) {
+          enterZone(p.target);
+          return;
+        }
+      }
+      for (const npc of zone.npcs) {
+        if (Math.abs(player.x - npc.x) < 75) {
+          openNpcMenu(npc);
+          return;
+        }
+      }
     }
 
-    function getLevelDamageMult() {
-      return 1 + (saveData.level - 1) * 0.1; // 每升一級增加 10% 傷害
+    function openNpcMenu(npc) {
+      appMode = 'npc';
+      shopMsg.textContent = '';
+      document.getElementById('npcLvText').textContent = `Lv.${saveData.level} (EXP ${saveData.exp}/${getExpNeeded(saveData.level)})`;
+      document.getElementById('npcGoldText').textContent = `💰 ${saveData.gold} 金幣`;
+      npcContent.innerHTML = '';
+
+      if (npc.id === 'blacksmith') {
+        npcTitle.textContent = '🔨 鐵匠舖 — 交易各種武器';
+        const grid = document.createElement('div');
+        grid.className = 'option-grid';
+        Object.values(WEAPONS).forEach((wp) => {
+          const unlocked = saveData.unlockedWeapons.includes(wp.id);
+          const active = unlocked && saveData.selectedWeapon === wp.id;
+          const card = document.createElement('div');
+          card.className = `option-card ${active ? 'active' : ''}`;
+          card.innerHTML = `
+            <div class="option-title"><span>${wp.icon} ${wp.name}</span>${unlocked ? '<span style="color:#4ade80;font-size:10px;">已擁有</span>' : `<span class="badge-price">💰 ${wp.price}</span>`}</div>
+            <div class="option-desc">[${wp.type === 'melee' ? '近戰' : '遠程'}] ${wp.desc}</div>
+          `;
+          card.addEventListener('click', () => {
+            if (unlocked) {
+              saveData.selectedWeapon = wp.id;
+              player.weaponId = wp.id;
+              shopMsg.style.color = '#38bdf8';
+              shopMsg.textContent = `已裝備：${wp.name}`;
+            } else if (saveData.gold >= wp.price) {
+              saveData.gold -= wp.price;
+              saveData.unlockedWeapons.push(wp.id);
+              saveData.selectedWeapon = wp.id;
+              player.weaponId = wp.id;
+              shopMsg.style.color = '#4ade80';
+              shopMsg.textContent = `購買成功並裝備：${wp.name}！`;
+            } else {
+              shopMsg.style.color = '#f87171';
+              shopMsg.textContent = `金幣不足，還差 ${wp.price - saveData.gold} 金幣！`;
+            }
+            persistSave();
+            openNpcMenu(npc);
+          });
+          grid.appendChild(card);
+        });
+        npcContent.appendChild(grid);
+      } else if (npc.id === 'master') {
+        npcTitle.textContent = '🧙 職業導師 — 解鎖與轉職';
+        const grid = document.createElement('div');
+        grid.className = 'option-grid';
+        Object.values(CLASSES).forEach((cls) => {
+          const unlocked = saveData.unlockedClasses.includes(cls.id);
+          const active = unlocked && saveData.selectedClass === cls.id;
+          const card = document.createElement('div');
+          card.className = `option-card ${active ? 'active' : ''}`;
+          card.innerHTML = `
+            <div class="option-title"><span>${cls.icon} ${cls.name}</span>${unlocked ? '<span style="color:#4ade80;font-size:10px;">已解鎖</span>' : `<span class="badge-price">💰 ${cls.price}</span>`}</div>
+            <div class="option-desc">${cls.skillDesc}<br>技能：${cls.skillName}</div>
+          `;
+          card.addEventListener('click', () => {
+            if (unlocked) {
+              saveData.selectedClass = cls.id;
+              const newMax = cls.hp + (saveData.level - 1) * 20;
+              player.classId = cls.id; player.color = cls.color; player.speed = cls.speed;
+              player.maxHp = newMax; player.hp = newMax; player.skillCooldownMax = cls.skillCooldown;
+              shopMsg.style.color = '#38bdf8';
+              shopMsg.textContent = `已轉職為：${cls.name}`;
+            } else if (saveData.gold >= cls.price) {
+              saveData.gold -= cls.price;
+              saveData.unlockedClasses.push(cls.id);
+              saveData.selectedClass = cls.id;
+              const newMax = cls.hp + (saveData.level - 1) * 20;
+              player.classId = cls.id; player.color = cls.color; player.speed = cls.speed;
+              player.maxHp = newMax; player.hp = newMax; player.skillCooldownMax = cls.skillCooldown;
+              shopMsg.style.color = '#4ade80';
+              shopMsg.textContent = `購買成功！轉職為：${cls.name}`;
+            } else {
+              shopMsg.style.color = '#f87171';
+              shopMsg.textContent = `金幣不足，還差 ${cls.price - saveData.gold} 金幣！`;
+            }
+            persistSave();
+            openNpcMenu(npc);
+          });
+          grid.appendChild(card);
+        });
+        npcContent.appendChild(grid);
+      } else {
+        npcTitle.textContent = '💚 村長 — 休息與排行榜';
+        player.hp = player.maxHp;
+        const p = document.createElement('p');
+        p.style.cssText = 'text-align:center;color:#4ade80;margin-bottom:12px;font-size:14px;';
+        p.textContent = '你的血量已完全恢復！隨時可以前往野外、鬥獸場或秘境挑戰。';
+        npcContent.appendChild(p);
+        const ul = document.createElement('ul');
+        ul.className = 'leaderboard-list';
+        renderLeaderboard(ul);
+        npcContent.appendChild(ul);
+      }
+      npcOverlay.classList.remove('hidden');
     }
 
-    function setupStage(stageNum) {
-      stage = stageNum;
-      PLATFORMS = STAGE_LAYOUTS[(stageNum - 1) % STAGE_LAYOUTS.length];
-      stageTotalEnemies = 3 + (stageNum - 1) * 2;
-      stageSpawned = 0;
-      stageKilled = 0;
-      stageClearTimer = 0;
-      spawnTimer = 50;
-      enemies = [];
-      projectiles = [];
-      slashes = [];
-      addFloatingText(canvas.width / 2, 140, `STAGE ${stage} START!`, '#7dd3fc');
-    }
-
-    function resetGame() {
-      const cls = CLASSES[saveData.selectedClass];
-      const maxHp = cls.hp + (saveData.level - 1) * 20; // 每升一級增加 20 最大血量
-      player = {
-        x: canvas.width / 2,
-        y: GROUND_Y,
-        vx: 0, vy: 0,
-        facing: 1,
-        onGround: true,
-        hp: maxHp,
-        maxHp,
-        speed: cls.speed,
-        color: cls.color,
-        classId: cls.id,
-        weaponId: saveData.selectedWeapon,
-        ult: 50,
-        powerTimer: 0,
-        attackTimer: 0,
-        attackCooldown: 0,
-        skillCooldown: 0,
-        skillCooldownMax: cls.skillCooldown,
-        hurtTimer: 0,
-        walkCycle: 0,
-        dropTimer: 0
-      };
+    function showResult(title, desc, color) {
+      appMode = 'result';
       isCharging = false;
       chargeFrames = 0;
-      items = [];
-      particles = [];
-      shockwaves = [];
-      floatingTexts = [];
-      slashes = [];
-      score = 0;
-      itemTimer = 260;
-      hitStop = 0;
-      shakeTimer = 0;
-      ultFlash = 0;
-      setupStage(1);
+      updateLeaderboard(saveData.name, saveData.level, saveData.score);
+      const t = document.getElementById('resultTitle');
+      t.textContent = title;
+      t.style.color = color;
+      document.getElementById('resultDesc').innerHTML = desc;
+      resultOverlay.classList.remove('hidden');
     }
 
     function addFloatingText(x, y, text, color) {
-      floatingTexts.push({ x, y, text, color, life: 50 });
+      floatingTexts.push({ x, y, text, color, life: 52 });
+    }
+    function spawnSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 5;
+        particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.5, life: 18 + Math.random() * 12, color });
+      }
     }
 
-    function applyPhysicsAndPlatforms(ent, allowDrop) {
-      const prevY = ent.y;
-      ent.x += ent.vx;
-      ent.y += ent.vy;
-      ent.vy += GRAVITY;
-      ent.onGround = false;
-
-      if (ent.vy >= 0 && !(allowDrop && ent.dropTimer > 0)) {
-        for (const p of PLATFORMS) {
-          const withinX = ent.x >= p.x - 10 && ent.x <= p.x + p.w + 10;
-          const crossedTop = prevY <= p.y + 4 && ent.y >= p.y;
-          if (withinX && crossedTop) {
-            ent.y = p.y;
-            ent.vy = 0;
-            ent.onGround = true;
-            break;
-          }
-        }
-      }
-      if (ent.y >= GROUND_Y) {
-        ent.y = GROUND_Y;
-        ent.vy = 0;
-        ent.onGround = true;
-      }
+    function getChargeLevel(f) {
+      if (f >= CHARGE_LV3_FRAMES) return 3;
+      if (f >= CHARGE_LV2_FRAMES) return 2;
+      return 1;
     }
 
     function findNearestEnemy(x, y) {
-      let nearest = null;
-      let minDist = Infinity;
+      let best = null, minD = Infinity;
       for (const en of enemies) {
-        const dist = Math.hypot(en.x - x, (en.y - 42) - y);
-        if (dist < minDist) { minDist = dist; nearest = en; }
+        const d = Math.hypot(en.x - x, (en.y - 42) - y);
+        if (d < minD) { minD = d; best = en; }
       }
-      return nearest;
+      return best;
     }
 
-    function fireWeaponProjectile(angleOffset, damageMult, radiusBonus, aoeRadius, level, wp) {
-      const startX = player.x + player.facing * 26;
-      const startY = player.y - 52;
-      const target = findNearestEnemy(startX, startY);
-
-      let baseAngle = player.facing === 1 ? 0 : Math.PI;
-      if (target) {
-        player.facing = target.x >= player.x ? 1 : -1;
-        baseAngle = Math.atan2((target.y - 42) - startY, target.x - startX);
-      }
-      const angle = baseAngle + angleOffset;
-      const powered = player.powerTimer > 0;
-      const spd = (wp.speed || 9) * (level === 3 ? 1.15 : (level === 2 ? 1.06 : 1)) + (powered ? 1 : 0);
-      const dmg = Math.round(wp.baseDamage * damageMult * getLevelDamageMult() * (powered ? 2 : 1));
-
-      projectiles.push({
-        x: startX, y: startY,
-        vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
-        speed: spd, damage: dmg,
-        radius: (wp.radius || 8) + radiusBonus + (powered ? 2 : 0),
-        aoeRadius, level, powered,
-        color: powered ? '#c084fc' : (level === 3 ? '#f472b6' : (level === 2 ? '#fb923c' : wp.color)),
-        homing: wp.homing || 0.1,
-        life: 200, trail: []
-      });
-    }
-
-    // 近戰武器揮砍（鐵劍 / 雷霆戰鎚）
+    // ===== 修復後的近戰揮砍（左右兩邊完全正常） =====
     function performMeleeAttack(level, wp) {
+      // 攻擊當下優先朝向滑鼠點擊方向，確保左右都能打
+      player.facing = mouseWorldX >= player.x ? 1 : -1;
+
       const powered = player.powerTimer > 0;
       const dmgMult = level === 3 ? 2.8 : (level === 2 ? 1.7 : 1);
       const damage = Math.round(wp.baseDamage * dmgMult * getLevelDamageMult() * (powered ? 2 : 1));
@@ -804,8 +704,8 @@
       const color = powered ? '#c084fc' : (level === 3 ? '#f472b6' : (level === 2 ? '#fb923c' : wp.color));
 
       slashes.push({
-        x: player.x + player.facing * 20,
-        y: player.y - 44,
+        x: player.x + player.facing * 18,
+        y: player.y - 46,
         facing: player.facing,
         radius: range,
         color,
@@ -817,15 +717,15 @@
       let hitCount = 0;
       for (const en of enemies) {
         const dx = (en.x - player.x) * player.facing;
-        const dy = Math.abs((en.y - 40) - (player.y - 40));
-        if (dx >= -25 && dx <= range + 20 && dy < 75) {
+        const dy = Math.abs((en.y - 42 * (en.scale || 1)) - (player.y - 44));
+        if (dx >= -25 && dx <= range + 28 * (en.scale || 1) && dy < 85 * (en.scale || 1)) {
           en.hp -= damage;
           en.vx = player.facing * (wp.id === 'hammer' ? 14 : 9) * (level === 3 ? 1.3 : 1);
           en.vy = wp.id === 'hammer' ? -7 : -4;
           en.hurtTimer = 14;
           hitCount++;
-          addFloatingText(en.x, en.y - 78, `-${damage}`, color);
-          spawnSparks(en.x, en.y - 42, color, 12);
+          addFloatingText(en.x, en.y - 80 * (en.scale || 1), `-${damage}`, color);
+          spawnSparks(en.x, en.y - 44, color, 12);
           if (en.hp <= 0) handleEnemyDefeated(en);
         }
       }
@@ -836,56 +736,66 @@
         player.ult = Math.min(ULT_MAX, player.ult + hitCount * 10);
       }
 
-      // 近戰 3 段蓄力額外發出一道遠程劍氣波！
       if (level === 3) {
         const waveWp = { baseDamage: wp.baseDamage * 0.7, speed: 10.5, radius: 13, color, homing: 0.08 };
         fireWeaponProjectile(0, 1.3, 4, 85, 3, waveWp);
       }
     }
 
-    function releaseShot() {
-      if (gameState !== 'playing' || player.attackCooldown > 0) return;
+    function fireWeaponProjectile(angleOffset, damageMult, radiusBonus, aoeRadius, level, wp) {
+      const startX = player.x + player.facing * 26;
+      const startY = player.y - 52;
+      const target = findNearestEnemy(startX, startY);
+      let baseAngle = player.facing === 1 ? 0 : Math.PI;
+      if (target) {
+        player.facing = target.x >= player.x ? 1 : -1;
+        baseAngle = Math.atan2((target.y - 42 * (target.scale || 1)) - startY, target.x - startX);
+      }
+      const angle = baseAngle + angleOffset;
+      const powered = player.powerTimer > 0;
+      const spd = (wp.speed || 9) * (level === 3 ? 1.15 : (level === 2 ? 1.06 : 1)) + (powered ? 1 : 0);
+      const dmg = Math.round(wp.baseDamage * damageMult * getLevelDamageMult() * (powered ? 2 : 1));
+      projectiles.push({
+        x: startX, y: startY, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
+        speed: spd, damage: dmg, radius: (wp.radius || 8) + radiusBonus + (powered ? 2 : 0),
+        aoeRadius, level, powered,
+        color: powered ? '#c084fc' : (level === 3 ? '#f472b6' : (level === 2 ? '#fb923c' : wp.color)),
+        homing: wp.homing || 0.1, life: 200, trail: []
+      });
+    }
 
+    function releaseShot() {
+      if (player.attackCooldown > 0) return;
       const wp = WEAPONS[player.weaponId];
       const level = getChargeLevel(chargeFrames);
       player.attackTimer = level === 3 ? 16 : 10;
       player.attackCooldown = wp.cooldown + (level === 3 ? 8 : (level === 2 ? 4 : 0));
 
-      if (wp.type === 'melee') {
-        performMeleeAttack(level, wp);
-        return;
-      }
+      if (wp.type === 'melee') { performMeleeAttack(level, wp); return; }
 
       const dmgMult = level === 3 ? 3.2 : (level === 2 ? 1.9 : 1);
       const radiusBonus = level === 3 ? 10 : (level === 2 ? 5 : 0);
       const aoeRadius = level === 3 ? 125 : (level === 2 ? 70 : 0);
       const shotCount = level === 3 && wp.id === 'bow' ? 5 : (level === 2 && wp.id === 'bow' ? 4 : wp.count);
-
       for (let i = 0; i < shotCount; i++) {
         const offset = shotCount === 1 ? 0 : (i - (shotCount - 1) / 2) * wp.spread;
         fireWeaponProjectile(offset, dmgMult, radiusBonus, aoeRadius, level, wp);
       }
-      if (level === 3) { shakeTimer = 8; spawnSparks(player.x + player.facing * 26, player.y - 52, '#f472b6', 18); }
-      else if (level === 2) { shakeTimer = 4; spawnSparks(player.x + player.facing * 26, player.y - 52, '#fb923c', 10); }
-      else { spawnSparks(player.x + player.facing * 26, player.y - 52, wp.color, 5); }
+      if (level === 3) shakeTimer = 8;
     }
 
     function triggerClassSkill() {
-      if (gameState !== 'playing' || player.skillCooldown > 0) return;
+      if (player.skillCooldown > 0) return;
       const cls = CLASSES[player.classId];
       player.skillCooldown = cls.skillCooldown;
-
       if (cls.id === 'warrior') {
         shakeTimer = 10;
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 18, alpha: 0.95, color: '56, 189, 248' });
-        addFloatingText(player.x, player.y - 95, '旋風震擊!', '#38bdf8');
+        addFloatingText(player.x, player.y - 98, '旋風震擊!', '#38bdf8');
         const dmg = Math.round(55 * getLevelDamageMult());
         for (const en of enemies) {
-          if (Math.hypot(en.x - player.x, en.y - player.y) < 165) {
-            en.hp -= dmg;
-            en.vx = (en.x >= player.x ? 1 : -1) * 14;
-            en.vy = -7;
-            en.hurtTimer = 14;
+          if (Math.hypot(en.x - player.x, en.y - player.y) < 170) {
+            en.hp -= dmg; en.vx = (en.x >= player.x ? 1 : -1) * 14; en.vy = -7; en.hurtTimer = 14;
             addFloatingText(en.x, en.y - 78, `-${dmg}`, '#38bdf8');
             if (en.hp <= 0) handleEnemyDefeated(en);
           }
@@ -893,52 +803,33 @@
         enemies = enemies.filter((en) => en.hp > 0);
       } else if (cls.id === 'mage') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 16, alpha: 0.9, color: '168, 85, 247' });
-        addFloatingText(player.x, player.y - 95, '寒冰減速!', '#c084fc');
-        for (const en of enemies) {
-          en.slowTimer = SLOW_DURATION_MAX;
-          spawnSparks(en.x, en.y - 45, '#67e8f9', 8);
-        }
+        addFloatingText(player.x, player.y - 98, '寒冰減速!', '#c084fc');
+        for (const en of enemies) { en.slowTimer = SLOW_DURATION_MAX; spawnSparks(en.x, en.y - 45, '#67e8f9', 8); }
       } else if (cls.id === 'ranger') {
-        player.x = Math.max(40, Math.min(canvas.width - 40, player.x + player.facing * 120));
+        const w = ZONES[currentZoneId].width;
+        player.x = Math.max(40, Math.min(w - 40, player.x + player.facing * 120));
         spawnSparks(player.x, player.y - 42, '#4ade80', 14);
-        addFloatingText(player.x, player.y - 95, '疾風閃射!', '#4ade80');
+        addFloatingText(player.x, player.y - 98, '疾風閃射!', '#4ade80');
         fireWeaponProjectile(-0.08, 1.2, 0, 0, 1, WEAPONS.bow);
         fireWeaponProjectile(0.08, 1.2, 0, 0, 1, WEAPONS.bow);
       } else if (cls.id === 'paladin') {
         player.hp = Math.min(player.maxHp, player.hp + 45);
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 16, alpha: 0.95, color: '250, 204, 21' });
-        addFloatingText(player.x, player.y - 95, '+45 HP 聖光!', '#facc15');
+        addFloatingText(player.x, player.y - 98, '+45 HP 聖光!', '#facc15');
         for (const en of enemies) {
-          if (Math.hypot(en.x - player.x, en.y - player.y) < 150) {
-            en.vx = (en.x >= player.x ? 1 : -1) * 12;
-            en.vy = -5;
-            en.hurtTimer = 10;
-          }
+          if (Math.hypot(en.x - player.x, en.y - player.y) < 150) { en.vx = (en.x >= player.x ? 1 : -1) * 12; en.vy = -5; en.hurtTimer = 10; }
         }
       }
     }
 
     function triggerUltimate() {
-      if (player.ult < ULT_MAX) {
-        addFloatingText(player.x, player.y - 95, '能量不足!', '#94a3b8');
-        return;
-      }
-      player.ult = 0;
-      shakeTimer = 18;
-      ultFlash = 0.65;
-      hitStop = 4;
-      const dmg = Math.round(ULT_DAMAGE * getLevelDamageMult());
-
+      if (player.ult < ULT_MAX) { addFloatingText(player.x, player.y - 98, '能量不足!', '#94a3b8'); return; }
+      player.ult = 0; shakeTimer = 18; ultFlash = 0.65; hitStop = 4;
+      const dmg = Math.round(90 * getLevelDamageMult());
       shockwaves.push({ x: player.x, y: player.y - 40, radius: 20, alpha: 1, color: '250, 204, 21' });
-      shockwaves.push({ x: player.x, y: player.y - 40, radius: 60, alpha: 0.85, color: '249, 115, 22' });
-      addFloatingText(player.x, player.y - 105, 'ULTIMATE!', '#fde047');
-
+      addFloatingText(player.x, player.y - 108, 'ULTIMATE!', '#fde047');
       for (const en of enemies) {
-        en.hp -= dmg;
-        en.vx = (en.x >= player.x ? 1 : -1) * 14;
-        en.vy = -8;
-        en.hurtTimer = 18;
-        spawnSparks(en.x, en.y - 42, '#fde047', 16);
+        en.hp -= dmg; en.vx = (en.x >= player.x ? 1 : -1) * 14; en.vy = -8; en.hurtTimer = 18;
         addFloatingText(en.x, en.y - 80, `-${dmg}`, '#facc15');
         if (en.hp <= 0) handleEnemyDefeated(en);
       }
@@ -946,216 +837,191 @@
     }
 
     function handleEnemyDefeated(en) {
-      score += 100 * stage;
-      stageKilled++;
-      player.ult = Math.min(ULT_MAX, player.ult + 15);
-      // 擊敗敵人獲得零星金幣與經驗值
-      const goldGain = 10 + stage * 3;
-      saveData.gold += goldGain;
-      const leveled = addExp(28 + stage * 6);
-      addFloatingText(en.x, en.y - 62, `+${goldGain}G`, '#fde047');
-      if (leveled) {
-        player.maxHp += 20;
-        player.hp = player.maxHp;
-        addFloatingText(player.x, player.y - 115, `LEVEL UP! Lv.${saveData.level}`, '#38bdf8');
-        spawnSparks(player.x, player.y - 45, '#38bdf8', 22);
+      let gold = 14, exp = 30, pts = 100;
+      if (en.type === 'duelist') { gold = 140; exp = 120; pts = 600; }
+      else if (en.type === 'boss') { gold = 280; exp = 260; pts = 1500; }
+
+      saveData.gold += gold;
+      saveData.score += pts;
+      const up = addExp(exp);
+      player.ult = Math.min(ULT_MAX, player.ult + 16);
+      addFloatingText(en.x, en.y - 68, `+${gold}G`, '#fde047');
+      spawnSparks(en.x, en.y - 42, '#ef4444', 20);
+
+      if (up) {
+        player.maxHp += 20; player.hp = player.maxHp;
+        addFloatingText(player.x, player.y - 118, `LEVEL UP! Lv.${saveData.level}`, '#38bdf8');
       }
-      spawnSparks(en.x, en.y - 40, '#ef4444', 20);
-    }
-
-    function spawnItem() {
-      if (items.length >= 2) return;
-      const types = ['heal', 'ult', 'power'];
-      const type = types[Math.floor(Math.random() * types.length)];
-      let x, y;
-      if (Math.random() < 0.5) {
-        const plat = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
-        x = plat.x + 30 + Math.random() * (plat.w - 60);
-        y = plat.y - 18;
-      } else {
-        x = 90 + Math.random() * (canvas.width - 180);
-        y = GROUND_Y - 18;
-      }
-      items.push({ x, y, type, bob: Math.random() * Math.PI * 2, life: 720 });
-    }
-
-    function spawnEnemy() {
-      const fromLeft = Math.random() < 0.5;
-      const hp = 90 + stage * 22;
-      enemies.push({
-        x: fromLeft ? -30 : canvas.width + 30, y: GROUND_Y,
-        vx: 0, vy: 0, facing: fromLeft ? 1 : -1, onGround: true,
-        hp, maxHp: hp,
-        baseSpeed: 1.7 + Math.min(stage * 0.25, 1.5),
-        slowTimer: 0, hurtTimer: 0, attackCooldown: 35, jumpCooldown: 90,
-        walkCycle: Math.random() * Math.PI * 2
-      });
-      stageSpawned++;
-    }
-
-    function spawnSparks(x, y, color, count) {
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const spd = 2 + Math.random() * 5;
-        particles.push({ x, y, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd - 1.5, life: 18 + Math.random() * 12, color });
+      if (en.type === 'duelist') {
+        showResult('🏆 決鬥勝利！', `你擊敗了鬥獸場冠軍！<br>獲得：<b style="color:#fde047;">+${gold} 金幣</b>、<b>+${exp} 經驗</b>、<b>+${pts} 分數</b>`, '#facc15');
+      } else if (en.type === 'boss') {
+        showResult('🔥 秘境試煉成功！', `你成功斬殺了暗影魔王！<br>獲得：<b style="color:#fde047;">+${gold} 金幣</b>、<b>+${exp} 經驗</b>、<b>+${pts} 分數</b>`, '#4ade80');
       }
     }
 
-    function drawStickman(ent, color, isPlayer) {
+    function applyPhysicsAndPlatforms(ent, allowDrop) {
+      const zone = ZONES[currentZoneId];
+      const prevY = ent.y;
+      ent.x += ent.vx;
+      ent.y += ent.vy;
+      ent.vy += GRAVITY;
+      ent.onGround = false;
+      if (ent.vy >= 0 && !(allowDrop && ent.dropTimer > 0)) {
+        for (const p of zone.platforms) {
+          if (ent.x >= p.x - 10 && ent.x <= p.x + p.w + 10 && prevY <= p.y + 4 && ent.y >= p.y) {
+            ent.y = p.y; ent.vy = 0; ent.onGround = true; break;
+          }
+        }
+      }
+      if (ent.y >= GROUND_Y) { ent.y = GROUND_Y; ent.vy = 0; ent.onGround = true; }
+      ent.x = Math.max(36, Math.min(zone.width - 36, ent.x));
+    }
+
+    // ===== 多關節火柴人骨骼繪製（頭、頸、脊椎、手肘、膝蓋） =====
+    function drawArticulatedStickman(ent, color, isPlayer) {
+      const scale = ent.scale || 1;
       const { x, y, facing, walkCycle, hurtTimer } = ent;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(facing, 1);
-
       const isSlowed = !isPlayer && ent.slowTimer > 0;
       const stroke = hurtTimer > 0 ? '#ffffff' : (isSlowed ? '#67e8f9' : color);
+
+      const speed = Math.abs(ent.vx);
+      const moving = speed > 0.35;
+      const phase = walkCycle;
+
+      // 關節計算
+      const bob = moving && ent.onGround ? Math.abs(Math.sin(phase)) * -4 : 0;
+      const hipX = 0, hipY = -30 + bob;
+      const shoulderX = moving ? 3 : 0, shoulderY = -58 + bob;
+      const headX = shoulderX + (moving ? 1.5 : 0), headY = -74 + bob;
+
+      // 雙腿（髖 -> 膝蓋 -> 腳踝）
+      const legStride = moving ? Math.sin(phase) * 15 : 0;
+      const kneeLiftL = moving ? Math.max(0, Math.cos(phase)) * 10 : 0;
+      const kneeLiftR = moving ? Math.max(0, -Math.cos(phase)) * 10 : 0;
+
+      const kneeLX = hipX + legStride * 0.55 + 3;
+      const kneeLY = hipY + 15 - kneeLiftL * 0.6;
+      const footLX = hipX + legStride;
+      const footLY = moving ? Math.min(0, -kneeLiftL * 0.5) : 0;
+
+      const kneeRX = hipX - legStride * 0.55 + 3;
+      const kneeRY = hipY + 15 - kneeLiftR * 0.6;
+      const footRX = hipX - legStride;
+      const footRY = moving ? Math.min(0, -kneeLiftR * 0.5) : 0;
+
+      // 雙臂（肩膀 -> 手肘 -> 手腕）
+      const armSwing = moving ? Math.sin(phase) * 14 : 0;
+      const attacking = isPlayer && (ent.attackTimer > 0 || isCharging);
+
+      let elbowRX, handRX, elbowRY, handRY;
+      if (attacking) {
+        elbowRX = shoulderX + 16; elbowRY = shoulderY + 3;
+        handRX = shoulderX + 34; handRY = shoulderY + (ent.attackTimer > 0 ? -2 : 2);
+      } else {
+        elbowRX = shoulderX - armSwing * 0.5 + 3; elbowRY = shoulderY + 13;
+        handRX = shoulderX - armSwing * 0.8 + 10; handRY = shoulderY + 23;
+      }
+      const elbowLX = shoulderX + armSwing * 0.5 - 2;
+      const elbowLY = shoulderY + 13;
+      const handLX = shoulderX + armSwing * 0.8 + 4;
+      const handLY = shoulderY + 22;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * scale, scale);
       ctx.strokeStyle = stroke;
       ctx.fillStyle = stroke;
       ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      const swing = Math.sin(walkCycle) * 14;
-      const casting = isPlayer && ent.attackTimer > 0;
+      // 後腿
+      ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeRX, kneeRY); ctx.lineTo(footRX, footRY); ctx.stroke();
+      // 後手
+      ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(elbowLX, elbowLY); ctx.lineTo(handLX, handLY); ctx.stroke();
+      // 脊椎
+      ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shoulderX, shoulderY); ctx.stroke();
+      // 頭
+      ctx.beginPath(); ctx.arc(headX, headY, 10.5, 0, Math.PI * 2); ctx.stroke();
+      // 前腿
+      ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeLX, kneeLY); ctx.lineTo(footLX, footLY); ctx.stroke();
+      // 前手
+      ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(elbowRX, elbowRY); ctx.lineTo(handRX, handRY); ctx.stroke();
 
-      if (isPlayer && ent.powerTimer > 0) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.7)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, -42, 38, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.beginPath(); ctx.arc(0, -72, 11, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, -61); ctx.lineTo(0, -30); ctx.stroke();
-
-      ctx.beginPath();
-      if (casting || (isPlayer && isCharging)) {
-        ctx.moveTo(0, -54); ctx.lineTo(30, -52);
-        ctx.moveTo(0, -54); ctx.lineTo(-12, -40);
-      } else {
-        ctx.moveTo(0, -54); ctx.lineTo(swing * 0.8 + 8, -36);
-        ctx.moveTo(0, -54); ctx.lineTo(-swing * 0.8 - 6, -36);
-      }
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, -30); ctx.lineTo(swing, 0);
-      ctx.moveTo(0, -30); ctx.lineTo(-swing, 0);
-      ctx.stroke();
-
-      // 手持近戰武器視覺
+      // 手持武器視覺
       if (isPlayer && WEAPONS[ent.weaponId].type === 'melee') {
-        ctx.save();
-        ctx.strokeStyle = WEAPONS[ent.weaponId].color;
-        ctx.lineWidth = WEAPONS[ent.weaponId].id === 'hammer' ? 6 : 4;
+        const wp = WEAPONS[ent.weaponId];
+        ctx.strokeStyle = wp.color;
+        ctx.lineWidth = wp.id === 'hammer' ? 5 : 3.5;
         ctx.beginPath();
-        ctx.moveTo(22, -46);
-        ctx.lineTo(44, -76);
+        ctx.moveTo(handRX, handRY);
+        ctx.lineTo(handRX + 18, handRY - 26);
         ctx.stroke();
-        if (WEAPONS[ent.weaponId].id === 'hammer') {
+        if (wp.id === 'hammer') {
           ctx.fillStyle = '#facc15';
-          ctx.fillRect(36, -84, 16, 12);
+          ctx.fillRect(handRX + 10, handRY - 33, 16, 11);
         }
-        ctx.restore();
       }
 
+      // 蓄力光球
       if (isPlayer && isCharging && chargeFrames > 3) {
-        const level = getChargeLevel(chargeFrames);
-        const pulse = Math.sin(chargeFrames * 0.6) * (level === 3 ? 3 : 1.5);
-        const r = (level === 3 ? 22 : (level === 2 ? 13 : 6 + (chargeFrames / CHARGE_LV2_FRAMES) * 5)) + pulse;
-        const orbColor = ent.powerTimer > 0
-          ? '#c084fc'
-          : (level === 3 ? '#f472b6' : (level === 2 ? '#fb923c' : WEAPONS[ent.weaponId].color));
-
-        ctx.save();
-        ctx.shadowColor = orbColor;
-        ctx.shadowBlur = level === 3 ? 24 : (level === 2 ? 14 : 8);
-        ctx.fillStyle = orbColor;
-        ctx.beginPath(); ctx.arc(34, -52, r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(34, -52, r * 0.45, 0, Math.PI * 2); ctx.fill();
+        const lv = getChargeLevel(chargeFrames);
+        const r = (lv === 3 ? 20 : (lv === 2 ? 12 : 6)) + Math.sin(chargeFrames * 0.6) * 2;
+        const c = lv === 3 ? '#f472b6' : (lv === 2 ? '#fb923c' : WEAPONS[ent.weaponId].color);
+        ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 18; ctx.fillStyle = c;
+        ctx.beginPath(); ctx.arc(handRX + 4, handRY, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(handRX + 4, handRY, r * 0.45, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
       ctx.restore();
 
+      // 蓄力指示條
       if (isPlayer && isCharging) {
-        const level = getChargeLevel(chargeFrames);
+        const lv = getChargeLevel(chargeFrames);
         for (let i = 1; i <= 3; i++) {
-          ctx.fillStyle = i <= level
-            ? (level === 3 ? '#f472b6' : (level === 2 ? '#fb923c' : '#fde047'))
-            : '#334155';
-          ctx.fillRect(x - 21 + (i - 1) * 15, y - 96, 12, 5);
+          ctx.fillStyle = i <= lv ? (lv === 3 ? '#f472b6' : (lv === 2 ? '#fb923c' : '#fde047')) : '#334155';
+          ctx.fillRect(x - 21 + (i - 1) * 15, y - 98, 12, 5);
         }
       }
 
+      // 敵人名稱與血條
       if (!isPlayer) {
-        const w = 40;
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(x - w / 2, y - 94, w, 6);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(x - w / 2, y - 94, w * (ent.hp / ent.maxHp), 6);
-        if (isSlowed) {
-          ctx.fillStyle = '#67e8f9';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('SLOW 50%', x, y - 101);
+        const w = ent.type === 'boss' ? 90 : 44;
+        const topY = y - 92 * scale;
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x - w / 2, topY, w, 6);
+        ctx.fillStyle = ent.type === 'boss' ? '#f43f5e' : (ent.type === 'duelist' ? '#facc15' : '#ef4444');
+        ctx.fillRect(x - w / 2, topY, w * Math.max(0, ent.hp / ent.maxHp), 6);
+        if (ent.name) {
+          ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(ent.name, x, topY - 5);
           ctx.textAlign = 'left';
         }
       }
     }
 
-    function drawItem(it) {
-      const floatY = Math.sin(it.bob) * 5;
-      const x = it.x, y = it.y + floatY;
-      let bg, symbol;
-      if (it.type === 'heal') { bg = '#22c55e'; symbol = '+'; }
-      else if (it.type === 'ult') { bg = '#facc15'; symbol = '⚡'; }
-      else { bg = '#a855f7'; symbol = '⚔'; }
-
-      ctx.save();
-      ctx.shadowColor = bg; ctx.shadowBlur = 12; ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(symbol, x, y + 1);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-    }
-
     function update() {
-      if (gameState !== 'playing') return;
+      if (appMode !== 'playing') return;
       if (hitStop > 0) { hitStop--; return; }
 
-      if (stageClearTimer > 0) {
-        stageClearTimer--;
-        if (stageClearTimer === 0) setupStage(stage + 1);
-      }
-
+      const zone = ZONES[currentZoneId];
       if (isCharging && chargeFrames < CHARGE_LV3_FRAMES + 10) chargeFrames++;
 
       let moving = false;
-      if (keys['KeyA'] || keys['ArrowLeft']) {
-        player.vx = -player.speed; player.facing = -1; moving = true;
-      } else if (keys['KeyD'] || keys['ArrowRight']) {
-        player.vx = player.speed; player.facing = 1; moving = true;
-      } else {
-        player.vx *= 0.75;
-      }
+      if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; moving = true; }
+      else if (keys['KeyD'] || keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; moving = true; }
+      else { player.vx *= 0.72; }
 
-      if ((keys['KeyW'] || keys['ArrowUp']) && player.onGround) {
-        player.vy = -14.2; player.onGround = false;
-      }
-      if ((keys['KeyS'] || keys['ArrowDown']) && player.onGround && player.y < GROUND_Y) {
-        player.dropTimer = 14;
-      }
+      if ((keys['KeyW'] || keys['ArrowUp']) && player.onGround) { player.vy = -14.2; player.onGround = false; }
+      if ((keys['KeyS'] || keys['ArrowDown']) && player.onGround && player.y < GROUND_Y) player.dropTimer = 14;
       if (player.dropTimer > 0) player.dropTimer--;
 
       applyPhysicsAndPlatforms(player, true);
-      player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
 
-      if (moving && player.onGround) player.walkCycle += 0.25;
+      // 相機鏡頭平滑跟隨（大世界捲軸）
+      const targetCam = Math.max(0, Math.min(zone.width - canvas.width, player.x - canvas.width / 2));
+      cameraX += (targetCam - cameraX) * 0.12;
+
+      if (moving && player.onGround) player.walkCycle += 0.28;
       if (player.attackTimer > 0) player.attackTimer--;
       if (player.attackCooldown > 0) player.attackCooldown--;
       if (player.skillCooldown > 0) player.skillCooldown--;
@@ -1164,49 +1030,38 @@
       if (shakeTimer > 0) shakeTimer--;
       if (ultFlash > 0) ultFlash = Math.max(0, ultFlash - 0.04);
 
-      const maxOnScreen = Math.min(4, 2 + Math.floor(stage / 2));
-      if (stageClearTimer === 0 && stageSpawned < stageTotalEnemies && enemies.length < maxOnScreen) {
+      // 野外森林刷怪
+      if (currentZoneId === 'wild' && enemies.length < 4) {
         spawnTimer--;
         if (spawnTimer <= 0) {
-          spawnEnemy();
-          spawnTimer = Math.max(70, 120 - stage * 8);
+          const sx = Math.max(120, Math.min(zone.width - 120, player.x + (Math.random() < 0.5 ? -360 : 360)));
+          const hp = 95 + saveData.level * 15;
+          enemies.push({
+            type: 'mob', x: sx, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true,
+            hp, maxHp: hp, baseSpeed: 1.9, color: '#ef4444', scale: 1,
+            slowTimer: 0, hurtTimer: 0, attackCooldown: 40, jumpCooldown: 90, walkCycle: Math.random() * 6
+          });
+          spawnTimer = 95;
         }
       }
 
-      // 過關獎勵：金幣 + 經驗 + 回血
-      if (stageClearTimer === 0 && stageKilled >= stageTotalEnemies && enemies.length === 0) {
-        stageClearTimer = 120;
-        const rewardGold = 40 + stage * 20;
-        saveData.gold += rewardGold;
-        const leveled = addExp(40 + stage * 15);
-        player.hp = Math.min(player.maxHp, player.hp + 45);
-        addFloatingText(canvas.width / 2, 155, `STAGE ${stage} CLEAR! +${rewardGold}G`, '#fde047');
-        if (leveled) {
-          player.maxHp += 20;
-          player.hp = player.maxHp;
-          addFloatingText(player.x, player.y - 115, `LEVEL UP! Lv.${saveData.level}`, '#38bdf8');
+      // 道具（只在戰鬥區掉落）
+      if (currentZoneId !== 'village') {
+        itemTimer--;
+        if (itemTimer <= 0 && items.length < 2) {
+          const types = ['heal', 'ult', 'power'];
+          const ix = Math.max(100, Math.min(zone.width - 100, player.x + (Math.random() - 0.5) * 400));
+          items.push({ x: ix, y: GROUND_Y - 18, type: types[Math.floor(Math.random() * 3)], bob: 0, life: 700 });
+          itemTimer = 360;
         }
       }
-
-      itemTimer--;
-      if (itemTimer <= 0) { spawnItem(); itemTimer = 360 + Math.floor(Math.random() * 180); }
 
       for (const it of items) {
         it.bob += 0.08; it.life--;
         if (Math.hypot(player.x - it.x, (player.y - 40) - it.y) < 42) {
-          if (it.type === 'heal') {
-            player.hp = Math.min(player.maxHp, player.hp + 60);
-            addFloatingText(it.x, it.y - 16, '+60 HP', '#4ade80');
-            spawnSparks(it.x, it.y, '#22c55e', 14);
-          } else if (it.type === 'ult') {
-            player.ult = Math.min(ULT_MAX, player.ult + 50);
-            addFloatingText(it.x, it.y - 16, '+50 能量', '#fde047');
-            spawnSparks(it.x, it.y, '#facc15', 14);
-          } else {
-            player.powerTimer = 300;
-            addFloatingText(it.x, it.y - 16, '攻擊翻倍 5s!', '#c084fc');
-            spawnSparks(it.x, it.y, '#a855f7', 14);
-          }
+          if (it.type === 'heal') { player.hp = Math.min(player.maxHp, player.hp + 60); addFloatingText(it.x, it.y - 16, '+60 HP', '#4ade80'); }
+          else if (it.type === 'ult') { player.ult = Math.min(ULT_MAX, player.ult + 50); addFloatingText(it.x, it.y - 16, '+50 能量', '#fde047'); }
+          else { player.powerTimer = 300; addFloatingText(it.x, it.y - 16, '攻擊翻倍 5s!', '#c084fc'); }
           it.life = 0;
         }
       }
@@ -1215,131 +1070,186 @@
       for (const s of slashes) s.life--;
       slashes = slashes.filter((s) => s.life > 0);
 
+      // 玩家子彈
       for (const proj of projectiles) {
         proj.life--;
         proj.trail.push({ x: proj.x, y: proj.y });
-        if (proj.trail.length > (proj.level === 3 ? 14 : (proj.level === 2 ? 10 : 7))) proj.trail.shift();
-
-        const target = findNearestEnemy(proj.x, proj.y);
-        if (target && proj.homing > 0) {
-          const dx = target.x - proj.x, dy = (target.y - 42) - proj.y;
+        if (proj.trail.length > 9) proj.trail.shift();
+        const t = findNearestEnemy(proj.x, proj.y);
+        if (t && proj.homing > 0) {
+          const dx = t.x - proj.x, dy = (t.y - 42 * (t.scale || 1)) - proj.y;
           const dist = Math.hypot(dx, dy) || 1;
           proj.vx += ((dx / dist) * proj.speed - proj.vx) * proj.homing;
           proj.vy += ((dy / dist) * proj.speed - proj.vy) * proj.homing;
         }
         proj.x += proj.vx; proj.y += proj.vy;
-
         for (const en of enemies) {
-          if (Math.hypot(en.x - proj.x, (en.y - 42) - proj.y) < proj.radius + 22) {
+          if (Math.hypot(en.x - proj.x, (en.y - 42 * (en.scale || 1)) - proj.y) < proj.radius + 24 * (en.scale || 1)) {
             if (proj.aoeRadius > 0) {
-              shakeTimer = proj.level === 3 ? 12 : 7;
-              hitStop = proj.level === 3 ? 4 : 2;
-              shockwaves.push({
-                x: proj.x, y: proj.y, radius: 14, alpha: 0.95,
-                color: proj.powered ? '192, 132, 252' : (proj.level === 3 ? '244, 114, 182' : '251, 146, 60')
-              });
-              for (const other of enemies) {
-                if (Math.hypot(other.x - proj.x, (other.y - 42) - proj.y) < proj.aoeRadius) {
-                  other.hp -= proj.damage;
-                  other.vx = (other.x >= proj.x ? 1 : -1) * (proj.level === 3 ? 13 : 9);
-                  other.vy = proj.level === 3 ? -7 : -5;
-                  other.hurtTimer = 14;
-                  addFloatingText(other.x, other.y - 78, `-${proj.damage}`, proj.color);
-                  if (other.hp <= 0) handleEnemyDefeated(other);
+              shakeTimer = proj.level === 3 ? 10 : 5;
+              shockwaves.push({ x: proj.x, y: proj.y, radius: 14, alpha: 0.9, color: proj.level === 3 ? '244,114,182' : '251,146,60' });
+              for (const o of enemies) {
+                if (Math.hypot(o.x - proj.x, (o.y - 42) - proj.y) < proj.aoeRadius) {
+                  o.hp -= proj.damage; o.hurtTimer = 12;
+                  addFloatingText(o.x, o.y - 78, `-${proj.damage}`, proj.color);
+                  if (o.hp <= 0) handleEnemyDefeated(o);
                 }
               }
-              player.ult = Math.min(ULT_MAX, player.ult + (proj.level === 3 ? 22 : 14));
-              spawnSparks(proj.x, proj.y, proj.color, proj.level === 3 ? 24 : 15);
             } else {
-              en.hp -= proj.damage;
-              en.vx = (proj.vx >= 0 ? 1 : -1) * 6;
-              en.vy = -3.2;
-              en.hurtTimer = 10;
-              hitStop = 1;
-              player.ult = Math.min(ULT_MAX, player.ult + 8);
-              spawnSparks(proj.x, proj.y, proj.color, 10);
+              en.hp -= proj.damage; en.hurtTimer = 10;
+              addFloatingText(en.x, en.y - 74, `-${proj.damage}`, proj.color);
               if (en.hp <= 0) handleEnemyDefeated(en);
             }
-            proj.life = 0;
-            break;
+            player.ult = Math.min(ULT_MAX, player.ult + 8);
+            spawnSparks(proj.x, proj.y, proj.color, 10);
+            proj.life = 0; break;
           }
         }
       }
       enemies = enemies.filter((en) => en.hp > 0);
-      projectiles = projectiles.filter(
-        (p) => p.life > 0 && p.x > -40 && p.x < canvas.width + 40 && p.y > -40 && p.y < canvas.height + 40
-      );
+      projectiles = projectiles.filter((p) => p.life > 0);
 
+      // 敵人 / BOSS 子彈
+      for (const ep of enemyProjectiles) {
+        ep.life--; ep.x += ep.vx; ep.y += ep.vy;
+        if (Math.hypot(player.x - ep.x, (player.y - 42) - ep.y) < ep.radius + 20) {
+          player.hp -= ep.damage; player.hurtTimer = 14; ep.life = 0;
+          spawnSparks(player.x, player.y - 42, '#fb7185', 10);
+          if (player.hp <= 0) {
+            player.hp = 0;
+            showResult('💀 挑戰失敗', '別灰心，回主城找村長補血，或買把更強的武器再來挑戰！', '#f87171');
+            return;
+          }
+        }
+      }
+      enemyProjectiles = enemyProjectiles.filter((ep) => ep.life > 0);
+
+      // 敵人 AI（普通怪 / 鬥獸場冠軍 / 暗影 BOSS）
       for (const en of enemies) {
         if (en.slowTimer > 0) en.slowTimer--;
         if (en.jumpCooldown > 0) en.jumpCooldown--;
-        const mult = en.slowTimer > 0 ? 0.5 : 1.0;
-        if (en.hurtTimer > 0) en.hurtTimer--;
-        else {
-          const dx = player.x - en.x, dy = player.y - en.y;
+        if (en.skillCooldown > 0) en.skillCooldown--;
+        const mult = en.slowTimer > 0 ? 0.5 : 1;
+
+        if (en.hurtTimer > 0) {
+          en.hurtTimer--;
+        } else {
+          const dx = player.x - en.x;
           en.facing = dx >= 0 ? 1 : -1;
-          if (dy < -60 && en.onGround && en.jumpCooldown <= 0 && Math.abs(dx) < 220) {
-            en.vy = -13.5; en.onGround = false; en.jumpCooldown = 110;
-          }
-          if (Math.abs(dx) > 36) {
+
+          if (Math.abs(dx) > (en.type === 'boss' ? 80 : 42)) {
             en.vx += (en.facing * en.baseSpeed * mult - en.vx) * 0.2;
-            en.walkCycle += 0.18 * mult;
+            en.walkCycle += 0.22 * mult;
           } else {
             en.vx *= 0.7;
-            if (en.attackCooldown <= 0 && Math.abs(dy) < 40) {
-              player.hp -= ENEMY_DAMAGE;
-              player.hurtTimer = 14;
-              en.attackCooldown = 65;
-              spawnSparks(player.x, player.y - 45, player.color, 8);
-              if (player.hp <= 0) { player.hp = 0; triggerGameOver(); return; }
+            if (en.attackCooldown <= 0 && Math.abs(player.y - en.y) < 60) {
+              const dmg = en.type === 'boss' ? 14 : (en.type === 'duelist' ? 9 : 5);
+              player.hp -= dmg; player.hurtTimer = 14; en.attackCooldown = en.type === 'boss' ? 50 : 60;
+              spawnSparks(player.x, player.y - 45, '#ef4444', 8);
+              if (player.hp <= 0) {
+                player.hp = 0;
+                showResult('💀 挑戰失敗', '回主城村莊補血，或去野外刷怪升級吧！', '#f87171');
+                return;
+              }
             }
+          }
+
+          // 鬥獸場冠軍與 BOSS 遠程火球招式
+          if ((en.type === 'boss' || en.type === 'duelist') && en.skillCooldown <= 0) {
+            const count = en.type === 'boss' ? 3 : 1;
+            const baseA = Math.atan2((player.y - 42) - (en.y - 52 * en.scale), player.x - en.x);
+            for (let i = 0; i < count; i++) {
+              const a = baseA + (i - (count - 1) / 2) * 0.22;
+              enemyProjectiles.push({
+                x: en.x, y: en.y - 52 * en.scale,
+                vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5,
+                radius: en.type === 'boss' ? 11 : 7, damage: en.type === 'boss' ? 12 : 8, life: 160
+              });
+            }
+            en.skillCooldown = en.type === 'boss' ? 130 : 160;
           }
         }
         if (en.attackCooldown > 0) en.attackCooldown--;
         applyPhysicsAndPlatforms(en, false);
       }
 
-      for (const sw of shockwaves) { sw.radius += 28; sw.alpha -= 0.04; }
+      for (const sw of shockwaves) { sw.radius += 26; sw.alpha -= 0.04; }
       shockwaves = shockwaves.filter((sw) => sw.alpha > 0);
       for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life--; }
       particles = particles.filter((p) => p.life > 0);
-      for (const ft of floatingTexts) { ft.y -= 1.0; ft.life--; }
+      for (const ft of floatingTexts) { ft.y -= 1; ft.life--; }
       floatingTexts = floatingTexts.filter((ft) => ft.life > 0);
     }
 
     function draw() {
+      const zone = ZONES[currentZoneId];
       ctx.save();
       if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      // 背景漸層
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, zone.skyTop);
+      grad.addColorStop(1, zone.skyBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 世界坐標平移（相機）
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+
+      // 裝飾背景格線
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
       ctx.lineWidth = 1;
-      for (let gx = 0; gx < canvas.width; gx += 45) {
+      for (let gx = 0; gx <= zone.width; gx += 60) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, GROUND_Y); ctx.stroke();
       }
 
-      for (const p of PLATFORMS) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(p.x + 4, p.y + 6, p.w, p.h);
-        ctx.fillStyle = '#334155'; ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.fillStyle = '#7dd3fc'; ctx.fillRect(p.x, p.y, p.w, 4);
+      // 地板與平台
+      for (const p of zone.platforms) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(p.x + 4, p.y + 6, p.w, p.h);
+        ctx.fillStyle = zone.groundColor; ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = zone.edgeColor; ctx.fillRect(p.x, p.y, p.w, 4);
+      }
+      ctx.fillStyle = zone.groundColor; ctx.fillRect(0, GROUND_Y, zone.width, canvas.height - GROUND_Y);
+      ctx.fillStyle = zone.edgeColor; ctx.fillRect(0, GROUND_Y, zone.width, 4);
+
+      // 傳送門
+      for (const pt of zone.portals) {
+        ctx.save();
+        ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.shadowColor = pt.color; ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.ellipse(pt.x, GROUND_Y - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(pt.label, pt.x, GROUND_Y - 98);
+        ctx.textAlign = 'left';
       }
 
-      ctx.fillStyle = '#334155'; ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, GROUND_Y, canvas.width, 4);
+      // 村莊 NPC
+      for (const npc of zone.npcs) {
+        drawArticulatedStickman({ x: npc.x, y: GROUND_Y, vx: 0, facing: npc.x > player.x ? -1 : 1, walkCycle: 0, onGround: true, hurtTimer: 0, scale: 1 }, npc.color, false);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${npc.icon} ${npc.name} [E]`, npc.x, GROUND_Y - 98);
+        ctx.textAlign = 'left';
+      }
+
+      for (const it of items) {
+        const y = it.y + Math.sin(it.bob) * 5;
+        ctx.fillStyle = it.type === 'heal' ? '#22c55e' : (it.type === 'ult' ? '#facc15' : '#a855f7');
+        ctx.beginPath(); ctx.arc(it.x, y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(it.type === 'heal' ? '+' : (it.type === 'ult' ? '⚡' : '⚔'), it.x, y + 1);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      }
 
       for (const sw of shockwaves) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(${sw.color}, ${sw.alpha})`;
-        ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
+        ctx.save(); ctx.strokeStyle = `rgba(${sw.color},${sw.alpha})`; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
 
-      for (const it of items) drawItem(it);
-      drawStickman(player, player.color, true);
-      for (const en of enemies) drawStickman(en, '#ef4444', false);
+      if (player) drawArticulatedStickman(player, player.color, true);
+      for (const en of enemies) drawArticulatedStickman(en, en.color, false);
 
-      // 近戰揮砍弧形刀光
+      // 修復後的近戰弧形刀光（左右對稱精準揮砍）
       for (const s of slashes) {
         ctx.save();
         ctx.globalAlpha = s.life / s.maxLife;
@@ -1347,105 +1257,73 @@
         ctx.lineWidth = s.isHammer ? 18 : 10;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        const startA = s.facing === 1 ? -Math.PI * 0.42 : Math.PI * 0.58;
-        const endA = s.facing === 1 ? Math.PI * 0.35 : Math.PI * 1.42;
-        ctx.arc(s.x, s.y, s.radius, startA, endA, s.facing !== 1);
+        if (s.facing === 1) {
+          ctx.arc(s.x, s.y, s.radius, -Math.PI * 0.45, Math.PI * 0.35, false);
+        } else {
+          ctx.arc(s.x, s.y, s.radius, Math.PI * 1.45, Math.PI * 0.65, true);
+        }
         ctx.stroke();
         ctx.restore();
       }
 
-      for (const proj of projectiles) {
-        if (proj.trail.length > 1) {
-          ctx.save();
-          ctx.strokeStyle = proj.color; ctx.globalAlpha = 0.45;
-          ctx.lineWidth = proj.radius * 1.1; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(proj.trail[0].x, proj.trail[0].y);
-          for (const t of proj.trail) ctx.lineTo(t.x, t.y);
-          ctx.stroke();
-          ctx.restore();
-        }
-        ctx.save();
-        if (proj.level >= 2) { ctx.shadowColor = proj.color; ctx.shadowBlur = proj.level === 3 ? 20 : 12; }
-        ctx.fillStyle = proj.color; ctx.beginPath(); ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+      for (const p of projectiles) {
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 0.45, 0, Math.PI * 2); ctx.fill();
       }
-
+      for (const ep of enemyProjectiles) {
+        ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2); ctx.fill();
+      }
       for (const p of particles) {
         ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / 25);
         ctx.fillRect(p.x, p.y, 4, 4);
       }
       ctx.globalAlpha = 1;
-
       for (const ft of floatingTexts) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, ft.life / 50);
-        ctx.fillStyle = ft.color;
-        ctx.font = 'bold 16px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
+        ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / 52); ctx.fillStyle = ft.color;
+        ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
       }
+      ctx.restore(); // 結束相機平移
 
-      if (ultFlash > 0) {
-        ctx.fillStyle = `rgba(254, 240, 138, ${ultFlash})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
+      if (ultFlash > 0) { ctx.fillStyle = `rgba(254,240,138,${ultFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
       ctx.restore();
 
-      const cls = CLASSES[player.classId];
-      const wp = WEAPONS[player.weaponId];
+      // 螢幕固定 HUD
+      if (player) {
+        const cls = CLASSES[player.classId];
+        const wp = WEAPONS[player.weaponId];
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 16, 220, 19);
+        ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444';
+        ctx.fillRect(20, 18, 216 * Math.max(0, player.hp / player.maxHp), 15);
+        ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(18, 16, 220, 19);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(`HP: ${player.hp} / ${player.maxHp}`, 26, 30);
 
-      // 左上 UI
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(20, 16, 220, 19);
-      ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(22, 18, 216 * (player.hp / player.maxHp), 15);
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(20, 16, 220, 19);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(`HP: ${player.hp} / ${player.maxHp}`, 28, 30);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 40, 220, 15);
+        ctx.fillStyle = player.ult >= ULT_MAX ? '#facc15' : '#f97316';
+        ctx.fillRect(20, 42, 216 * (player.ult / ULT_MAX), 11);
+        ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(18, 40, 220, 15);
+        ctx.fillStyle = player.ult >= ULT_MAX ? '#0f172a' : '#f8fafc'; ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(player.ult >= ULT_MAX ? 'ULT READY! 按 Space' : `ULT: ${player.ult}%`, 26, 51);
 
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(20, 40, 220, 16);
-      ctx.fillStyle = player.ult >= ULT_MAX ? '#facc15' : '#f97316';
-      ctx.fillRect(22, 42, 216 * (player.ult / ULT_MAX), 12);
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.strokeRect(20, 40, 220, 16);
-      ctx.fillStyle = player.ult >= ULT_MAX ? '#0f172a' : '#f8fafc'; ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(player.ult >= ULT_MAX ? 'ULT READY! 按 Space' : `ULT: ${player.ult}%`, 28, 52);
-
-      const cdRatio = 1 - player.skillCooldown / player.skillCooldownMax;
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(20, 61, 220, 15);
-      ctx.fillStyle = player.skillCooldown === 0 ? cls.color : '#64748b';
-      ctx.fillRect(22, 63, 216 * cdRatio, 11);
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.strokeRect(20, 61, 220, 15);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(
-        player.skillCooldown === 0 ? `${cls.skillName}: READY (右鍵)` : `COOLING: ${(player.skillCooldown / 60).toFixed(1)}s`,
-        28, 72
-      );
-
-      // 中央關卡
-      ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`STAGE ${stage}`, canvas.width / 2, 32);
-      ctx.font = '13px sans-serif'; ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(`擊敗進度：${stageKilled} / ${stageTotalEnemies}`, canvas.width / 2, 52);
-
-      // 右上玩家、等級、金幣與分數
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12.5px sans-serif';
-      ctx.fillText(`Lv.${saveData.level} ${saveData.name}｜${cls.icon}${cls.name}/${wp.icon}${wp.name}`, canvas.width - 20, 26);
-      ctx.fillStyle = '#fde047'; ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(`💰 ${saveData.gold}G ｜ SCORE: ${score}`, canvas.width - 20, 48);
-      if (player.powerTimer > 0) {
-        ctx.fillStyle = '#c084fc'; ctx.font = 'bold 12.5px sans-serif';
-        ctx.fillText(`⚔ 強化剩餘: ${(player.powerTimer / 60).toFixed(1)}s`, canvas.width - 20, 68);
+        ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(zone.name, canvas.width / 2, 28);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12.5px sans-serif';
+        ctx.fillText(`Lv.${saveData.level} ${saveData.name}｜${cls.icon}${cls.name}/${wp.icon}${wp.name}`, canvas.width - 18, 26);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 13.5px sans-serif';
+        ctx.fillText(`💰 ${saveData.gold}G ｜ 分數 ${saveData.score}`, canvas.width - 18, 46);
+        ctx.textAlign = 'left';
       }
-      ctx.textAlign = 'left';
     }
 
     function loop() { update(); draw(); requestAnimationFrame(loop); }
 
-    renderShopCards();
-    renderLeaderboard(loginLeaderboard);
-    resetGame();
+    playerNameInput.value = saveData.name;
+    document.getElementById('loginLvText').textContent = `Lv.${saveData.level}`;
+    document.getElementById('loginGoldText').textContent = `💰 ${saveData.gold} 金幣`;
+    renderLeaderboard(document.getElementById('loginLeaderboard'));
+    enterZone('village');
+    appMode = 'login';
     loop();
   </script>
 </body>
