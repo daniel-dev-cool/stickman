@@ -793,3 +793,156 @@
         ctx.stroke();
         ctx.restore();
       }
+
+      // 道具
+      for (const it of items) {
+        drawItem(it);
+      }
+
+      // 火柴人
+      drawStickman(player, '#38bdf8', true);
+      for (const en of enemies) {
+        drawStickman(en, '#ef4444', false);
+      }
+
+      // 追蹤能量彈
+      for (const proj of projectiles) {
+        const coreColor = proj.powered ? '#c084fc' : (proj.isCharged ? '#fb923c' : '#fde047');
+        if (proj.trail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = proj.isCharged ? 'rgba(251, 146, 60, 0.55)' : (proj.powered ? 'rgba(192, 132, 252, 0.5)' : 'rgba(253, 224, 71, 0.45)');
+          ctx.lineWidth = proj.isCharged ? 12 : (proj.powered ? 6 : 4);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(proj.trail[0].x, proj.trail[0].y);
+          for (const t of proj.trail) ctx.lineTo(t.x, t.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.save();
+        if (proj.isCharged) {
+          ctx.shadowColor = coreColor;
+          ctx.shadowBlur = 18;
+        }
+        ctx.fillStyle = coreColor;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 粒子特效
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / 25);
+        ctx.fillRect(p.x, p.y, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+
+      // 飄字提示
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / 45);
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      // 大招閃光
+      if (ultFlash > 0) {
+        ctx.fillStyle = `rgba(254, 240, 138, ${ultFlash})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.restore();
+
+      // UI: 血量條
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 18, 220, 20);
+      ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(22, 20, 216 * (player.hp / player.maxHp), 16);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 18, 220, 20);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`HP: ${player.hp} / ${player.maxHp}`, 28, 33);
+
+      // UI: 大招能量條 (Space)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 44, 220, 18);
+      ctx.fillStyle = player.ult >= ULT_MAX ? '#facc15' : '#f97316';
+      ctx.fillRect(22, 46, 216 * (player.ult / ULT_MAX), 14);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(20, 44, 220, 18);
+      ctx.fillStyle = player.ult >= ULT_MAX ? '#0f172a' : '#f8fafc';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(
+        player.ult >= ULT_MAX ? 'ULT READY! 按 Space 釋放' : `ULT: ${player.ult}%`,
+        28,
+        57
+      );
+
+      // UI: 減速技能冷卻條
+      const cdRatio = 1 - player.skillCooldown / SKILL_COOLDOWN_MAX;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 68, 220, 16);
+      ctx.fillStyle = player.skillCooldown === 0 ? '#38bdf8' : '#64748b';
+      ctx.fillRect(22, 70, 216 * cdRatio, 12);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(20, 68, 220, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(
+        player.skillCooldown === 0 ? 'SLOW SKILL: READY (右鍵)' : `COOLING: ${(player.skillCooldown / 60).toFixed(1)}s`,
+        28,
+        80
+      );
+
+      // UI: 分數與場上敵人數
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(`SCORE: ${score}`, canvas.width - 140, 34);
+      ctx.font = '13px sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`ENEMIES: ${enemies.length} / ${MAX_ENEMIES}`, canvas.width - 140, 56);
+
+      if (player.powerTimer > 0) {
+        ctx.fillStyle = '#c084fc';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(`⚔ 強化剩餘: ${(player.powerTimer / 60).toFixed(1)}s`, canvas.width - 140, 78);
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#f87171';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '20px sans-serif';
+        ctx.fillText(`最終分數: ${score} ｜ 按 R 鍵重新開始`, canvas.width / 2, canvas.height / 2 + 26);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    resetGame();
+    loop();
+  </script>
+</body>
+</html>
