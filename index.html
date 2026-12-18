@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stickman Fight v0.1</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #141824;
+      color: #f4f6fb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+    }
+    h1 { font-size: 20px; letter-spacing: 1px; color: #7dd3fc; }
+    canvas {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      max-width: 96vw;
+      height: auto;
+    }
+    .controls {
+      font-size: 14px;
+      color: #cbd5e1;
+      text-align: center;
+      line-height: 1.6;
+    }
+    kbd {
+      background: #334155;
+      border: 1px solid #64748b;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 12px;
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <h1>Stickman Fight — v0.1</h1>
+  <canvas id="game" width="900" height="480"></canvas>
+  <div class="controls">
+    移動：<kbd>A</kbd> / <kbd>D</kbd> 或 <kbd>←</kbd> / <kbd>→</kbd> ｜
+    跳躍：<kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> ｜
+    出拳：<kbd>J</kbd> ｜
+    踢腿：<kbd>K</kbd> ｜
+    重來：<kbd>R</kbd>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    // 場地與物理常數
+    const GROUND_Y = 390;
+    const GRAVITY = 0.65;
+
+    // 鍵盤狀態
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (['Space', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'KeyR' && gameOver) resetGame();
+      if (e.code === 'KeyJ') triggerAttack('punch');
+      if (e.code === 'KeyK') triggerAttack('kick');
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // 遊戲狀態
+    let player, enemies, particles, score, gameOver, spawnTimer, hitStop;
+
+    function resetGame() {
+      player = {
+        x: canvas.width / 2,
+        y: GROUND_Y,
+        vx: 0,
+        vy: 0,
+        facing: 1, // 1 = 右, -1 = 左
+        onGround: true,
+        hp: 100,
+        maxHp: 100,
+        attackType: null, // 'punch' | 'kick'
+        attackTimer: 0,
+        attackCooldown: 0,
+        hurtTimer: 0,
+        walkCycle: 0
+      };
+      enemies = [];
+      particles = [];
+      score = 0;
+      gameOver = false;
+      spawnTimer = 60;
+      hitStop = 0;
+    }
+
+    function triggerAttack(type) {
+      if (gameOver || player.attackCooldown > 0) return;
+      player.attackType = type;
+      player.attackTimer = type === 'punch' ? 12 : 16;
+      player.attackCooldown = type === 'punch' ? 18 : 26;
+
+      // 攻擊判定範圍
+      const range = type === 'punch' ? 62 : 78;
+      const damage = type === 'punch' ? 25 : 40;
+      const knockback = type === 'punch' ? 9 : 13;
+
+      const hitX = player.x + player.facing * (range * 0.55);
+      const hitY = player.y - (type === 'punch' ? 52 : 36);
+
+      for (const en of enemies) {
+        const dx = en.x - hitX;
+        const dy = (en.y - 40) - hitY;
+        if (Math.abs(dx) < range * 0.65 && Math.abs(dy) < 48) {
+          en.hp -= damage;
+          en.vx = player.facing * knockback;
+          en.vy = -4.5;
+          en.hurtTimer = 10;
+          hitStop = 2; // 短暫頓幀增加打擊感
+          spawnSparks(en.x, en.y - 45, '#fde047', 10);
+          if (en.hp <= 0) {
+            score += 100;
+            spawnSparks(en.x, en.y - 40, '#ef4444', 18);
+          }
+        }
+      }
+      enemies = enemies.filter((en) => en.hp > 0);
+    }
+
+    function spawnEnemy() {
+      const fromLeft = Math.random() < 0.5;
+      enemies.push({
+        x: fromLeft ? -30 : canvas.width + 30,
+        y: GROUND_Y,
+        vx: 0,
+        vy: 0,
+        facing: fromLeft ? 1 : -1,
+        hp: 50,
+        maxHp: 50,
+        speed: 1.8 + Math.min(score / 1500, 2.2),
+        hurtTimer: 0,
+        attackCooldown: 30,
+        walkCycle: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 1.5,
+          life: 18 + Math.random() * 12,
+          color
+        });
+      }
+    }
+
+    function drawStickman(ent, color, isPlayer) {
+      const { x, y, facing, walkCycle, hurtTimer } = ent;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing, 1);
+
+      const stroke = hurtTimer > 0 ? '#ffffff' : color;
+      ctx.strokeStyle = stroke;
+      ctx.fillStyle = stroke;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const swing = Math.sin(walkCycle) * 14;
+      const attacking = isPlayer && ent.attackTimer > 0;
+
+      // 頭
+      ctx.beginPath();
+      ctx.arc(0, -72, 11, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 身體
+      ctx.beginPath();
+      ctx.moveTo(0, -61);
+      ctx.lineTo(0, -30);
+      ctx.stroke();
+
+      // 手臂
+      ctx.beginPath();
+      if (attacking && ent.attackType === 'punch') {
+        // 出拳姿勢
+        ctx.moveTo(0, -54);
+        ctx.lineTo(36, -54);
+        ctx.moveTo(0, -54);
+        ctx.lineTo(-14, -40);
+      } else {
+        ctx.moveTo(0, -54);
+        ctx.lineTo(swing * 0.8 + 8, -36);
+        ctx.moveTo(0, -54);
+        ctx.lineTo(-swing * 0.8 - 6, -36);
+      }
+      ctx.stroke();
+
+      // 雙腿
+      ctx.beginPath();
+      if (attacking && ent.attackType === 'kick') {
+        // 踢腿姿勢
+        ctx.moveTo(0, -30);
+        ctx.lineTo(42, -38);
+        ctx.moveTo(0, -30);
+        ctx.lineTo(-10, 0);
+      } else {
+        ctx.moveTo(0, -30);
+        ctx.lineTo(swing, 0);
+        ctx.moveTo(0, -30);
+        ctx.lineTo(-swing, 0);
+      }
+      ctx.stroke();
+
+      // 拳頭/腳部特效光暈
+      if (attacking) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
+        ctx.beginPath();
+        if (ent.attackType === 'punch') {
+          ctx.arc(40, -54, 8, 0, Math.PI * 2);
+        } else {
+          ctx.arc(46, -38, 10, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // 敵人頭上血條
+      if (!isPlayer && ent.hp < ent.maxHp) {
+        const w = 34;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x - w / 2, y - 94, w, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x - w / 2, y - 94, w * (ent.hp / ent.maxHp), 5);
+      }
+    }
+
+    function update() {
+      if (gameOver) return;
+      if (hitStop > 0) {
+        hitStop--;
+        return;
+      }
+
+      // 玩家移動
+      const moveSpeed = 4.8;
+      let moving = false;
+      if (keys['KeyA'] || keys['ArrowLeft']) {
+        player.vx = -moveSpeed;
+        player.facing = -1;
+        moving = true;
+      } else if (keys['KeyD'] || keys['ArrowRight']) {
+        player.vx = moveSpeed;
+        player.facing = 1;
+        moving = true;
+      } else {
+        player.vx *= 0.75;
+      }
+
+      // 跳躍
+      if ((keys['KeyW'] || keys['ArrowUp'] || keys['Space']) && player.onGround) {
+        player.vy = -13.5;
+        player.onGround = false;
+      }
+
+      player.x += player.vx;
+      player.y += player.vy;
+      player.vy += GRAVITY;
+
+      if (player.y >= GROUND_Y) {
+        player.y = GROUND_Y;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // 限制在平台範圍內
+      player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
+
+      if (moving && player.onGround) player.walkCycle += 0.25;
+      if (player.attackTimer > 0) player.attackTimer--;
+      if (player.attackCooldown > 0) player.attackCooldown--;
+      if (player.hurtTimer > 0) player.hurtTimer--;
+
+      // 生成紅色火柴人敵人
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnEnemy();
+        spawnTimer = Math.max(45, 115 - Math.floor(score / 300) * 8);
+      }
+
+      // 更新敵人
+      for (const en of enemies) {
+        if (en.hurtTimer > 0) {
+          en.hurtTimer--;
+        } else {
+          const dx = player.x - en.x;
+          en.facing = dx >= 0 ? 1 : -1;
+          if (Math.abs(dx) > 36) {
+            en.vx += (en.facing * en.speed - en.vx) * 0.2;
+            en.walkCycle += 0.18;
+          } else {
+            en.vx *= 0.7;
+            // 攻擊玩家
+            if (en.attackCooldown <= 0 && Math.abs(player.y - en.y) < 40) {
+              player.hp -= 10;
+              player.hurtTimer = 14;
+              en.attackCooldown = 55;
+              spawnSparks(player.x, player.y - 45, '#38bdf8', 8);
+              if (player.hp <= 0) {
+                player.hp = 0;
+                gameOver = true;
+              }
+            }
+          }
+        }
+        if (en.attackCooldown > 0) en.attackCooldown--;
+
+        en.x += en.vx;
+        en.y += en.vy;
+        en.vy += GRAVITY;
+        if (en.y >= GROUND_Y) {
+          en.y = GROUND_Y;
+          en.vy = 0;
+        }
+      }
+
+      // 更新粒子
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.25;
+        p.life--;
+      }
+      particles = particles.filter((p) => p.life > 0);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 背景格線
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < canvas.width; gx += 45) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, GROUND_Y);
+        ctx.stroke();
+      }
+
+      // 平台地板
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(0, GROUND_Y, canvas.width, 4);
+
+      // 畫火柴人
+      drawStickman(player, '#38bdf8', true);
+      for (const en of enemies) {
+        drawStickman(en, '#ef4444', false);
+      }
+
+      // 畫粒子特效
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / 25);
+        ctx.fillRect(p.x, p.y, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+
+      // UI: 血量條與分數
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 20, 220, 20);
+      ctx.fillStyle = player.hp > 35 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(22, 22, 216 * (player.hp / player.maxHp), 16);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 20, 220, 20);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(`HP: ${player.hp}`, 28, 36);
+      ctx.fillText(`SCORE: ${score}`, canvas.width - 140, 36);
+
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#f87171';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '20px sans-serif';
+        ctx.fillText(`最終分數: ${score} ｜ 按 R 鍵重新開始`, canvas.width / 2, canvas.height / 2 + 26);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    resetGame();
+    loop();
+  </script>
+</body>
+</html>
