@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman Fight v0.7</title>
+  <title>Stickman Fight v0.8</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -19,14 +19,122 @@
       user-select: none;
     }
     h1 { font-size: 20px; letter-spacing: 1px; color: #7dd3fc; }
+    .game-wrapper {
+      position: relative;
+      width: 900px;
+      max-width: 96vw;
+    }
     canvas {
+      display: block;
+      width: 100%;
+      height: auto;
       background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
       border: 2px solid #38bdf8;
       border-radius: 10px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-      max-width: 96vw;
-      height: auto;
       cursor: crosshair;
+    }
+    /* 登入與排行榜覆蓋層 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px;
+      flex-wrap: wrap;
+    }
+    .overlay.hidden {
+      display: none;
+    }
+    .panel {
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 22px 24px;
+      width: 310px;
+      max-width: 100%;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .panel h2 {
+      font-size: 18px;
+      color: #7dd3fc;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .input-group label {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .input-group input {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 15px;
+      outline: none;
+    }
+    .input-group input:focus {
+      border-color: #38bdf8;
+    }
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #0ea5e9;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #0284c7; }
+    .btn-secondary {
+      background: #334155;
+      margin-top: 8px;
+    }
+    .btn-secondary:hover { background: #475569; }
+    .leaderboard-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 160px;
+    }
+    .leaderboard-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #0f172a;
+      border-radius: 6px;
+      font-size: 13px;
+      border-left: 3px solid #38bdf8;
+    }
+    .leaderboard-list li.rank-1 { border-left-color: #facc15; }
+    .leaderboard-list li.rank-2 { border-left-color: #cbd5e1; }
+    .leaderboard-list li.rank-3 { border-left-color: #fb923c; }
+    .lb-empty {
+      color: #94a3b8;
+      font-size: 13px;
+      text-align: center;
+      padding: 40px 0;
+    }
+    .lb-score {
+      color: #fde047;
+      font-weight: bold;
     }
     .controls {
       font-size: 14px;
@@ -45,8 +153,42 @@
   </style>
 </head>
 <body>
-  <h1>Stickman Fight — v0.7</h1>
-  <canvas id="game" width="900" height="480"></canvas>
+  <h1>Stickman Fight — v0.8</h1>
+  <div class="game-wrapper">
+    <canvas id="game" width="900" height="480"></canvas>
+
+    <!-- 登入與排行榜介面 -->
+    <div id="loginOverlay" class="overlay">
+      <div class="panel">
+        <h2>玩家登入</h2>
+        <div class="input-group">
+          <label for="playerNameInput">輸入你的遊戲暱稱：</label>
+          <input id="playerNameInput" type="text" maxlength="14" placeholder="例如：Daniel" />
+        </div>
+        <button id="startBtn" class="btn">開始遊戲</button>
+      </div>
+      <div class="panel">
+        <h2>🏆 排行榜 (Top 5)</h2>
+        <ul id="loginLeaderboard" class="leaderboard-list"></ul>
+        <button id="clearLbBtn" class="btn btn-secondary">清空排行榜</button>
+      </div>
+    </div>
+
+    <!-- Game Over 介面 -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="panel" style="text-align: center;">
+        <h2 style="color: #f87171; font-size: 24px;">GAME OVER</h2>
+        <p id="finalStats" style="margin-bottom: 16px; line-height: 1.7; font-size: 15px;"></p>
+        <button id="retryBtn" class="btn">再玩一次 (R)</button>
+        <button id="backToLoginBtn" class="btn btn-secondary">回登入畫面 / 切換玩家</button>
+      </div>
+      <div class="panel">
+        <h2>🏆 排行榜 (Top 5)</h2>
+        <ul id="overLeaderboard" class="leaderboard-list"></ul>
+      </div>
+    </div>
+  </div>
+
   <div class="controls">
     移動：<kbd>A</kbd> / <kbd>D</kbd> 或 <kbd>←</kbd> / <kbd>→</kbd> ｜
     跳躍：<kbd>W</kbd> / <kbd>↑</kbd> ｜
@@ -61,21 +203,37 @@
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
 
+    // UI 元素
+    const loginOverlay = document.getElementById('loginOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const startBtn = document.getElementById('startBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const backToLoginBtn = document.getElementById('backToLoginBtn');
+    const clearLbBtn = document.getElementById('clearLbBtn');
+    const loginLeaderboard = document.getElementById('loginLeaderboard');
+    const overLeaderboard = document.getElementById('overLeaderboard');
+    const finalStats = document.getElementById('finalStats');
+
+    // 本機儲存鍵名（localStorage）
+    const STORAGE_LB_KEY = 'stickman_leaderboard_v1';
+    const STORAGE_NAME_KEY = 'stickman_last_player';
+
     // 場地與物理常數
     const GROUND_Y = 395;
     const GRAVITY = 0.65;
     const SKILL_COOLDOWN_MAX = 60;
     const SLOW_DURATION_MAX = 180;
 
-    // 遊戲數值平衡常數（v0.7）
+    // 遊戲數值平衡常數（v0.8）
     const PLAYER_MAX_HP = 250;
     const ENEMY_DAMAGE = 5;
     const ULT_MAX = 100;
     const ULT_DAMAGE = 80;
 
-    // 三段蓄力門檻（60 幀 = 1 秒）
-    const CHARGE_LV2_FRAMES = 24; // 0.4 秒：第 2 段
-    const CHARGE_LV3_FRAMES = 58; // 約 0.96 秒：第 3 段滿蓄力
+    // 三段蓄力門檻
+    const CHARGE_LV2_FRAMES = 24;
+    const CHARGE_LV3_FRAMES = 58;
 
     // 不同關卡輪替的地形配置
     const STAGE_LAYOUTS = [
@@ -98,17 +256,110 @@
 
     let PLATFORMS = STAGE_LAYOUTS[0];
 
+    // 遊戲模式狀態：'login' | 'playing' | 'gameover'
+    let gameState = 'login';
+    let currentPlayerName = localStorage.getItem(STORAGE_NAME_KEY) || 'Daniel';
+    playerNameInput.value = currentPlayerName;
+
+    // 排行榜讀寫
+    function loadLeaderboard() {
+      try {
+        const raw = localStorage.getItem(STORAGE_LB_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScore(name, scoreVal, stageVal) {
+      const list = loadLeaderboard();
+      list.push({ name, score: scoreVal, stage: stageVal, ts: Date.now() });
+      list.sort((a, b) => b.score - a.score || b.stage - a.stage);
+      const top5 = list.slice(0, 5);
+      localStorage.setItem(STORAGE_LB_KEY, JSON.stringify(top5));
+      return top5;
+    }
+
+    function renderLeaderboard(ulElement) {
+      const list = loadLeaderboard();
+      ulElement.innerHTML = '';
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'lb-empty';
+        empty.textContent = '目前還沒有紀錄，快來挑戰第一名！';
+        ulElement.appendChild(empty);
+        return;
+      }
+      list.forEach((entry, idx) => {
+        const li = document.createElement('li');
+        if (idx < 3) li.classList.add(`rank-${idx + 1}`);
+        const left = document.createElement('span');
+        left.textContent = `#${idx + 1} ${entry.name} (Stage ${entry.stage})`;
+        const right = document.createElement('span');
+        right.className = 'lb-score';
+        right.textContent = `${entry.score} 分`;
+        li.appendChild(left);
+        li.appendChild(right);
+        ulElement.appendChild(li);
+      });
+    }
+
+    function startNewGame() {
+      const inputName = playerNameInput.value.trim();
+      currentPlayerName = inputName || 'Player';
+      localStorage.setItem(STORAGE_NAME_KEY, currentPlayerName);
+      loginOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      gameState = 'playing';
+      resetGame();
+    }
+
+    function showLoginScreen() {
+      gameState = 'login';
+      isCharging = false;
+      chargeFrames = 0;
+      renderLeaderboard(loginLeaderboard);
+      gameOverOverlay.classList.add('hidden');
+      loginOverlay.classList.remove('hidden');
+      playerNameInput.focus();
+    }
+
+    function triggerGameOver() {
+      gameState = 'gameover';
+      isCharging = false;
+      chargeFrames = 0;
+      saveScore(currentPlayerName, score, stage);
+      renderLeaderboard(overLeaderboard);
+      finalStats.innerHTML = `玩家：<b>${currentPlayerName}</b><br>到達關卡：<b>STAGE ${stage}</b><br>最終分數：<b style="color:#fde047;">${score}</b>`;
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    // 介面按鈕事件
+    startBtn.addEventListener('click', startNewGame);
+    retryBtn.addEventListener('click', startNewGame);
+    backToLoginBtn.addEventListener('click', showLoginScreen);
+    playerNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') startNewGame();
+    });
+    clearLbBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_LB_KEY);
+      renderLeaderboard(loginLeaderboard);
+    });
+
     // 鍵盤狀態
     const keys = {};
     window.addEventListener('keydown', (e) => {
+      if (gameState !== 'playing') {
+        if (gameState === 'gameover' && e.code === 'KeyR') startNewGame();
+        return;
+      }
       keys[e.code] = true;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
       }
-      if (e.code === 'Space' && !gameOver) {
+      if (e.code === 'Space') {
         triggerUltimate();
       }
-      if (e.code === 'KeyR' && gameOver) resetGame();
     });
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
@@ -122,7 +373,7 @@
       e.preventDefault();
     });
     canvas.addEventListener('mousedown', (e) => {
-      if (gameOver) return;
+      if (gameState !== 'playing') return;
       if (e.button === 0) {
         isCharging = true;
         chargeFrames = 0;
@@ -131,7 +382,7 @@
       }
     });
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 0 && isCharging) {
+      if (e.button === 0 && isCharging && gameState === 'playing') {
         releaseShot();
         isCharging = false;
         chargeFrames = 0;
@@ -140,7 +391,7 @@
 
     // 遊戲狀態
     let player, enemies, projectiles, items, particles, shockwaves, floatingTexts;
-    let score, gameOver, spawnTimer, itemTimer, hitStop, shakeTimer, ultFlash;
+    let score, spawnTimer, itemTimer, hitStop, shakeTimer, ultFlash;
     let stage, stageTotalEnemies, stageSpawned, stageKilled, stageClearTimer;
 
     function getChargeLevel(frames) {
@@ -152,7 +403,7 @@
     function setupStage(stageNum) {
       stage = stageNum;
       PLATFORMS = STAGE_LAYOUTS[(stageNum - 1) % STAGE_LAYOUTS.length];
-      stageTotalEnemies = 3 + (stageNum - 1) * 2; // 第1關3隻, 第2關5隻, 第3關7隻...
+      stageTotalEnemies = 3 + (stageNum - 1) * 2;
       stageSpawned = 0;
       stageKilled = 0;
       stageClearTimer = 0;
@@ -188,7 +439,6 @@
       shockwaves = [];
       floatingTexts = [];
       score = 0;
-      gameOver = false;
       itemTimer = 260;
       hitStop = 0;
       shakeTimer = 0;
@@ -242,9 +492,8 @@
       return nearest;
     }
 
-    // 鬆開左鍵：依據三段蓄力發射不同威力的追蹤光球
     function releaseShot() {
-      if (gameOver || player.attackCooldown > 0) return;
+      if (gameState !== 'playing' || player.attackCooldown > 0) return;
 
       const level = getChargeLevel(chargeFrames);
       player.attackTimer = level === 3 ? 18 : (level === 2 ? 14 : 10);
@@ -298,9 +547,8 @@
       }
     }
 
-    // 滑鼠右鍵：減速技能
     function triggerSlowSkill() {
-      if (gameOver || player.skillCooldown > 0) return;
+      if (gameState !== 'playing' || player.skillCooldown > 0) return;
       player.skillCooldown = SKILL_COOLDOWN_MAX;
 
       shockwaves.push({
@@ -317,7 +565,6 @@
       }
     }
 
-    // 空格鍵：大招（全屏金色雷暴）
     function triggerUltimate() {
       if (player.ult < ULT_MAX) {
         addFloatingText(player.x, player.y - 95, '能量不足!', '#94a3b8');
@@ -384,7 +631,7 @@
 
     function spawnEnemy() {
       const fromLeft = Math.random() < 0.5;
-      const hp = 90 + stage * 20; // 隨關卡微幅提升血量
+      const hp = 90 + stage * 20;
       enemies.push({
         x: fromLeft ? -30 : canvas.width + 30,
         y: GROUND_Y,
@@ -436,7 +683,6 @@
       const swing = Math.sin(walkCycle) * 14;
       const casting = isPlayer && ent.attackTimer > 0;
 
-      // 強化狀態光環
       if (isPlayer && ent.powerTimer > 0) {
         ctx.save();
         ctx.strokeStyle = 'rgba(192, 132, 252, 0.7)';
@@ -447,18 +693,15 @@
         ctx.restore();
       }
 
-      // 頭
       ctx.beginPath();
       ctx.arc(0, -72, 11, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 身體
       ctx.beginPath();
       ctx.moveTo(0, -61);
       ctx.lineTo(0, -30);
       ctx.stroke();
 
-      // 手臂
       ctx.beginPath();
       if (casting || (isPlayer && isCharging)) {
         ctx.moveTo(0, -54);
@@ -473,7 +716,6 @@
       }
       ctx.stroke();
 
-      // 雙腿
       ctx.beginPath();
       ctx.moveTo(0, -30);
       ctx.lineTo(swing, 0);
@@ -481,7 +723,6 @@
       ctx.lineTo(-swing, 0);
       ctx.stroke();
 
-      // 三段蓄力特效（在手上顯示光球）
       if (isPlayer && isCharging && chargeFrames > 3) {
         const level = getChargeLevel(chargeFrames);
         const pulse = Math.sin(chargeFrames * 0.6) * (level === 3 ? 3 : 1.5);
@@ -511,7 +752,6 @@
 
       ctx.restore();
 
-      // 玩家頭上三段蓄力格
       if (isPlayer && isCharging) {
         const level = getChargeLevel(chargeFrames);
         for (let i = 1; i <= 3; i++) {
@@ -522,7 +762,6 @@
         }
       }
 
-      // 敵人頭上血條與減速標記
       if (!isPlayer) {
         const w = 40;
         ctx.fillStyle = '#0f172a';
@@ -575,13 +814,12 @@
     }
 
     function update() {
-      if (gameOver) return;
+      if (gameState !== 'playing') return;
       if (hitStop > 0) {
         hitStop--;
         return;
       }
 
-      // 過關倒數進入下一關
       if (stageClearTimer > 0) {
         stageClearTimer--;
         if (stageClearTimer === 0) {
@@ -589,12 +827,10 @@
         }
       }
 
-      // 蓄力計時
       if (isCharging && chargeFrames < CHARGE_LV3_FRAMES + 10) {
         chargeFrames++;
       }
 
-      // 玩家移動
       const moveSpeed = 4.8;
       let moving = false;
       if (keys['KeyA'] || keys['ArrowLeft']) {
@@ -609,13 +845,11 @@
         player.vx *= 0.75;
       }
 
-      // 跳躍（W / ↑）
       if ((keys['KeyW'] || keys['ArrowUp']) && player.onGround) {
         player.vy = -14.2;
         player.onGround = false;
       }
 
-      // 向下穿過平台
       if ((keys['KeyS'] || keys['ArrowDown']) && player.onGround && player.y < GROUND_Y) {
         player.dropTimer = 14;
       }
@@ -633,7 +867,6 @@
       if (shakeTimer > 0) shakeTimer--;
       if (ultFlash > 0) ultFlash = Math.max(0, ultFlash - 0.04);
 
-      // 依關卡配額生成敵人
       const maxOnScreen = Math.min(4, 2 + Math.floor(stage / 2));
       if (stageClearTimer === 0 && stageSpawned < stageTotalEnemies && enemies.length < maxOnScreen) {
         spawnTimer--;
@@ -643,21 +876,18 @@
         }
       }
 
-      // 檢查是否清光本關敵人
       if (stageClearTimer === 0 && stageKilled >= stageTotalEnemies && enemies.length === 0) {
-        stageClearTimer = 120; // 2 秒後進入下一關
+        stageClearTimer = 120;
         player.hp = Math.min(player.maxHp, player.hp + 40);
         addFloatingText(canvas.width / 2, 165, `STAGE ${stage} CLEAR! +40 HP`, '#4ade80');
       }
 
-      // 生成道具
       itemTimer--;
       if (itemTimer <= 0) {
         spawnItem();
         itemTimer = 360 + Math.floor(Math.random() * 180);
       }
 
-      // 道具拾取
       for (const it of items) {
         it.bob += 0.08;
         it.life--;
@@ -682,7 +912,6 @@
       }
       items = items.filter((it) => it.life > 0);
 
-      // 更新追蹤能量彈
       for (const proj of projectiles) {
         proj.life--;
         proj.trail.push({ x: proj.x, y: proj.y });
@@ -709,7 +938,6 @@
           const dy = (en.y - 42) - proj.y;
           if (Math.hypot(dx, dy) < proj.radius + 22) {
             if (proj.aoeRadius > 0) {
-              // 2段 / 3段蓄力：範圍爆炸
               shakeTimer = proj.level === 3 ? 12 : 7;
               hitStop = proj.level === 3 ? 4 : 2;
               const ringColor = proj.powered
@@ -736,7 +964,6 @@
               player.ult = Math.min(ULT_MAX, player.ult + (proj.level === 3 ? 25 : 16));
               spawnSparks(proj.x, proj.y, proj.level === 3 ? '#f472b6' : '#fb923c', proj.level === 3 ? 26 : 16);
             } else {
-              // 1段普通彈
               en.hp -= proj.damage;
               en.vx = (proj.vx >= 0 ? 1 : -1) * 6;
               en.vy = -3.2;
@@ -756,7 +983,6 @@
         (p) => p.life > 0 && p.x > -40 && p.x < canvas.width + 40 && p.y > -40 && p.y < canvas.height + 40
       );
 
-      // 更新敵人
       for (const en of enemies) {
         if (en.slowTimer > 0) en.slowTimer--;
         if (en.jumpCooldown > 0) en.jumpCooldown--;
@@ -788,7 +1014,8 @@
               spawnSparks(player.x, player.y - 45, '#38bdf8', 8);
               if (player.hp <= 0) {
                 player.hp = 0;
-                gameOver = true;
+                triggerGameOver();
+                return;
               }
             }
           }
@@ -798,14 +1025,12 @@
         applyPhysicsAndPlatforms(en, false);
       }
 
-      // 衝擊波
       for (const sw of shockwaves) {
         sw.radius += 28;
         sw.alpha -= 0.04;
       }
       shockwaves = shockwaves.filter((sw) => sw.alpha > 0);
 
-      // 粒子與飄字
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
@@ -829,7 +1054,6 @@
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 背景格線
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
       ctx.lineWidth = 1;
       for (let gx = 0; gx < canvas.width; gx += 45) {
@@ -839,7 +1063,6 @@
         ctx.stroke();
       }
 
-      // 懸空平台地形
       for (const p of PLATFORMS) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.fillRect(p.x + 4, p.y + 6, p.w, p.h);
@@ -849,13 +1072,11 @@
         ctx.fillRect(p.x, p.y, p.w, 4);
       }
 
-      // 主地板
       ctx.fillStyle = '#334155';
       ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(0, GROUND_Y, canvas.width, 4);
 
-      // 衝擊波
       for (const sw of shockwaves) {
         ctx.save();
         ctx.strokeStyle = `rgba(${sw.color}, ${sw.alpha})`;
@@ -866,18 +1087,15 @@
         ctx.restore();
       }
 
-      // 道具
       for (const it of items) {
         drawItem(it);
       }
 
-      // 火柴人
       drawStickman(player, '#38bdf8', true);
       for (const en of enemies) {
         drawStickman(en, '#ef4444', false);
       }
 
-      // 追蹤能量彈
       for (const proj of projectiles) {
         const coreColor = proj.powered
           ? '#c084fc'
@@ -911,7 +1129,6 @@
         ctx.restore();
       }
 
-      // 粒子特效
       for (const p of particles) {
         ctx.fillStyle = p.color;
         ctx.globalAlpha = Math.max(0, p.life / 25);
@@ -919,7 +1136,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // 飄字提示
       for (const ft of floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, ft.life / 50);
@@ -930,7 +1146,6 @@
         ctx.restore();
       }
 
-      // 大招閃光
       if (ultFlash > 0) {
         ctx.fillStyle = `rgba(254, 240, 138, ${ultFlash})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -950,7 +1165,7 @@
       ctx.font = 'bold 14px sans-serif';
       ctx.fillText(`HP: ${player.hp} / ${player.maxHp}`, 28, 33);
 
-      // UI: 大招能量條 (Space)
+      // UI: 大招能量條
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(20, 44, 220, 18);
       ctx.fillStyle = player.ult >= ULT_MAX ? '#facc15' : '#f97316';
@@ -983,7 +1198,7 @@
         80
       );
 
-      // UI: 關卡、分數與進度
+      // UI: 關卡與進度
       ctx.fillStyle = '#7dd3fc';
       ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
@@ -993,27 +1208,20 @@
       ctx.fillText(`擊敗進度：${stageKilled} / ${stageTotalEnemies}`, canvas.width / 2, 54);
       ctx.textAlign = 'left';
 
+      // UI: 玩家名稱與分數
       ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`PLAYER: ${currentPlayerName}`, canvas.width - 20, 28);
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(`SCORE: ${score}`, canvas.width - 140, 34);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`SCORE: ${score}`, canvas.width - 20, 50);
       if (player.powerTimer > 0) {
         ctx.fillStyle = '#c084fc';
         ctx.font = 'bold 13px sans-serif';
-        ctx.fillText(`⚔ 強化剩餘: ${(player.powerTimer / 60).toFixed(1)}s`, canvas.width - 140, 56);
+        ctx.fillText(`⚔ 強化剩餘: ${(player.powerTimer / 60).toFixed(1)}s`, canvas.width - 20, 72);
       }
-
-      if (gameOver) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#f87171';
-        ctx.font = 'bold 42px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 16);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '20px sans-serif';
-        ctx.fillText(`到達關卡: STAGE ${stage} ｜ 分數: ${score} ｜ 按 R 鍵重新開始`, canvas.width / 2, canvas.height / 2 + 26);
-        ctx.textAlign = 'left';
-      }
+      ctx.textAlign = 'left';
     }
 
     function loop() {
@@ -1023,6 +1231,7 @@
     }
 
     resetGame();
+    renderLeaderboard(loginLeaderboard);
     loop();
   </script>
 </body>
