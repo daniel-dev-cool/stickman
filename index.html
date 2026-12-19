@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v3.4 — Profile, Talent & Dynamic Burst</title>
+  <title>Stickman World v3.5 — Expanded World, Minimap & Keys</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -107,7 +107,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v3.4</h1>
+    <h1>Stickman Open World — v3.5</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
       <button class="zone-btn" data-zone="wild">🌲 野外森林</button>
@@ -124,7 +124,7 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人大世界 v3.4</h2>
+        <h2>🌍 火柴人大世界 v3.5</h2>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1</span>
           <span style="color:#fde047;font-weight:bold;" id="loginGoldText">💰 0 金幣</span>
@@ -135,11 +135,11 @@
         </div>
         <div class="talent-box" id="loginTalentBox"></div>
         <p style="font-size:12px;color:#94a3b8;line-height:1.55;margin-bottom:10px;">
-          • <b>修復箭矢射地 Bug</b>：平射瞄準更順暢<br>
-          • <b>個人面板 (C)</b>：查看攻/防/血、升級<b>血脈 & 體質</b>與裝備<br>
-          • <b>動態長演出</b>：大招 2.5s / 審判 2.3s，火柴人動作升級！
+          • <b>地圖大幅擴大</b>：主城(2400px)、野外(3000px)、秘境(1800px)<br>
+          • <b>右上角小地圖</b>：即時顯示玩家、NPC、傳送門、寶箱與敵人<br>
+          • <b>守衛寶箱 & 秘境鑰匙</b>：打敗守衛開寶箱拿突破材料與鑰匙！
         </p>
-        <button id="startBtn" class="btn">進入大世界（隨機發放天賦）</button>
+        <button id="startBtn" class="btn">進入大世界</button>
       </div>
       <div class="panel" style="width:320px;">
         <h2>🏆 英雄排行榜 (Top 5)</h2>
@@ -192,7 +192,7 @@
     移動：<kbd>A</kbd>/<kbd>D</kbd> ｜
     跳躍：<kbd>W</kbd>/<kbd>↑</kbd> ｜
     角色面板：<kbd>C</kbd> ｜
-    互動/交易：<kbd>E</kbd> ｜
+    互動/開寶箱：<kbd>E</kbd> ｜
     射擊/蓄力：<kbd>左鍵</kbd> ｜
     職業技能：<kbd>右鍵</kbd> ｜
     護盾：<kbd>Q</kbd> ｜
@@ -214,7 +214,6 @@
     const profMsg = document.getElementById('profMsg');
     const zoneButtons = document.querySelectorAll('.zone-btn[data-zone]');
 
-    // ===== 隨機特殊天賦池 =====
     const TALENTS = [
       { id: 'chosen', name: '⚔️ 天選之子', desc: '全攻擊傷害 +25%' },
       { id: 'lucky', name: '💰 招財進寶', desc: '擊敗敵人金幣掉落 +40%' },
@@ -322,8 +321,8 @@
       starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', type: 'ranged', desc: '【唯一追蹤】自動鎖敵追蹤箭', baseDamage: 36, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360 }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v34';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v34';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v35';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v35';
 
     function rollRandomTalent() {
       return TALENTS[Math.floor(Math.random() * TALENTS.length)].id;
@@ -336,6 +335,10 @@
         bloodlineLv: 1,
         physiqueLv: 1,
         talentId: null,
+        // 新增：秘境鑰匙與突破材料
+        shadowKeys: 1,
+        iceKeys: 0,
+        materials: 0,
         unlockedClasses: ['warrior'],
         unlockedWeapons: ['sword', 'orb'],
         unlockedSkills: ['whirlwind', 'frost_field', 'gale_dash', 'holy_ward', 'time_bomb', 'shadow_drain', 'thunder_bolt', 'iron_fist'],
@@ -356,56 +359,33 @@
     })();
     function persistSave() { localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(saveData)); }
 
-    function getTalentObj() {
-      return TALENTS.find((t) => t.id === saveData.talentId) || TALENTS[0];
-    }
-
+    function getTalentObj() { return TALENTS.find((t) => t.id === saveData.talentId) || TALENTS[0]; }
     function getExpNeeded(lv) { return 80 + (lv - 1) * 40; }
     function getSubLevel(xp) { return 1 + Math.floor((xp || 0) / 100); }
     function getActiveEvo(cid) {
       const id = saveData.evolutions[cid];
       return id ? (CLASSES[cid].evos.find((e) => e.id === id) || null) : null;
     }
-
     function getDefense() {
       const cls = CLASSES[saveData.selectedClass];
-      const baseDef = cls.def + (saveData.physiqueLv - 1) * 4 + Math.floor((saveData.level - 1) * 0.4);
-      return baseDef + (saveData.talentId === 'ironbody' ? 15 : 0);
+      return cls.def + (saveData.physiqueLv - 1) * 4 + Math.floor((saveData.level - 1) * 0.4) + (saveData.talentId === 'ironbody' ? 15 : 0);
     }
-
     function getMaxHpForClass(cid) {
-      const cls = CLASSES[cid];
-      const evo = getActiveEvo(cid);
+      const cls = CLASSES[cid], evo = getActiveEvo(cid);
       const raw = cls.hp + (saveData.level - 1) * 10 + (saveData.physiqueLv - 1) * 28 + (evo ? evo.hpBonus : 0);
       return saveData.talentId === 'ironbody' ? Math.round(raw * 1.3) : raw;
     }
-
     function getDamageMultiplier() {
-      const cls = CLASSES[saveData.selectedClass];
-      const evo = getActiveEvo(saveData.selectedClass);
+      const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass);
       const clsLv = getSubLevel(saveData.classExp[saveData.selectedClass]);
       const wpLv = getSubLevel(saveData.weaponExp[saveData.selectedWeapon]);
       const forge = saveData.weaponForge[saveData.selectedWeapon] || 0;
       const bloodMult = 1 + (saveData.bloodlineLv - 1) * 0.08;
       const talentMult = saveData.talentId === 'chosen' ? 1.25 : 1;
-      return cls.dmgBase
-        * (1 + (saveData.level - 1) * 0.03)
-        * (1 + (clsLv - 1) * 0.06)
-        * (1 + (wpLv - 1) * 0.08)
-        * (1 + forge * 0.15)
-        * bloodMult
-        * talentMult
-        * (evo ? evo.dmgMult : 1);
+      return cls.dmgBase * (1 + (saveData.level - 1) * 0.03) * (1 + (clsLv - 1) * 0.06) * (1 + (wpLv - 1) * 0.08) * (1 + forge * 0.15) * bloodMult * talentMult * (evo ? evo.dmgMult : 1);
     }
-
-    function getSpeedForClass(cid) {
-      const base = CLASSES[cid].speed;
-      return saveData.talentId === 'gale' ? base * 1.2 : base;
-    }
-
-    function getCurrentAtkDisplay() {
-      return Math.round(WEAPONS[saveData.selectedWeapon].baseDamage * getDamageMultiplier());
-    }
+    function getSpeedForClass(cid) { return saveData.talentId === 'gale' ? CLASSES[cid].speed * 1.2 : CLASSES[cid].speed; }
+    function getCurrentAtkDisplay() { return Math.round(WEAPONS[saveData.selectedWeapon].baseDamage * getDamageMultiplier()); }
 
     function addTotalExp(amt) {
       const realAmt = saveData.talentId === 'genius' ? Math.round(amt * 1.4) : amt;
@@ -417,7 +397,7 @@
       persistSave();
       if (saveData.level >= 100 && !saveData.teleportedAt100 && prevLv < 100) {
         saveData.teleportedAt100 = true; persistSave(); enterZone('village');
-        addFloatingText(540, 120, '🎉 達 Lv.100！已自動傳送主城解鎖進化導師！', '#facc15');
+        addFloatingText(640, 120, '🎉 達 Lv.100！已自動傳送主城解鎖進化導師！', '#facc15');
       }
       return saveData.level > prevLv;
     }
@@ -449,55 +429,73 @@
     const SHIELD_COOLDOWN_MAX = 480;
     const JUDGE_COOLDOWN_MAX = 360;
 
+    // ===== 地圖全面擴大 =====
     const ZONES = {
       village: {
-        name: '🏰 主城村莊', width: 1560, skyTop: '#1e3a5f', skyBottom: '#0f172a', groundColor: '#334155', edgeColor: '#38bdf8',
-        platforms: [{ x: 240, y: 300, w: 180, h: 14 }, { x: 640, y: 270, w: 180, h: 14 }, { x: 1060, y: 300, w: 180, h: 14 }],
-        npcs: [
-          { id: 'blacksmith', name: '鐵匠 (武器/打造)', x: 340, color: '#fb923c', icon: '🔨' },
-          { id: 'master', name: '導師 (轉職/學技能)', x: 640, color: '#a855f7', icon: '🧙' },
-          { id: 'elder', name: '村長 (補血/測試)', x: 940, color: '#22c55e', icon: '💚' },
-          { id: 'evo', name: '進化導師 (Lv.100)', x: 1240, color: '#facc15', icon: '✨', require100: true }
+        name: '🏰 主城村莊', width: 2400, skyTop: '#1e3a5f', skyBottom: '#0f172a', groundColor: '#334155', edgeColor: '#38bdf8',
+        platforms: [
+          { x: 260, y: 300, w: 200, h: 14 }, { x: 760, y: 270, w: 220, h: 14 },
+          { x: 1280, y: 270, w: 220, h: 14 }, { x: 1820, y: 300, w: 200, h: 14 }
         ],
-        portals: [{ x: 100, target: 'wild', label: '野外森林 [E]', color: '#4ade80' }, { x: 1460, target: 'arena', label: '鬥獸場 [E]', color: '#facc15' }]
+        npcs: [
+          { id: 'blacksmith', name: '鐵匠 (武器/打造)', x: 460, color: '#fb923c', icon: '🔨' },
+          { id: 'master', name: '導師 (轉職/學技能)', x: 960, color: '#a855f7', icon: '🧙' },
+          { id: 'elder', name: '村長 (補血/鑰匙)', x: 1460, color: '#22c55e', icon: '💚' },
+          { id: 'evo', name: '進化導師 (Lv.100)', x: 1960, color: '#facc15', icon: '✨', require100: true }
+        ],
+        portals: [
+          { x: 110, target: 'wild', label: '野外森林 [E]', color: '#4ade80' },
+          { x: 2290, target: 'arena', label: '鬥獸場 [E]', color: '#facc15' }
+        ]
       },
       wild: {
-        name: '🌲 野外森林', width: 1800, skyTop: '#134e4a', skyBottom: '#0f172a', groundColor: '#1e293b', edgeColor: '#22c55e',
-        platforms: [{ x: 220, y: 300, w: 200, h: 14 }, { x: 560, y: 240, w: 220, h: 14 }, { x: 940, y: 300, w: 240, h: 14 }, { x: 1320, y: 250, w: 200, h: 14 }],
-        npcs: [], portals: [{ x: 90, target: 'village', label: '回主城 [E]', color: '#38bdf8' }, { x: 1700, target: 'boss_shadow', label: '暗影秘境 [E]', color: '#f43f5e' }]
+        name: '🌲 野外森林', width: 3000, skyTop: '#134e4a', skyBottom: '#0f172a', groundColor: '#1e293b', edgeColor: '#22c55e',
+        platforms: [
+          { x: 220, y: 300, w: 220, h: 14 }, { x: 640, y: 245, w: 240, h: 14 },
+          { x: 1120, y: 300, w: 240, h: 14 }, { x: 1580, y: 235, w: 240, h: 14 },
+          { x: 2040, y: 295, w: 240, h: 14 }, { x: 2500, y: 250, w: 220, h: 14 }
+        ],
+        npcs: [],
+        portals: [
+          { x: 90, target: 'village', label: '回主城 [E]', color: '#38bdf8' },
+          { x: 2800, target: 'boss_shadow', label: '暗影秘境(需鑰匙) [E]', color: '#f43f5e' },
+          { x: 2910, target: 'boss_ice', label: '極寒秘境(需鑰匙) [E]', color: '#67e8f9' }
+        ]
       },
       arena: {
-        name: '⚔️ 鬥獸場 (1v1決鬥)', width: 960, skyTop: '#451a03', skyBottom: '#0f172a', groundColor: '#292524', edgeColor: '#facc15',
-        platforms: [{ x: 140, y: 290, w: 180, h: 14 }, { x: 640, y: 290, w: 180, h: 14 }, { x: 380, y: 210, w: 200, h: 14 }],
+        name: '⚔️ 鬥獸場 (1v1決鬥)', width: 1100, skyTop: '#451a03', skyBottom: '#0f172a', groundColor: '#292524', edgeColor: '#facc15',
+        platforms: [{ x: 160, y: 290, w: 200, h: 14 }, { x: 740, y: 290, w: 200, h: 14 }, { x: 450, y: 210, w: 200, h: 14 }],
         npcs: [], portals: [{ x: 80, target: 'village', label: '回主城 [E]', color: '#38bdf8' }]
       },
       boss_shadow: {
-        name: '🔥 暗影秘境', width: 1100, skyTop: '#4c0519', skyBottom: '#09090b', groundColor: '#18181b', edgeColor: '#f43f5e',
-        platforms: [{ x: 180, y: 290, w: 180, h: 14 }, { x: 460, y: 220, w: 180, h: 14 }, { x: 740, y: 290, w: 180, h: 14 }],
+        name: '🔥 暗影秘境', width: 1800, skyTop: '#4c0519', skyBottom: '#09090b', groundColor: '#18181b', edgeColor: '#f43f5e',
+        platforms: [
+          { x: 220, y: 290, w: 220, h: 14 }, { x: 780, y: 220, w: 240, h: 14 }, { x: 1360, y: 290, w: 220, h: 14 }
+        ],
         npcs: [], portals: [{ x: 80, target: 'village', label: '離開秘境 [E]', color: '#38bdf8' }]
       },
       boss_ice: {
-        name: '❄️ 極寒秘境', width: 1100, skyTop: '#083344', skyBottom: '#020617', groundColor: '#0f172a', edgeColor: '#67e8f9',
-        platforms: [{ x: 160, y: 280, w: 200, h: 14 }, { x: 450, y: 210, w: 200, h: 14 }, { x: 740, y: 280, w: 200, h: 14 }],
+        name: '❄️ 極寒秘境', width: 1800, skyTop: '#083344', skyBottom: '#020617', groundColor: '#0f172a', edgeColor: '#67e8f9',
+        platforms: [
+          { x: 220, y: 280, w: 220, h: 14 }, { x: 780, y: 210, w: 240, h: 14 }, { x: 1360, y: 280, w: 220, h: 14 }
+        ],
         npcs: [], portals: [{ x: 80, target: 'village', label: '離開秘境 [E]', color: '#38bdf8' }]
       }
     };
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0;
-    let player, enemies, projectiles, enemyProjectiles, slashes, particles, shockwaves, floatingTexts;
+    let player, enemies, chests, projectiles, enemyProjectiles, slashes, particles, shockwaves, floatingTexts;
     let spawnTimer = 55, hitStop = 0, shakeTimer = 0;
     let isCharging = false, chargeFrames = 0;
     let hasMouseMoved = false, mouseWorldX = 600, mouseWorldY = GROUND_Y - 52;
-    let ultCutscene = null;
-    let judgeCutscene = null;
+    let ultCutscene = null, judgeCutscene = null;
     const CHARGE_LV2_FRAMES = 24, CHARGE_LV3_FRAMES = 58, SLOW_DURATION_MAX = 180;
 
     function createPlayer() {
-      const cls = CLASSES[saveData.selectedClass];
-      const evo = getActiveEvo(saveData.selectedClass);
+      const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass);
       const maxHp = getMaxHpForClass(cls.id);
       return {
-        x: 520, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true,
+        x: 620, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true,
         hp: maxHp, maxHp, shield: 0, maxShield: Math.round(maxHp * 0.35),
         speed: getSpeedForClass(cls.id), color: evo ? evo.color : cls.color,
         classId: cls.id, weaponId: saveData.selectedWeapon,
@@ -509,33 +507,84 @@
     }
 
     function enterZone(zoneId) {
+      // 秘境鑰匙檢查機制
+      if (zoneId === 'boss_shadow' && currentZoneId !== 'boss_shadow') {
+        if ((saveData.shadowKeys || 0) <= 0) {
+          addFloatingText(player.x, player.y - 105, '🔒 需要「暗影鑰匙」! 請開野外寶箱獲取', '#f87171');
+          return;
+        }
+        saveData.shadowKeys--; persistSave();
+      }
+      if (zoneId === 'boss_ice' && currentZoneId !== 'boss_ice') {
+        if ((saveData.iceKeys || 0) <= 0) {
+          addFloatingText(player.x, player.y - 105, '🔒 需要「極寒鑰匙」! 請開野外寶箱獲取', '#67e8f9');
+          return;
+        }
+        saveData.iceKeys--; persistSave();
+      }
+
       currentZoneId = zoneId;
       zoneButtons.forEach((b) => b.classList.toggle('active', b.dataset.zone === zoneId));
       player = createPlayer();
-      player.x = zoneId === 'village' ? 520 : 200;
-      enemies = []; projectiles = []; enemyProjectiles = []; slashes = []; particles = []; shockwaves = []; floatingTexts = [];
+      player.x = zoneId === 'village' ? 720 : 220;
+      enemies = []; chests = []; projectiles = []; enemyProjectiles = []; slashes = []; particles = []; shockwaves = []; floatingTexts = [];
       ultCutscene = null; judgeCutscene = null; cameraX = 0; spawnTimer = 55;
 
-      if (zoneId === 'arena') {
+      if (zoneId === 'wild') {
+        // 野外森林 3 個守衛寶箱
+        const chestSpecs = [
+          { id: 'c1', x: 820, tier: '青銅寶箱', color: '#fb923c', guardName: '寶箱守衛·狂戰士', guardHp: 240, guardColor: '#f97316', gold: 90, mat: 2, shadowKey: 1, iceKey: 0 },
+          { id: 'c2', x: 1680, tier: '黃金寶箱', color: '#facc15', guardName: '寶箱守衛·鐵甲兵', guardHp: 380, guardColor: '#eab308', gold: 150, mat: 3, shadowKey: 1, iceKey: 1 },
+          { id: 'c3', x: 2480, tier: '秘銀寶箱', color: '#67e8f9', guardName: '寶箱守衛·冰霜騎', guardHp: 520, guardColor: '#38bdf8', gold: 220, mat: 4, shadowKey: 0, iceKey: 2 }
+        ];
+        chestSpecs.forEach((spec) => {
+          chests.push({ ...spec, opened: false });
+          enemies.push({
+            type: 'guardian', chestId: spec.id, name: spec.guardName,
+            x: spec.x + 80, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true,
+            hp: spec.guardHp, maxHp: spec.guardHp, baseSpeed: 2.2, color: spec.guardColor, scale: 1.32,
+            slowTimer: 0, hurtTimer: 0, attackCooldown: 50, walkCycle: 0
+          });
+        });
+      } else if (zoneId === 'arena') {
         const hp = 320 + saveData.level * 12;
-        enemies.push({ type: 'duelist', name: '鬥獸場冠軍', x: 760, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.8, color: '#facc15', scale: 1.05, slowTimer: 0, hurtTimer: 0, attackCooldown: 50, skillCooldown: 120, walkCycle: 0 });
+        enemies.push({ type: 'duelist', name: '鬥獸場冠軍', x: 860, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.8, color: '#facc15', scale: 1.05, slowTimer: 0, hurtTimer: 0, attackCooldown: 50, skillCooldown: 120, walkCycle: 0 });
       } else if (zoneId === 'boss_shadow') {
         const hp = 850 + saveData.level * 25;
-        enemies.push({ type: 'boss_shadow', name: '暗影魔王 BOSS', x: 860, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.0, color: '#e11d48', scale: 1.75, slowTimer: 0, hurtTimer: 0, attackCooldown: 60, skillCooldown: 100, walkCycle: 0 });
+        enemies.push({ type: 'boss_shadow', name: '暗影魔王 BOSS', x: 1320, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.0, color: '#e11d48', scale: 1.75, slowTimer: 0, hurtTimer: 0, attackCooldown: 60, skillCooldown: 100, walkCycle: 0 });
       } else if (zoneId === 'boss_ice') {
         const hp = 1000 + saveData.level * 30;
-        enemies.push({ type: 'boss_ice', name: '冰霜巨龍 BOSS', x: 860, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.1, color: '#38bdf8', scale: 1.85, slowTimer: 0, hurtTimer: 0, attackCooldown: 55, skillCooldown: 95, walkCycle: 0 });
+        enemies.push({ type: 'boss_ice', name: '冰霜巨龍 BOSS', x: 1320, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.1, color: '#38bdf8', scale: 1.85, slowTimer: 0, hurtTimer: 0, attackCooldown: 55, skillCooldown: 95, walkCycle: 0 });
       }
       resultOverlay.classList.add('hidden'); npcOverlay.classList.add('hidden'); profileOverlay.classList.add('hidden');
       if (appMode !== 'login') appMode = 'playing';
     }
 
-    function applyDamageToPlayer(rawDmg) {
-      if (player.invincibleTimer > 0) {
-        addFloatingText(player.x, player.y - 96, '無敵免疫!', '#fde047');
+    function isChestUnlocked(chestId) {
+      return !enemies.some((en) => en.type === 'guardian' && en.chestId === chestId);
+    }
+
+    function tryOpenChest(chest) {
+      if (chest.opened) return;
+      if (!isChestUnlocked(chest.id)) {
+        addFloatingText(chest.x, GROUND_Y - 76, '🔒 先擊敗寶箱守衛者!', '#f87171');
         return;
       }
-      // 防禦力實際減傷（至少受到 1 點傷害）
+      chest.opened = true;
+      saveData.gold += chest.gold;
+      saveData.materials = (saveData.materials || 0) + chest.mat;
+      saveData.shadowKeys = (saveData.shadowKeys || 0) + chest.shadowKey;
+      saveData.iceKeys = (saveData.iceKeys || 0) + chest.iceKey;
+      persistSave();
+      let msg = `🎁 +${chest.gold}G +${chest.mat}突破材料`;
+      if (chest.shadowKey > 0) msg += ` +${chest.shadowKey}暗影鑰匙`;
+      if (chest.iceKey > 0) msg += ` +${chest.iceKey}極寒鑰匙`;
+      addFloatingText(chest.x, GROUND_Y - 82, msg, '#fde047');
+      spawnSparks(chest.x, GROUND_Y - 24, '#facc15', 22);
+    }
+
+    function applyDamageToPlayer(rawDmg) {
+      if (player.invincibleTimer > 0) { addFloatingText(player.x, player.y - 96, '無敵免疫!', '#fde047'); return; }
       const defReduction = Math.floor(getDefense() * 0.28);
       let remaining = Math.max(1, rawDmg - defReduction);
       if (player.shield > 0) {
@@ -543,35 +592,26 @@
         player.shield -= absorbed; remaining -= absorbed;
         addFloatingText(player.x, player.y - 82, `護盾吸收 -${absorbed}`, '#38bdf8');
       }
-      if (remaining > 0) {
-        player.hp = Math.max(0, player.hp - remaining);
-        player.hurtTimer = 14;
-      }
+      if (remaining > 0) { player.hp = Math.max(0, player.hp - remaining); player.hurtTimer = 14; }
     }
 
-    // ===== 角色個人面板邏輯 =====
     function openProfilePanel() {
       if (appMode === 'login') return;
-      appMode = 'profile';
-      profMsg.textContent = '';
-      renderProfilePanel();
-      npcOverlay.classList.add('hidden');
-      profileOverlay.classList.remove('hidden');
+      appMode = 'profile'; profMsg.textContent = ''; renderProfilePanel();
+      npcOverlay.classList.add('hidden'); profileOverlay.classList.remove('hidden');
     }
 
     function renderProfilePanel() {
-      const cls = CLASSES[saveData.selectedClass];
-      const evo = getActiveEvo(saveData.selectedClass);
-      const wp = WEAPONS[saveData.selectedWeapon];
-      const skId = saveData.selectedSkills[cls.id] || cls.skillPool[0];
-      const sk = SKILLS[skId];
+      const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass);
+      const wp = WEAPONS[saveData.selectedWeapon], sk = SKILLS[saveData.selectedSkills[cls.id] || cls.skillPool[0]];
       const talent = getTalentObj();
-      const bloodCost = 60 + (saveData.bloodlineLv - 1) * 40;
-      const physCost = 60 + (saveData.physiqueLv - 1) * 40;
+      const bloodCost = 60 + (saveData.bloodlineLv - 1) * 40, physCost = 60 + (saveData.physiqueLv - 1) * 40;
 
       document.getElementById('profHeaderLeft').textContent = `${saveData.name}｜Lv.${saveData.level} (${evo ? evo.icon + evo.name : cls.icon + cls.name})`;
-      document.getElementById('profHeaderRight').textContent = `💰 ${saveData.gold} 金幣`;
-      document.getElementById('profTalentBox').innerHTML = `✨ <b>隨機特殊天賦：</b>${talent.name} — <span style="color:#c4b5fd;">${talent.desc}</span>`;
+      document.getElementById('profHeaderRight').textContent = `💰 ${saveData.gold}G｜材料:${saveData.materials || 0}`;
+      document.getElementById('profTalentBox').innerHTML =
+        `✨ <b>隨機天賦：</b>${talent.name} — <span style="color:#c4b5fd;">${talent.desc}</span><br>` +
+        `🔑 <b>秘境鑰匙：</b>暗影鑰匙 <b style="color:#fb7185;">${saveData.shadowKeys || 0}</b> 把 ｜ 極寒鑰匙 <b style="color:#67e8f9;">${saveData.iceKeys || 0}</b> 把`;
 
       const grid = document.getElementById('profStatGrid');
       grid.innerHTML = `
@@ -581,29 +621,20 @@
         <div class="stat-card" id="physiqueCard">💪 <b>體質等級：</b>Lv.${saveData.physiqueLv}<br><span style="color:#94a3b8;font-size:11px;">每級 +28 血量、+4 防禦</span><br></div>
       `;
 
-      const bBtn = document.createElement('button');
-      bBtn.className = 'btn btn-sm';
-      bBtn.textContent = `提升血脈 💰${bloodCost}`;
+      const bBtn = document.createElement('button'); bBtn.className = 'btn btn-sm'; bBtn.textContent = `提升血脈 💰${bloodCost}`;
       bBtn.addEventListener('click', () => {
-        if (saveData.gold >= bloodCost) {
-          saveData.gold -= bloodCost; saveData.bloodlineLv++; persistSave();
-          profMsg.style.color = '#4ade80'; profMsg.textContent = `血脈提升至 Lv.${saveData.bloodlineLv}！攻擊力大幅增強！`;
-          renderProfilePanel();
-        } else { profMsg.style.color = '#f87171'; profMsg.textContent = `金幣不足，需 ${bloodCost} 金幣`; }
+        if (saveData.gold >= bloodCost) { saveData.gold -= bloodCost; saveData.bloodlineLv++; persistSave(); profMsg.style.color = '#4ade80'; profMsg.textContent = `血脈提升至 Lv.${saveData.bloodlineLv}！`; renderProfilePanel(); }
+        else { profMsg.style.color = '#f87171'; profMsg.textContent = `金幣不足`; }
       });
       document.getElementById('bloodlineCard').appendChild(bBtn);
 
-      const pBtn = document.createElement('button');
-      pBtn.className = 'btn btn-sm';
-      pBtn.textContent = `提升體質 💰${physCost}`;
+      const pBtn = document.createElement('button'); pBtn.className = 'btn btn-sm'; pBtn.textContent = `提升體質 💰${physCost}`;
       pBtn.addEventListener('click', () => {
         if (saveData.gold >= physCost) {
           saveData.gold -= physCost; saveData.physiqueLv++; persistSave();
-          const newMax = getMaxHpForClass(player.classId);
-          player.maxHp = newMax; player.hp = newMax; player.maxShield = Math.round(newMax * 0.35);
-          profMsg.style.color = '#4ade80'; profMsg.textContent = `體質提升至 Lv.${saveData.physiqueLv}！血量與防禦已提升！`;
-          renderProfilePanel();
-        } else { profMsg.style.color = '#f87171'; profMsg.textContent = `金幣不足，需 ${physCost} 金幣`; }
+          const newMax = getMaxHpForClass(player.classId); player.maxHp = newMax; player.hp = newMax; player.maxShield = Math.round(newMax * 0.35);
+          profMsg.style.color = '#4ade80'; profMsg.textContent = `體質提升至 Lv.${saveData.physiqueLv}！`; renderProfilePanel();
+        } else { profMsg.style.color = '#f87171'; profMsg.textContent = `金幣不足`; }
       });
       document.getElementById('physiqueCard').appendChild(pBtn);
     }
@@ -614,15 +645,13 @@
       document.getElementById('loginTalentBox').innerHTML = `✨ <b>本帳號隨機天賦：</b>${t.name}<br><span style="color:#c4b5fd;font-size:11.5px;">${t.desc}</span>`;
     }
 
-    // ===== 按鈕與鍵盤事件 =====
     zoneButtons.forEach((btn) => btn.addEventListener('click', () => { if (appMode !== 'login') enterZone(btn.dataset.zone); }));
     document.getElementById('openProfileBtn').addEventListener('click', openProfilePanel);
     document.getElementById('closeProfileBtn').addEventListener('click', () => { profileOverlay.classList.add('hidden'); appMode = 'playing'; });
     document.getElementById('startBtn').addEventListener('click', () => {
       saveData.name = playerNameInput.value.trim() || 'Daniel';
       if (!saveData.talentId) saveData.talentId = rollRandomTalent();
-      persistSave();
-      loginOverlay.classList.add('hidden'); appMode = 'playing'; enterZone('village');
+      persistSave(); loginOverlay.classList.add('hidden'); appMode = 'playing'; enterZone('village');
     });
     document.getElementById('resetSaveBtn').addEventListener('click', () => {
       saveData = defaultSave(); saveData.talentId = rollRandomTalent(); persistSave();
@@ -652,15 +681,13 @@
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('mousemove', (e) => {
-      const r = canvas.getBoundingClientRect();
-      hasMouseMoved = true;
+      const r = canvas.getBoundingClientRect(); hasMouseMoved = true;
       mouseWorldX = (e.clientX - r.left) * (canvas.width / r.width) + cameraX;
       mouseWorldY = (e.clientY - r.top) * (canvas.height / r.height);
     });
     canvas.addEventListener('mousedown', (e) => {
       if (appMode !== 'playing') return;
-      const r = canvas.getBoundingClientRect();
-      hasMouseMoved = true;
+      const r = canvas.getBoundingClientRect(); hasMouseMoved = true;
       mouseWorldX = (e.clientX - r.left) * (canvas.width / r.width) + cameraX;
       mouseWorldY = (e.clientY - r.top) * (canvas.height / r.height);
       if (e.button === 0) { isCharging = true; chargeFrames = 0; player.facing = mouseWorldX >= player.x ? 1 : -1; }
@@ -672,7 +699,12 @@
 
     function tryInteract() {
       const zone = ZONES[currentZoneId];
-      for (const p of zone.portals) { if (Math.abs(player.x - p.x) < 60) { enterZone(p.target); return; } }
+      for (const ch of chests) {
+        if (!ch.opened && Math.abs(player.x - ch.x) < 65) { tryOpenChest(ch); return; }
+      }
+      for (const p of zone.portals) {
+        if (Math.abs(player.x - p.x) < 60) { enterZone(p.target); return; }
+      }
       for (const npc of zone.npcs) {
         if (Math.abs(player.x - npc.x) < 75) {
           if (npc.require100 && saveData.level < 100) { addFloatingText(npc.x, GROUND_Y - 115, '達到 Lv.100 才開放進化!', '#f87171'); return; }
@@ -693,8 +725,7 @@
         Object.values(WEAPONS).forEach((wp) => {
           const unlocked = saveData.unlockedWeapons.includes(wp.id);
           const active = unlocked && saveData.selectedWeapon === wp.id;
-          const forgeLv = saveData.weaponForge[wp.id] || 0;
-          const forgeCost = 40 + forgeLv * 30;
+          const forgeLv = saveData.weaponForge[wp.id] || 0, forgeCost = 40 + forgeLv * 30;
           const card = document.createElement('div'); card.className = `option-card ${active ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>${wp.icon} ${wp.name}${forgeLv > 0 ? ` +${forgeLv}` : ''}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">已擁有</span>` : `<span class="badge-price">💰 ${wp.price}</span>`}</div><div class="option-desc">${wp.desc}</div>`;
           if (unlocked) {
@@ -702,7 +733,7 @@
             btn.addEventListener('click', (ev) => {
               ev.stopPropagation();
               if (saveData.gold >= forgeCost) { saveData.gold -= forgeCost; saveData.weaponForge[wp.id] = forgeLv + 1; persistSave(); shopMsg.style.color = '#4ade80'; shopMsg.textContent = `${wp.name} 強化成功！+${forgeLv + 1}`; openNpcMenu(npc); }
-              else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足！需 ${forgeCost} 金幣`; }
+              else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; }
             });
             card.appendChild(btn);
           }
@@ -719,8 +750,7 @@
         npcTitle.textContent = '🧙 職業導師 — 轉職與學習技能池';
         const grid = document.createElement('div'); grid.className = 'option-grid';
         Object.values(CLASSES).forEach((cls) => {
-          const unlocked = saveData.unlockedClasses.includes(cls.id);
-          const active = unlocked && saveData.selectedClass === cls.id;
+          const unlocked = saveData.unlockedClasses.includes(cls.id), active = unlocked && saveData.selectedClass === cls.id;
           const card = document.createElement('div'); card.className = `option-card ${active ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>${cls.icon} ${cls.name}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">已解鎖</span>` : `<span class="badge-price">💰 ${cls.price}</span>`}</div><div class="option-desc">${cls.skillDesc}<br>大招：${cls.ultName}</div>`;
           card.addEventListener('click', () => {
@@ -730,30 +760,24 @@
               shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已轉職為：${cls.name}`;
             } else if (saveData.gold >= cls.price) {
               saveData.gold -= cls.price; saveData.unlockedClasses.push(cls.id); saveData.selectedClass = cls.id;
-              player = createPlayer(); player.x = 640;
-              shopMsg.style.color = '#4ade80'; shopMsg.textContent = `解鎖成功：${cls.name}`;
+              player = createPlayer(); player.x = 960; shopMsg.style.color = '#4ade80'; shopMsg.textContent = `解鎖成功：${cls.name}`;
             } else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; }
             persistSave(); openNpcMenu(npc);
           });
           grid.appendChild(card);
         });
         npcContent.appendChild(grid);
-
         const curCls = CLASSES[saveData.selectedClass];
-        const skTitle = document.createElement('div');
-        skTitle.style.cssText = 'font-size:13px;font-weight:bold;color:#fde047;margin:6px 0;';
-        skTitle.textContent = `📜「${curCls.name}」技能池（點擊購買或切換右鍵技能）：`;
-        npcContent.appendChild(skTitle);
+        const skTitle = document.createElement('div'); skTitle.style.cssText = 'font-size:13px;font-weight:bold;color:#fde047;margin:6px 0;';
+        skTitle.textContent = `📜「${curCls.name}」技能池：`; npcContent.appendChild(skTitle);
         const skGrid = document.createElement('div'); skGrid.className = 'option-grid';
         curCls.skillPool.forEach((skId) => {
-          const sk = SKILLS[skId];
-          const unlocked = saveData.unlockedSkills.includes(skId);
-          const equipped = saveData.selectedSkills[curCls.id] === skId;
+          const sk = SKILLS[skId], unlocked = saveData.unlockedSkills.includes(skId), equipped = saveData.selectedSkills[curCls.id] === skId;
           const card = document.createElement('div'); card.className = `option-card ${equipped ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>⚡ ${sk.name}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">${equipped ? '裝備中' : '點擊裝備'}</span>` : `<span class="badge-price">💰 ${sk.price}</span>`}</div><div class="option-desc">${sk.desc}</div>`;
           card.addEventListener('click', () => {
-            if (unlocked) { saveData.selectedSkills[curCls.id] = skId; shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換右鍵技能：${sk.name}`; }
-            else if (saveData.gold >= sk.price) { saveData.gold -= sk.price; saveData.unlockedSkills.push(skId); saveData.selectedSkills[curCls.id] = skId; shopMsg.style.color = '#4ade80'; shopMsg.textContent = `學會新技能：${sk.name}！`; }
+            if (unlocked) { saveData.selectedSkills[curCls.id] = skId; shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換技能：${sk.name}`; }
+            else if (saveData.gold >= sk.price) { saveData.gold -= sk.price; saveData.unlockedSkills.push(skId); saveData.selectedSkills[curCls.id] = skId; shopMsg.style.color = '#4ade80'; shopMsg.textContent = `學會：${sk.name}`; }
             else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; }
             persistSave(); openNpcMenu(npc);
           });
@@ -761,13 +785,11 @@
         });
         npcContent.appendChild(skGrid);
       } else if (npc.id === 'evo') {
-        const cls = CLASSES[saveData.selectedClass];
-        const currentEvo = getActiveEvo(cls.id);
+        const cls = CLASSES[saveData.selectedClass], currentEvo = getActiveEvo(cls.id);
         npcTitle.textContent = `✨ 進化導師 — ${cls.name} 覺醒路徑`;
         const grid = document.createElement('div'); grid.className = 'option-grid';
         cls.evos.forEach((ev) => {
-          const isCurrent = currentEvo && currentEvo.id === ev.id;
-          const canEvo = saveData.totalKills >= ev.reqKills;
+          const isCurrent = currentEvo && currentEvo.id === ev.id, canEvo = saveData.totalKills >= ev.reqKills;
           const card = document.createElement('div'); card.className = `option-card ${isCurrent ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>${ev.icon} ${ev.name}</span><span style="color:${canEvo ? '#4ade80' : '#f87171'};font-size:10px;">${isCurrent ? '已進化' : (canEvo ? '可進化!' : `需${ev.reqKills}殺`)}</span></div><div class="option-desc">${ev.desc}</div>`;
           card.addEventListener('click', () => {
@@ -780,11 +802,18 @@
         });
         npcContent.appendChild(grid);
       } else {
-        npcTitle.textContent = '💚 村長 — 補血、排行榜與測試';
+        npcTitle.textContent = '💚 村長 — 補血、排行榜與鑰匙補給';
         player.hp = player.maxHp; player.shield = player.maxShield;
         const ul = document.createElement('ul'); ul.className = 'leaderboard-list'; renderLeaderboard(ul); npcContent.appendChild(ul);
+        const keyBtn = document.createElement('button'); keyBtn.className = 'btn btn-sm'; keyBtn.style.cssText = 'width:100%;margin-top:8px;padding:7px;background:#0284c7;';
+        keyBtn.textContent = '🔑 領取測試秘境鑰匙（暗影+1、極寒+1）';
+        keyBtn.addEventListener('click', () => {
+          saveData.shadowKeys = (saveData.shadowKeys || 0) + 1; saveData.iceKeys = (saveData.iceKeys || 0) + 1; persistSave();
+          shopMsg.style.color = '#67e8f9'; shopMsg.textContent = '已領取暗影鑰匙+1、極寒鑰匙+1！'; openNpcMenu(npc);
+        });
+        npcContent.appendChild(keyBtn);
         if (saveData.level < 100) {
-          const testBtn = document.createElement('button'); testBtn.className = 'btn btn-sm'; testBtn.style.cssText = 'width:100%;margin-top:8px;padding:7px;background:#7c3aed;';
+          const testBtn = document.createElement('button'); testBtn.className = 'btn btn-sm'; testBtn.style.cssText = 'width:100%;margin-top:6px;padding:7px;background:#7c3aed;';
           testBtn.textContent = '🚀 開發者測試：直升 Lv.100 體驗進化系統';
           testBtn.addEventListener('click', () => { saveData.level = 100; saveData.gold += 800; saveData.totalKills = Math.max(saveData.totalKills, 15); saveData.teleportedAt100 = true; persistSave(); shopMsg.style.color = '#facc15'; shopMsg.textContent = '已升至 Lv.100！右方已解鎖進化導師！'; openNpcMenu(npc); });
           npcContent.appendChild(testBtn);
@@ -815,14 +844,12 @@
 
     function triggerShield() {
       if (player.shieldCooldown > 0) return;
-      player.shieldCooldown = SHIELD_COOLDOWN_MAX;
-      player.shield = player.maxShield;
+      player.shieldCooldown = SHIELD_COOLDOWN_MAX; player.shield = player.maxShield;
       shockwaves.push({ x: player.x, y: player.y - 40, radius: 22, alpha: 0.9, color: '56,189,248' });
       addFloatingText(player.x, player.y - 98, `🛡️ 護盾啟動 (+${player.maxShield})`, '#38bdf8');
       spawnSparks(player.x, player.y - 42, '#38bdf8', 16);
     }
 
-    // 審判動畫延長至 138 幀（約 2.3 秒）並帶火柴人召喚動作
     function triggerJudgment() {
       if (player.judgeCooldown > 0) return;
       const target = findNearestEnemy(player.x, player.y - 42);
@@ -863,7 +890,6 @@
       if (level === 3) fireWeaponProjectile(0, 1.3, 4, 85, 3, { baseDamage: wp.baseDamage * 0.7, speed: 10.5, radius: 13, color, homing: 0 });
     }
 
-    // 修復「弓箭一直往地上射」：限制俯角並預設平射向前
     function fireWeaponProjectile(angleOffset, damageMult, radiusBonus, aoeRadius, level, wp) {
       const startX = player.x + player.facing * 26, startY = player.y - 52;
       let baseAngle = player.facing === 1 ? 0 : Math.PI;
@@ -871,9 +897,7 @@
         const target = findNearestEnemy(startX, startY);
         if (target) baseAngle = Math.atan2((target.y - 42 * (target.scale || 1)) - startY, target.x - startX);
       } else if (hasMouseMoved) {
-        const dx = mouseWorldX - startX;
-        let dy = mouseWorldY - startY;
-        // 避免滑鼠低於角色肩膀時弓箭垂直射進地板（限制最多向下微傾）
+        const dx = mouseWorldX - startX; let dy = mouseWorldY - startY;
         if (dy > 0) dy = Math.min(dy, Math.abs(dx) * 0.25);
         baseAngle = Math.atan2(dy, dx);
       }
@@ -905,8 +929,7 @@
     function triggerClassSkill() {
       if (player.skillCooldown > 0) return;
       const skId = saveData.selectedSkills[player.classId] || CLASSES[player.classId].skillPool[0];
-      const sk = SKILLS[skId];
-      player.skillCooldown = sk.cd;
+      const sk = SKILLS[skId]; player.skillCooldown = sk.cd;
       const dmg = Math.round(58 * getDamageMultiplier());
       addFloatingText(player.x, player.y - 98, sk.name + '!', sk.color);
 
@@ -935,11 +958,9 @@
         player.shield = Math.min(player.maxShield, player.shield + Math.round(player.maxShield * 0.5));
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 20, alpha: 0.95, color: '253,224,71' });
         for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 180) { en.hp -= dmg * 1.1; if (en.hp <= 0) handleEnemyDefeated(en); } }
-      } else if (skId === 'time_bomb') {
-        fireWeaponProjectile(0, 2.2, 6, 135, 2, WEAPONS.bomb);
-      } else if (skId === 'cluster_bomb') {
-        for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.22, 1.6, 4, 110, 2, WEAPONS.bomb);
-      } else if (skId === 'shadow_drain' || skId === 'chi_wave') {
+      } else if (skId === 'time_bomb') { fireWeaponProjectile(0, 2.2, 6, 135, 2, WEAPONS.bomb); }
+      else if (skId === 'cluster_bomb') { for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.22, 1.6, 4, 110, 2, WEAPONS.bomb); }
+      else if (skId === 'shadow_drain' || skId === 'chi_wave') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 18, alpha: 0.9, color: '129,140,248' });
         for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 220) { en.hp -= dmg; player.hp = Math.min(player.maxHp, player.hp + 15); if (en.hp <= 0) handleEnemyDefeated(en); } }
       } else if (skId === 'void_pull') {
@@ -954,35 +975,17 @@
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
-    // 大招演出延長至 150 幀（約 2.5 秒），並帶動態骨骼動作
     function triggerUltimate() {
-      if (player.ultCooldown > 0) {
-        addFloatingText(player.x, player.y - 98, `大招冷卻 ${(player.ultCooldown / 60).toFixed(1)}s`, '#f87171');
-        return;
-      }
-      if (player.ult < ULT_MAX) {
-        addFloatingText(player.x, player.y - 98, '能量不足!', '#94a3b8');
-        return;
-      }
+      if (player.ultCooldown > 0) { addFloatingText(player.x, player.y - 98, `大招冷卻 ${(player.ultCooldown / 60).toFixed(1)}s`, '#f87171'); return; }
+      if (player.ult < ULT_MAX) { addFloatingText(player.x, player.y - 98, '能量不足!', '#94a3b8'); return; }
       const cls = CLASSES[player.classId];
-      player.ult = 0;
-      player.ultCooldown = ULT_COOLDOWN_MAX;
-      player.invincibleTimer = 170; // 無敵覆蓋整個 2.5s 演出
+      player.ult = 0; player.ultCooldown = ULT_COOLDOWN_MAX; player.invincibleTimer = 170;
       ultCutscene = {
-        timer: 150,
-        maxTimer: 150,
-        title: `${cls.icon} ${cls.ultName}`,
-        subtitle: `${cls.name} · 元素爆發`,
-        color: cls.color,
-        lines: Array.from({ length: 24 }, () => ({
-          angle: Math.random() * Math.PI * 2,
-          len: 140 + Math.random() * 280,
-          r: 80 + Math.random() * 240
-        }))
+        timer: 150, maxTimer: 150, title: `${cls.icon} ${cls.ultName}`, subtitle: `${cls.name} · 元素爆發`, color: cls.color,
+        lines: Array.from({ length: 24 }, () => ({ angle: Math.random() * Math.PI * 2, len: 140 + Math.random() * 280, r: 80 + Math.random() * 240 }))
       };
       shakeTimer = 28; hitStop = 8;
       const dmg = Math.round(125 * getDamageMultiplier());
-
       if (cls.id === 'warrior' || cls.id === 'monk') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 24, alpha: 1, color: '56,189,248' });
         for (const en of enemies) { en.hp -= dmg * 1.25; en.vy = -12; en.hurtTimer = 22; if (en.hp <= 0) handleEnemyDefeated(en); }
@@ -1005,7 +1008,8 @@
 
     function handleEnemyDefeated(en) {
       let gold = 16, exp = 45, pts = 100;
-      if (en.type === 'duelist') { gold = 160; exp = 140; pts = 600; }
+      if (en.type === 'guardian') { gold = 65; exp = 110; pts = 350; addFloatingText(en.x, en.y - 95, '🔓 守衛擊破！寶箱已解鎖!', '#4ade80'); }
+      else if (en.type === 'duelist') { gold = 160; exp = 140; pts = 600; }
       else if (en.type === 'boss_shadow') { gold = 300; exp = 280; pts = 1600; }
       else if (en.type === 'boss_ice') { gold = 420; exp = 360; pts = 2200; }
       if (saveData.level >= 100) gold *= 2;
@@ -1017,11 +1021,7 @@
       player.ult = Math.min(ULT_MAX, player.ult + chargeGain);
       addFloatingText(en.x, en.y - 68, `+${gold}G`, '#fde047');
       spawnSparks(en.x, en.y - 42, '#ef4444', 18);
-      if (up) {
-        const newMax = getMaxHpForClass(player.classId);
-        player.maxHp = newMax; player.hp = newMax;
-        addFloatingText(player.x, player.y - 118, `LEVEL UP! Lv.${saveData.level}`, '#38bdf8');
-      }
+      if (up) { const newMax = getMaxHpForClass(player.classId); player.maxHp = newMax; player.hp = newMax; addFloatingText(player.x, player.y - 118, `LEVEL UP! Lv.${saveData.level}`, '#38bdf8'); }
       if (en.type === 'duelist') showResult('🏆 決鬥勝利！', `獲得 +${gold}G / +${exp}EXP`, '#facc15');
       else if (en.type === 'boss_shadow') showResult('🔥 暗影試煉通關！', `獲得 +${gold}G / +${exp}EXP`, '#4ade80');
       else if (en.type === 'boss_ice') showResult('❄️ 極寒試煉通關！', `獲得 +${gold}G / +${exp}EXP`, '#67e8f9');
@@ -1061,158 +1061,145 @@
       ctx.lineTo(attacking ? shoulderX + 34 : shoulderX - armSwing * 0.8 + 10, attacking ? shoulderY : shoulderY + 23);
       ctx.stroke();
 
-      if (isPlayer && ent.shield > 0) {
-        ctx.save(); ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, -42, 42, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      }
-      if (isPlayer && ent.invincibleTimer > 0) {
-        ctx.save(); ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(0, -42, 48 + Math.sin(ent.invincibleTimer * 0.5) * 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      }
+      if (isPlayer && ent.shield > 0) { ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -42, 42, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      if (isPlayer && ent.invincibleTimer > 0) { ctx.save(); ctx.strokeStyle = 'rgba(250,204,21,0.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -42, 48 + Math.sin(ent.invincibleTimer * 0.5) * 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
       if (isPlayer && WEAPONS[ent.weaponId].type === 'melee') {
-        const wp = WEAPONS[ent.weaponId];
-        ctx.strokeStyle = wp.color; ctx.lineWidth = wp.id === 'hammer' ? 5 : 3.5;
+        const wp = WEAPONS[ent.weaponId]; ctx.strokeStyle = wp.color; ctx.lineWidth = wp.id === 'hammer' ? 5 : 3.5;
         ctx.beginPath(); ctx.moveTo(shoulderX + 34, shoulderY); ctx.lineTo(shoulderX + 52, shoulderY - 26); ctx.stroke();
       }
       if (isPlayer && isCharging && chargeFrames > 3) {
         const lv = getChargeLevel(chargeFrames), r = lv === 3 ? 20 : (lv === 2 ? 12 : 6);
-        const c = lv === 3 ? '#f472b6' : (lv === 2 ? '#fb923c' : WEAPONS[ent.weaponId].color);
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(shoulderX + 38, shoulderY, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = lv === 3 ? '#f472b6' : (lv === 2 ? '#fb923c' : WEAPONS[ent.weaponId].color);
+        ctx.beginPath(); ctx.arc(shoulderX + 38, shoulderY, r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
 
       if (!isPlayer) {
-        const w = ent.type && ent.type.startsWith('boss') ? 90 : 44, topY = y - 92 * scale;
+        const w = ent.type && ent.type.startsWith('boss') ? 90 : 48, topY = y - 92 * scale;
         ctx.fillStyle = '#0f172a'; ctx.fillRect(x - w / 2, topY, w, 6);
         ctx.fillStyle = color; ctx.fillRect(x - w / 2, topY, w * Math.max(0, ent.hp / ent.maxHp), 6);
         if (ent.name) { ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ent.name, x, topY - 5); ctx.textAlign = 'left'; }
       }
     }
 
-    // ===== 動態 2.5 秒「原神風」大招演出（火柴人會蹲低蓄力 -> 躍起 -> 揮擊爆發！） =====
-    function drawGenshinUltCutscene(cs) {
-      const progress = 1 - cs.timer / cs.maxTimer; // 0 -> 1
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
+    function drawChest(ch) {
+      if (ch.opened) return;
+      const unlocked = isChestUnlocked(ch.id);
+      ctx.save();
+      ctx.fillStyle = '#451a03'; ctx.fillRect(ch.x - 20, GROUND_Y - 30, 40, 30);
+      ctx.strokeStyle = unlocked ? '#4ade80' : ch.color; ctx.lineWidth = 3;
+      ctx.strokeRect(ch.x - 20, GROUND_Y - 30, 40, 30);
+      ctx.fillStyle = ch.color; ctx.fillRect(ch.x - 20, GROUND_Y - 18, 40, 6);
+      ctx.fillStyle = unlocked ? '#4ade80' : '#f87171';
+      ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(unlocked ? `${ch.tier} [E 開啟]` : `🔒 ${ch.tier} (擊敗守衛)`, ch.x, GROUND_Y - 40);
+      ctx.restore();
+    }
+
+    function drawMinimap(zone) {
+      const mw = 176, mh = 34;
+      const mx = canvas.width - mw - 16, my = 56;
+      const sx = mw / zone.width;
 
       ctx.save();
-      // 黑白閃幀 (Impact Frame)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx, my, mw, mh);
+
+      // 地面線
+      ctx.fillStyle = zone.edgeColor;
+      ctx.fillRect(mx, my + mh - 5, mw, 2);
+
+      // 當前視野框
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1;
+      ctx.strokeRect(mx + cameraX * sx, my + 2, Math.min(mw, canvas.width * sx), mh - 4);
+
+      // 傳送門
+      for (const pt of zone.portals) {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(mx + pt.x * sx, my + mh - 10, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      // NPC
+      for (const npc of zone.npcs) {
+        if (npc.require100 && saveData.level < 100) continue;
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(mx + npc.x * sx - 2, my + mh - 14, 4, 4);
+      }
+      // 寶箱
+      for (const ch of chests) {
+        if (ch.opened) continue;
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(mx + ch.x * sx - 2.5, my + mh - 11, 5, 5);
+      }
+      // 敵人 / BOSS
+      for (const en of enemies) {
+        ctx.fillStyle = '#f43f5e';
+        const r = en.type && en.type.startsWith('boss') ? 3.5 : 2;
+        ctx.beginPath(); ctx.arc(mx + en.x * sx, my + mh - 11, r, 0, Math.PI * 2); ctx.fill();
+      }
+      // 玩家
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(mx + player.x * sx, my + mh - 12, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('MINIMAP', mx + 4, my + 10);
+      ctx.restore();
+    }
+
+    function drawGenshinUltCutscene(cs) {
+      const progress = 1 - cs.timer / cs.maxTimer, cx = canvas.width / 2, cy = canvas.height / 2;
+      ctx.save();
       if (progress > 0.80 && progress < 0.89) {
         const invert = Math.floor(progress * 60) % 2 === 0;
-        ctx.fillStyle = invert ? '#ffffff' : '#000000';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = invert ? '#000000' : '#ffffff';
-        ctx.lineWidth = 6;
-        for (const ln of cs.lines) {
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(ln.angle) * 40, cy + Math.sin(ln.angle) * 40);
-          ctx.lineTo(cx + Math.cos(ln.angle) * 650, cy + Math.sin(ln.angle) * 650);
-          ctx.stroke();
-        }
-        ctx.restore();
-        return;
+        ctx.fillStyle = invert ? '#ffffff' : '#000000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = invert ? '#000000' : '#ffffff'; ctx.lineWidth = 6;
+        for (const ln of cs.lines) { ctx.beginPath(); ctx.moveTo(cx + Math.cos(ln.angle) * 40, cy + Math.sin(ln.angle) * 40); ctx.lineTo(cx + Math.cos(ln.angle) * 650, cy + Math.sin(ln.angle) * 650); ctx.stroke(); }
+        ctx.restore(); return;
       }
-
       const alpha = progress > 0.89 ? Math.max(0, (1 - progress) / 0.11) : Math.min(1, progress / 0.12);
-      ctx.fillStyle = `rgba(5, 8, 18, ${0.86 * alpha})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // 斜切代表色能量光帶
-      ctx.save();
-      ctx.translate(cx, cy); ctx.rotate(-0.24);
-      ctx.fillStyle = cs.color; ctx.globalAlpha = 0.24 * alpha;
-      const bandH = 215 * Math.min(1, progress * 3.5);
-      ctx.fillRect(-700, -bandH / 2, 1400, bandH);
-      ctx.globalAlpha = 0.72 * alpha;
-      ctx.fillRect(-700, -bandH / 2 - 4, 1400, 3);
-      ctx.fillRect(-700, bandH / 2 + 1, 1400, 3);
-      ctx.restore();
-
-      // 放射狀高速速度線
-      ctx.save();
-      ctx.strokeStyle = cs.color; ctx.globalAlpha = 0.55 * alpha; ctx.lineWidth = 2.5;
+      ctx.fillStyle = `rgba(5, 8, 18, ${0.86 * alpha})`; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.24); ctx.fillStyle = cs.color; ctx.globalAlpha = 0.24 * alpha;
+      const bandH = 215 * Math.min(1, progress * 3.5); ctx.fillRect(-700, -bandH / 2, 1400, bandH); ctx.restore();
+      ctx.save(); ctx.strokeStyle = cs.color; ctx.globalAlpha = 0.55 * alpha; ctx.lineWidth = 2.5;
       for (const ln of cs.lines) {
-        const dist = ln.r + progress * 480;
-        const sx = cx + Math.cos(ln.angle) * (dist % 420 + 60);
-        const sy = cy + Math.sin(ln.angle) * (dist % 420 + 60);
+        const dist = ln.r + progress * 480, sx = cx + Math.cos(ln.angle) * (dist % 420 + 60), sy = cy + Math.sin(ln.angle) * (dist % 420 + 60);
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(ln.angle) * ln.len * 0.45, sy + Math.sin(ln.angle) * ln.len * 0.45); ctx.stroke();
       }
       ctx.restore();
-
-      // 旋轉雙層幾何法陣
-      ctx.save();
-      ctx.translate(cx, cy); ctx.globalAlpha = 0.85 * alpha; ctx.strokeStyle = cs.color; ctx.lineWidth = 3;
-      ctx.rotate(progress * 6.5);
-      ctx.beginPath(); ctx.arc(0, 0, 128 + Math.sin(progress * 10) * 10, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeRect(-90, -90, 180, 180);
-      ctx.rotate(Math.PI / 4); ctx.strokeRect(-90, -90, 180, 180);
-      ctx.restore();
-
-      // 中央「動起來」的放大火柴人骨骼動作
+      ctx.save(); ctx.translate(cx, cy); ctx.globalAlpha = 0.85 * alpha; ctx.strokeStyle = cs.color; ctx.lineWidth = 3;
+      ctx.rotate(progress * 6.5); ctx.beginPath(); ctx.arc(0, 0, 128 + Math.sin(progress * 10) * 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeRect(-90, -90, 180, 180); ctx.rotate(Math.PI / 4); ctx.strokeRect(-90, -90, 180, 180); ctx.restore();
       ctx.save();
       const jumpY = progress < 0.35 ? Math.sin(progress * Math.PI) * 18 : (progress < 0.65 ? -Math.sin((progress - 0.35) / 0.3 * Math.PI) * 38 : 6);
       const lean = progress < 0.4 ? -0.18 + progress * 0.6 : Math.sin(progress * 12) * 0.14 + 0.25;
       const swingAng = progress < 0.55 ? -1.4 + progress * 1.8 : 0.9 + Math.sin((progress - 0.55) * 20) * 0.25;
-      const zoom = 2.0 + Math.sin(progress * Math.PI) * 0.35;
-      ctx.translate(cx - 10, cy + 90 + jumpY);
-      ctx.scale(zoom, zoom);
-      ctx.rotate(lean);
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#ffffff'; ctx.shadowColor = cs.color; ctx.shadowBlur = 22;
-      ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-      // 脊椎
+      ctx.translate(cx - 10, cy + 90 + jumpY); ctx.scale(2.0 + Math.sin(progress * Math.PI) * 0.35, 2.0 + Math.sin(progress * Math.PI) * 0.35); ctx.rotate(lean);
+      ctx.globalAlpha = alpha; ctx.strokeStyle = '#ffffff'; ctx.shadowColor = cs.color; ctx.shadowBlur = 22; ctx.lineWidth = 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(6, -60); ctx.stroke();
-      // 動態雙腿
       const legKick = Math.sin(progress * 14) * 10;
       ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-18 - legKick * 0.4, -10); ctx.lineTo(-28 - legKick, 10); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(18 + legKick * 0.4, -12); ctx.lineTo(28 + legKick, 8); ctx.stroke();
-      // 動態雙手（蓄力 -> 高舉 -> 猛力前揮）
-      const armX = Math.cos(swingAng) * 38;
-      const armY = Math.sin(swingAng) * 38;
+      const armX = Math.cos(swingAng) * 38, armY = Math.sin(swingAng) * 38;
       ctx.beginPath(); ctx.moveTo(6, -54); ctx.lineTo(-16, -66 + Math.sin(progress * 10) * 6); ctx.lineTo(-26, -80 + Math.cos(progress * 10) * 8); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(6, -54); ctx.lineTo(6 + armX * 0.55, -54 + armY * 0.55); ctx.lineTo(6 + armX, -54 + armY); ctx.stroke();
-      // 頭 + 發光雙眼
       ctx.beginPath(); ctx.arc(8, -74, 11, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = cs.color; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.arc(13, -76, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cs.color; ctx.beginPath(); ctx.arc(13, -76, 2.8, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-
-      // 電影黑邊與標題
-      ctx.fillStyle = `rgba(0, 0, 0, ${0.95 * alpha})`;
-      ctx.fillRect(0, 0, canvas.width, 62);
-      ctx.fillRect(0, canvas.height - 62, canvas.width, 62);
+      ctx.fillStyle = `rgba(0,0,0,${0.95 * alpha})`; ctx.fillRect(0, 0, canvas.width, 62); ctx.fillRect(0, canvas.height - 62, canvas.width, 62);
       const slideX = Math.max(0, (1 - progress * 4) * 120);
-      ctx.globalAlpha = alpha;
-      ctx.textAlign = 'left';
-      ctx.fillStyle = cs.color; ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(cs.subtitle, 34 + slideX, canvas.height - 114);
-      ctx.fillStyle = '#ffffff'; ctx.shadowColor = cs.color; ctx.shadowBlur = 18;
-      ctx.font = 'bold 38px sans-serif';
-      ctx.fillText(cs.title, 30 + slideX, canvas.height - 76);
-      ctx.shadowBlur = 0; ctx.textAlign = 'right';
-      ctx.fillStyle = '#fde047'; ctx.font = 'bold 15px sans-serif';
-      ctx.fillText('⚡ INVINCIBLE 無敵中', canvas.width - 30, 40);
+      ctx.globalAlpha = alpha; ctx.textAlign = 'left'; ctx.fillStyle = cs.color; ctx.font = 'bold 14px sans-serif'; ctx.fillText(cs.subtitle, 34 + slideX, canvas.height - 114);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 38px sans-serif'; ctx.fillText(cs.title, 30 + slideX, canvas.height - 76);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fde047'; ctx.font = 'bold 15px sans-serif'; ctx.fillText('⚡ INVINCIBLE 無敵中', canvas.width - 30, 40);
       ctx.restore();
     }
 
-    // ===== 動態 2.3 秒審判演出（火柴人高舉雙手召喚天雷！） =====
     function drawDynamicJudgeCutscene(jc) {
-      const progress = 1 - jc.timer / jc.maxTimer; // 0 -> 1
-      const a = Math.min(1, (jc.timer / jc.maxTimer) * 1.6);
+      const progress = 1 - jc.timer / jc.maxTimer, a = Math.min(1, (jc.timer / jc.maxTimer) * 1.6);
       const beamW = progress < 0.25 ? 12 + progress * 120 : (progress < 0.7 ? 96 + Math.sin(progress * 40) * 14 : 96 * (1 - (progress - 0.7) / 0.3));
-
       ctx.save();
-      ctx.fillStyle = `rgba(15, 23, 42, ${0.62 * a})`;
-      ctx.fillRect(cameraX, 0, canvas.width, canvas.height);
-
-      // 召喚陣火柴人剪影在目標後方浮起並高舉雙手
-      const sx = jc.targetX - 110;
-      const sy = GROUND_Y - 120 - Math.sin(progress * Math.PI) * 30;
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.scale(1.5, 1.5);
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.fillStyle = `rgba(15,23,42,${0.62 * a})`; ctx.fillRect(cameraX, 0, canvas.width, canvas.height);
+      const sx = jc.targetX - 110, sy = GROUND_Y - 120 - Math.sin(progress * Math.PI) * 30;
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(1.5, 1.5); ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(0, -72, 10, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -62); ctx.lineTo(0, -28); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -54); ctx.lineTo(-16, -72 - Math.sin(progress * 12) * 8); ctx.lineTo(-22, -92); ctx.stroke();
@@ -1220,14 +1207,9 @@
       ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-12, -8); ctx.lineTo(-16, 10); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(12, -8); ctx.lineTo(16, 10); ctx.stroke();
       ctx.restore();
-
-      // 天罰金色光柱
-      ctx.fillStyle = `rgba(253, 224, 71, ${0.88 * a})`;
-      ctx.fillRect(jc.targetX - beamW / 2, 0, beamW, jc.targetY);
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(jc.targetX, 0); ctx.lineTo(jc.targetX, jc.targetY); ctx.stroke();
-      ctx.fillStyle = '#fde047'; ctx.font = 'bold 32px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('⚡ JUDGMENT ⚡', jc.targetX, 110);
+      ctx.fillStyle = `rgba(253,224,71,${0.88 * a})`; ctx.fillRect(jc.targetX - beamW / 2, 0, beamW, jc.targetY);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(jc.targetX, 0); ctx.lineTo(jc.targetX, jc.targetY); ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡ JUDGMENT ⚡', jc.targetX, 110);
       ctx.restore();
     }
 
@@ -1258,7 +1240,7 @@
       if (player.hurtTimer > 0) player.hurtTimer--;
       if (shakeTimer > 0) shakeTimer--;
 
-      if (currentZoneId === 'wild' && enemies.length < 4) {
+      if (currentZoneId === 'wild' && enemies.filter((e) => e.type === 'mob').length < 4) {
         spawnTimer--;
         if (spawnTimer <= 0) {
           const sx = Math.max(120, Math.min(zone.width - 120, player.x + (Math.random() < 0.5 ? -360 : 360)));
@@ -1320,7 +1302,7 @@
           else {
             en.vx *= 0.7;
             if (en.attackCooldown <= 0 && Math.abs(player.y - en.y) < 60) {
-              applyDamageToPlayer(en.type && en.type.startsWith('boss') ? 16 : (saveData.level >= 100 ? 12 : 6));
+              applyDamageToPlayer(en.type && en.type.startsWith('boss') ? 16 : (en.type === 'guardian' ? 12 : (saveData.level >= 100 ? 12 : 6)));
               en.attackCooldown = 55;
               if (player.hp <= 0) { showResult('💀 挑戰失敗', '回主城強化裝備後再挑戰！', '#f87171'); return; }
             }
@@ -1359,6 +1341,7 @@
       for (const p of zone.platforms) { ctx.fillStyle = zone.groundColor; ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = zone.edgeColor; ctx.fillRect(p.x, p.y, p.w, 4); }
       ctx.fillStyle = zone.groundColor; ctx.fillRect(0, GROUND_Y, zone.width, canvas.height - GROUND_Y);
       ctx.fillStyle = zone.edgeColor; ctx.fillRect(0, GROUND_Y, zone.width, 4);
+
       for (const pt of zone.portals) {
         ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, GROUND_Y - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, GROUND_Y - 98); ctx.textAlign = 'left';
@@ -1368,6 +1351,7 @@
         drawArticulatedStickman({ x: npc.x, y: GROUND_Y, vx: 0, facing: npc.x > player.x ? -1 : 1, walkCycle: 0, onGround: true, hurtTimer: 0, scale: 1 }, npc.color, false);
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${npc.icon} ${npc.name} [E]`, npc.x, GROUND_Y - 98); ctx.textAlign = 'left';
       }
+      for (const ch of chests) drawChest(ch);
       for (const sw of shockwaves) { ctx.save(); ctx.strokeStyle = `rgba(${sw.color},${sw.alpha})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
       if (player) drawArticulatedStickman(player, player.color, true);
       for (const en of enemies) drawArticulatedStickman(en, en.color, false);
@@ -1377,9 +1361,7 @@
       }
       for (const p of projectiles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); }
       for (const ep of enemyProjectiles) { ctx.fillStyle = ep.color || '#f43f5e'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2); ctx.fill(); }
-
       if (judgeCutscene) drawDynamicJudgeCutscene(judgeCutscene);
-
       for (const p of particles) { ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / 25); ctx.fillRect(p.x, p.y, 4, 4); }
       ctx.globalAlpha = 1;
       for (const ft of floatingTexts) { ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / 52); ctx.fillStyle = ft.color; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore(); }
@@ -1413,9 +1395,12 @@
         ctx.textAlign = 'right';
         ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif';
         ctx.fillText(`${saveData.name}｜${cls.icon}${cls.name} / ${wp.icon}${wp.name}`, canvas.width - 18, 25);
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12.5px sans-serif';
-        ctx.fillText(`💰 ${saveData.gold}G ｜ 擊殺:${saveData.totalKills}`, canvas.width - 18, 44);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(`💰${saveData.gold}G｜🔑暗${saveData.shadowKeys || 0}/冰${saveData.iceKeys || 0}`, canvas.width - 18, 44);
         ctx.textAlign = 'left';
+
+        // 右上角小地圖
+        drawMinimap(zone);
       }
     }
 
