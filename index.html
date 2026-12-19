@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v3.2 — Balance & Aim</title>
+  <title>Stickman World v3.3 — Genshin-Style Burst</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -94,7 +94,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v3.2 (Balance & Aim)</h1>
+    <h1>Stickman Open World — v3.3 (Genshin-Style Burst)</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
       <button class="zone-btn" data-zone="wild">🌲 野外森林</button>
@@ -110,7 +110,7 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人大世界 v3.2</h2>
+        <h2>🌍 火柴人大世界 v3.3</h2>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1</span>
           <span style="color:#fde047;font-weight:bold;" id="loginGoldText">💰 0 金幣</span>
@@ -120,9 +120,9 @@
           <input id="playerNameInput" type="text" maxlength="14" placeholder="例如：Daniel" />
         </div>
         <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
-          • <b>演出加長</b>：大招過場 1.5s、審判光柱 1.4s，氣勢更足<br>
-          • <b>8大職業 & 強度梯度</b>：新增⚡雷神、🥋體術師；全體移速下調、面板拉開差距<br>
-          • <b>追蹤重做</b>：普通遠程改為滑鼠瞄準直射，僅特殊武器「追星神弓」可追蹤
+          • <b>全新原神風大招動畫</b>：按 Space 觸發「斜切速度線＋旋轉法陣＋角色特寫剪影＋黑白閃幀爆發」！<br>
+          • <b>8大職業 & 強度梯度</b>：全體移速下調、面板拉開差距<br>
+          • <b>追蹤重做</b>：普通遠程改為滑鼠瞄準直射，僅「追星神弓」可追蹤
         </p>
         <button id="startBtn" class="btn">進入大世界</button>
       </div>
@@ -166,7 +166,7 @@
     職業技能：<kbd>右鍵</kbd> ｜
     護盾：<kbd>Q</kbd> ｜
     審判(1.4s演出)：<kbd>F</kbd> ｜
-    大招(1.5s演出/5s CD)：<kbd>Space</kbd>
+    大招特寫(1.5s/5s CD)：<kbd>Space</kbd>
   </div>
 
   <script>
@@ -181,7 +181,6 @@
     const shopMsg = document.getElementById('shopMsg');
     const zoneButtons = document.querySelectorAll('.zone-btn');
 
-    // ===== 技能池 =====
     const SKILLS = {
       whirlwind: { id: 'whirlwind', name: '旋風震擊', desc: '近身範圍高傷擊飛', cd: 72, price: 0, color: '#38bdf8' },
       charge_slam: { id: 'charge_slam', name: '雷霆衝鋒', desc: '向前突進並震暈敵人', cd: 85, price: 60, color: '#60a5fa' },
@@ -201,7 +200,6 @@
       chi_wave: { id: 'chi_wave', name: '氣功震波', desc: '震盪周圍並少量回血', cd: 85, price: 85, color: '#fda4af' }
     };
 
-    // ===== 8 大職業（移速整體下調，基礎面板明顯拉開差距） =====
     const CLASSES = {
       warrior: {
         id: 'warrior', name: '戰士', icon: '🔵', color: '#38bdf8', hp: 260, speed: 3.4, dmgBase: 0.9,
@@ -277,7 +275,6 @@
       }
     };
 
-    // ===== 武器（普通遠程取消追蹤 homing:0，僅「追星神弓」保留專屬追蹤） =====
     const WEAPONS = {
       sword: { id: 'sword', name: '鐵劍', icon: '⚔️', type: 'melee', desc: '近戰揮砍｜蓄力放劍氣', baseDamage: 34, range: 96, cooldown: 14, color: '#e2e8f0', price: 0 },
       orb: { id: 'orb', name: '奧術法球', icon: '✨', type: 'ranged', desc: '直射法球（無追蹤）', baseDamage: 26, speed: 9.2, cooldown: 14, count: 1, spread: 0, radius: 7, color: '#fde047', homing: 0, price: 0 },
@@ -290,8 +287,8 @@
       starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', type: 'ranged', desc: '【唯一追蹤】自動鎖敵追蹤箭', baseDamage: 36, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360 }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v32';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v32';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v33';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v33';
 
     function defaultSave() {
       return {
@@ -372,7 +369,7 @@
 
     const GROUND_Y = 398, GRAVITY = 0.65;
     const ULT_MAX = 100;
-    const ULT_COOLDOWN_MAX = 300;   // 大招 5 秒冷卻
+    const ULT_COOLDOWN_MAX = 300;
     const SHIELD_COOLDOWN_MAX = 480;
     const JUDGE_COOLDOWN_MAX = 360;
 
@@ -670,7 +667,6 @@
       spawnSparks(player.x, player.y - 42, '#38bdf8', 16);
     }
 
-    // 審判演出延長至 84 幀（約 1.4 秒）
     function triggerJudgment() {
       if (player.judgeCooldown > 0) return;
       const target = findNearestEnemy(player.x, player.y - 42);
@@ -707,7 +703,6 @@
       if (level === 3) fireWeaponProjectile(0, 1.3, 4, 85, 3, { baseDamage: wp.baseDamage * 0.7, speed: 10.5, radius: 13, color, homing: 0 });
     }
 
-    // 普通遠程武器改為朝滑鼠方向直射，僅追星神弓(homing > 0)可自動追蹤
     function fireWeaponProjectile(angleOffset, damageMult, radiusBonus, aoeRadius, level, wp) {
       const startX = player.x + player.facing * 26, startY = player.y - 52;
       let baseAngle = Math.atan2(mouseWorldY - startY, mouseWorldX - startX);
@@ -792,7 +787,7 @@
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
-    // 大招演出延長至 90 幀（約 1.5 秒）
+    // 原神風 1.5 秒三階段大招演出
     function triggerUltimate() {
       if (player.ultCooldown > 0) {
         addFloatingText(player.x, player.y - 98, `大招冷卻 ${(player.ultCooldown / 60).toFixed(1)}s`, '#f87171');
@@ -806,9 +801,22 @@
       player.ult = 0;
       player.ultCooldown = ULT_COOLDOWN_MAX;
       player.invincibleTimer = 140;
-      ultCutscene = { timer: 90, maxTimer: 90, title: `${cls.icon} ${cls.ultName}`, color: cls.color };
-      shakeTimer = 24; ultFlash = 0.65; hitStop = 8;
-      const dmg = Math.round(120 * getDamageMultiplier());
+      ultCutscene = {
+        timer: 90,
+        maxTimer: 90,
+        title: `${cls.icon} ${cls.ultName}`,
+        subtitle: `${cls.name} · 元素爆發`,
+        color: cls.color,
+        weaponId: player.weaponId,
+        lines: Array.from({ length: 24 }, () => ({
+          angle: Math.random() * Math.PI * 2,
+          len: 140 + Math.random() * 280,
+          speed: 14 + Math.random() * 14,
+          r: 80 + Math.random() * 240
+        }))
+      };
+      shakeTimer = 26; hitStop = 8;
+      const dmg = Math.round(125 * getDamageMultiplier());
 
       if (cls.id === 'warrior' || cls.id === 'monk') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 24, alpha: 1, color: '56,189,248' });
@@ -907,6 +915,140 @@
         ctx.fillStyle = color; ctx.fillRect(x - w / 2, topY, w * Math.max(0, ent.hp / ent.maxHp), 6);
         if (ent.name) { ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ent.name, x, topY - 5); ctx.textAlign = 'left'; }
       }
+    }
+
+    // ===== 繪製「原神風」三階段大招過場動畫 =====
+    function drawGenshinUltCutscene(cs) {
+      const progress = 1 - cs.timer / cs.maxTimer; // 0 -> 1
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      ctx.save();
+
+      // 階段 3 結尾：高對比黑白閃幀 (Impact Frame)
+      if (progress > 0.80 && progress < 0.91) {
+        const invert = Math.floor(progress * 60) % 2 === 0;
+        ctx.fillStyle = invert ? '#ffffff' : '#000000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = invert ? '#000000' : '#ffffff';
+        ctx.lineWidth = 6;
+        for (const ln of cs.lines) {
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ln.angle) * 40, cy + Math.sin(ln.angle) * 40);
+          ctx.lineTo(cx + Math.cos(ln.angle) * 650, cy + Math.sin(ln.angle) * 650);
+          ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+
+      // 整體淡出透明度
+      const alpha = progress > 0.88 ? Math.max(0, (1 - progress) / 0.12) : Math.min(1, progress / 0.15);
+
+      // 暗色背景遮罩
+      ctx.fillStyle = `rgba(5, 8, 18, ${0.86 * alpha})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 斜切代表色能量光帶
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.24);
+      ctx.fillStyle = cs.color;
+      ctx.globalAlpha = 0.24 * alpha;
+      const bandH = 210 * Math.min(1, progress * 3.5);
+      ctx.fillRect(-700, -bandH / 2, 1400, bandH);
+      ctx.globalAlpha = 0.7 * alpha;
+      ctx.fillRect(-700, -bandH / 2 - 4, 1400, 3);
+      ctx.fillRect(-700, bandH / 2 + 1, 1400, 3);
+      ctx.restore();
+
+      // 放射狀高速速度線
+      ctx.save();
+      ctx.strokeStyle = cs.color;
+      ctx.globalAlpha = 0.55 * alpha;
+      ctx.lineWidth = 2.5;
+      for (const ln of cs.lines) {
+        const dist = ln.r + progress * 360;
+        const sx = cx + Math.cos(ln.angle) * (dist % 420 + 60);
+        const sy = cy + Math.sin(ln.angle) * (dist % 420 + 60);
+        const ex = sx + Math.cos(ln.angle) * ln.len * 0.45;
+        const ey = sy + Math.sin(ln.angle) * ln.len * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 旋轉雙層幾何法陣
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalAlpha = 0.85 * alpha;
+      ctx.strokeStyle = cs.color;
+      ctx.lineWidth = 3;
+      ctx.rotate(progress * 4.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, 128, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeRect(-90, -90, 180, 180);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeRect(-90, -90, 180, 180);
+      ctx.restore();
+
+      // 中央放大火柴人特寫剪影（聚氣/發光眼）
+      ctx.save();
+      const zoom = 2.1 + Math.sin(progress * Math.PI) * 0.25;
+      ctx.translate(cx - 10, cy + 95);
+      ctx.scale(zoom, zoom);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = cs.color;
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // 脊椎
+      ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(6, -60); ctx.stroke();
+      // 腿（跨步蓄力姿）
+      ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-18, -10); ctx.lineTo(-26, 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(18, -12); ctx.lineTo(28, 8); ctx.stroke();
+      // 手臂（高舉聚氣）
+      ctx.beginPath(); ctx.moveTo(6, -54); ctx.lineTo(-16, -66); ctx.lineTo(-24, -84); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6, -54); ctx.lineTo(28, -58); ctx.lineTo(42, -72); ctx.stroke();
+      // 頭
+      ctx.beginPath(); ctx.arc(8, -74, 11, 0, Math.PI * 2); ctx.stroke();
+      // 發光的眼睛
+      ctx.fillStyle = cs.color;
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(13, -76, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 上下電影黑邊
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.95 * alpha})`;
+      ctx.fillRect(0, 0, canvas.width, 62);
+      ctx.fillRect(0, canvas.height - 62, canvas.width, 62);
+
+      // 大招標題與無敵標記（滑入動態）
+      const slideX = Math.max(0, (1 - progress * 4) * 120);
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = cs.color;
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(cs.subtitle, 34 + slideX, canvas.height - 114);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = cs.color;
+      ctx.shadowBlur = 18;
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText(cs.title, 30 + slideX, canvas.height - 76);
+
+      ctx.shadowBlur = 0;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText('⚡ INVINCIBLE 無敵中', canvas.width - 30, 40);
+
+      ctx.restore();
     }
 
     function update() {
@@ -1055,7 +1197,6 @@
       for (const p of projectiles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); }
       for (const ep of enemyProjectiles) { ctx.fillStyle = ep.color || '#f43f5e'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2); ctx.fill(); }
 
-      // 審判 1.4 秒過場演出
       if (judgeCutscene) {
         const a = Math.min(1, (judgeCutscene.timer / judgeCutscene.maxTimer) * 1.4);
         ctx.save();
@@ -1075,25 +1216,12 @@
       for (const ft of floatingTexts) { ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / 52); ctx.fillStyle = ft.color; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore(); }
       ctx.restore();
 
-      if (ultFlash > 0) { ctx.fillStyle = `rgba(254,240,138,${ultFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-
-      // 大招 1.5 秒過場演出
       if (ultCutscene) {
-        const a = Math.min(1, ultCutscene.timer / 20);
-        ctx.save();
-        ctx.fillStyle = `rgba(0,0,0,${0.8 * a})`;
-        ctx.fillRect(0, 0, canvas.width, 76);
-        ctx.fillRect(0, canvas.height - 76, canvas.width, 76);
-        ctx.fillStyle = ultCutscene.color;
-        ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(ultCutscene.title, canvas.width / 2, canvas.height / 2 - 20);
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 16px sans-serif';
-        ctx.fillText('INVINCIBLE 無敵中', canvas.width / 2, canvas.height / 2 + 14);
-        ctx.restore();
+        drawGenshinUltCutscene(ultCutscene);
       }
       ctx.restore();
 
-      if (player) {
+      if (player && !ultCutscene) {
         const cls = CLASSES[player.classId], wp = WEAPONS[player.weaponId];
         ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 14, 220, 18);
         ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444';
