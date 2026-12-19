@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v3.9 — 5 Elements, Big Screen & Unique Ults</title>
+  <title>Stickman World v4.0 — 4-Member Squad & Dash</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -53,7 +53,7 @@
       background: #1e293b; border: 1px solid #38bdf8; border-radius: 12px;
       padding: 16px 18px; width: 480px; max-width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
-    .panel-wide { width: 700px; }
+    .panel-wide { width: 720px; }
     .panel h2 { font-size: 17px; color: #7dd3fc; margin-bottom: 8px; text-align: center; }
     .status-bar {
       display: flex; justify-content: space-between; background: #0f172a;
@@ -66,6 +66,10 @@
       background: #1e1b4b; border: 1px solid #818cf8; border-radius: 8px;
       padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.5;
     }
+    .team-bar-panel {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 10px; font-size: 12px;
+    }
     .breakthrough-box {
       background: #451a03; border: 1px solid #f59e0b; border-radius: 8px;
       padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; text-align: center;
@@ -76,7 +80,7 @@
       flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid #475569;
       background: #0f172a; color: #f8fafc; font-size: 14px; outline: none;
     }
-    .option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; max-height: 310px; overflow-y: auto; }
+    .option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; max-height: 300px; overflow-y: auto; }
     .option-card {
       background: #0f172a; border: 2px solid #334155; border-radius: 8px;
       padding: 8px 10px; cursor: pointer; font-size: 11.5px; line-height: 1.35;
@@ -96,6 +100,10 @@
     .btn-sm:hover { background: #b45309; }
     .btn-polish { background: #0284c7; }
     .btn-polish:hover { background: #0369a1; }
+    .btn-team { background: #16a34a; }
+    .btn-team:hover { background: #15803d; }
+    .btn-team-rem { background: #dc2626; }
+    .btn-team-rem:hover { background: #b91c1c; }
     .btn-secondary { background: #334155; margin-top: 6px; font-size: 12px; padding: 6px; }
     .btn-secondary:hover { background: #475569; }
     .shop-msg { min-height: 18px; font-size: 12px; text-align: center; margin-bottom: 6px; color: #4ade80; }
@@ -104,20 +112,20 @@
       display: flex; justify-content: space-between; padding: 5px 9px;
       background: #0f172a; border-radius: 6px; font-size: 12px; border-left: 3px solid #38bdf8;
     }
-    .controls { font-size: 12.5px; color: #cbd5e1; text-align: center; line-height: 1.5; }
+    .controls { font-size: 12px; color: #cbd5e1; text-align: center; line-height: 1.5; }
     kbd { background: #334155; border: 1px solid #64748b; border-radius: 4px; padding: 1px 5px; font-size: 11px; color: #f8fafc; }
   </style>
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v3.9 (5 Elements & Big Screen)</h1>
+    <h1>Stickman Open World — v4.0 (4-Member Squad & Dash)</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
       <button class="zone-btn" data-zone="wild">🌲 野外森林</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
       <button class="zone-btn" data-zone="boss_shadow">🔥 暗影秘境</button>
       <button class="zone-btn" data-zone="boss_ice">❄️ 極寒秘境</button>
-      <button class="zone-btn profile-btn" id="openProfileBtn">👤 角色面板 (C)</button>
+      <button class="zone-btn profile-btn" id="openProfileBtn">👤 角色與小隊 (C)</button>
     </div>
   </div>
 
@@ -127,7 +135,7 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v3.9</h2>
+        <h2>🌍 火柴人修仙大世界 v4.0</h2>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1 · 練氣</span>
           <span style="color:#fde047;font-weight:bold;" id="loginGoldText">💰 0 金幣</span>
@@ -138,9 +146,9 @@
         </div>
         <div class="talent-box" id="loginTalentBox"></div>
         <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
-          • <b>大螢幕視野 (1200×600)</b>：戰鬥與演出畫面更寬闊！<br>
-          • <b>五行元素相生相克</b>：⚔️金 🌿木 💧水 🔥火 🪨土，搭配觸發蒸發/燃燒/綻放回血/熔爆/泥沼！<br>
-          • <b>全職業專屬大招動作</b>：每個職業各有不同大招動作與超廣打擊範圍！
+          • <b>4 人小隊編制</b>：在角色面板(C)或導師處將最多 4 名角色編入隊伍！<br>
+          • <b>數字鍵切人</b>：戰鬥中按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> 即時切換角色、連攜打元素反應！<br>
+          • <b>新增衝刺 (Dash)</b>：按 <kbd>Shift</kbd> 消耗體力高速衝刺並附帶閃避殘影！
         </p>
         <button id="startBtn" class="btn">進入修仙大世界</button>
       </div>
@@ -151,16 +159,17 @@
       </div>
     </div>
 
-    <!-- 角色個人面板 -->
+    <!-- 角色個人面板 & 小隊編制 -->
     <div id="profileOverlay" class="overlay hidden">
       <div class="panel panel-wide">
-        <h2>👤 角色個人面板與境界突破</h2>
+        <h2>👤 角色面板、境界突破與 4 人小隊編制</h2>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="profHeaderLeft">Lv.1 · 練氣</span>
           <span style="color:#fde047;font-weight:bold;" id="profHeaderRight">💰 0 金幣</span>
         </div>
         <div class="talent-box" id="profTalentBox"></div>
         <div id="profBreakthroughArea"></div>
+        <div class="team-bar-panel" id="profTeamBox"></div>
         <div class="stat-grid" id="profStatGrid"></div>
         <div class="shop-msg" id="profMsg"></div>
         <button id="closeProfileBtn" class="btn btn-secondary">關閉面板 (Esc / C)</button>
@@ -195,13 +204,15 @@
   <div class="controls">
     移動：<kbd>A</kbd>/<kbd>D</kbd> ｜
     跳躍：<kbd>W</kbd>/<kbd>↑</kbd> ｜
-    角色面板/突破：<kbd>C</kbd> ｜
+    衝刺：<kbd>Shift</kbd> ｜
+    切人：<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> ｜
+    面板/編隊：<kbd>C</kbd> ｜
     互動/開寶箱：<kbd>E</kbd> ｜
     射擊/蓄力：<kbd>左鍵</kbd> ｜
     職業技能：<kbd>右鍵</kbd> ｜
     護盾：<kbd>Q</kbd> ｜
-    審判(2.3s)：<kbd>F</kbd> ｜
-    大招(2.5s/5s CD)：<kbd>Space</kbd>
+    審判：<kbd>F</kbd> ｜
+    大招：<kbd>Space</kbd>
   </div>
 
   <script>
@@ -218,7 +229,6 @@
     const profMsg = document.getElementById('profMsg');
     const zoneButtons = document.querySelectorAll('.zone-btn[data-zone]');
 
-    // ===== 五行元素與相生相克定義 =====
     const ELEMENTS = {
       metal: { id: 'metal', name: '金', icon: '⚔️', color: '#e2e8f0', counters: 'wood' },
       wood:  { id: 'wood',  name: '木', icon: '🌿', color: '#4ade80', counters: 'earth' },
@@ -227,17 +237,14 @@
       earth: { id: 'earth', name: '土', icon: '🪨', color: '#eab308', counters: 'water' }
     };
 
-    // 元素碰撞反應（不區分前後順序）
     function triggerElementalReaction(target, incomingEl) {
       if (!incomingEl) return 1;
       let mult = 1;
       const targetEl = target.element;
-      // 相克關係：傷害 x1.5
       if (targetEl && ELEMENTS[incomingEl] && ELEMENTS[incomingEl].counters === targetEl) {
         mult *= 1.5;
         addFloatingText(target.x, target.y - 115, `${ELEMENTS[incomingEl].icon}克${ELEMENTS[targetEl].icon}! x1.5`, '#facc15');
       }
-      // 元素附著與反應
       const aura = target.aura;
       if (aura && aura !== incomingEl) {
         const pair = [aura, incomingEl].sort().join('+');
@@ -248,9 +255,7 @@
         } else if (pair === 'fire+wood') {
           shockwaves.push({ x: target.x, y: target.y - 40, radius: 22, alpha: 0.9, color: '249,115,22' });
           addFloatingText(target.x, target.y - 135, '🔥 燃燒爆發!', '#fb923c');
-          for (const o of enemies) {
-            if (o !== target && Math.hypot(o.x - target.x, o.y - target.y) < 160) o.hp -= 28;
-          }
+          for (const o of enemies) { if (o !== target && Math.hypot(o.x - target.x, o.y - target.y) < 160) o.hp -= 28; }
         } else if (pair === 'water+wood') {
           const heal = Math.round(player.maxHp * 0.12);
           player.hp = Math.min(player.maxHp, player.hp + heal);
@@ -264,20 +269,14 @@
           addFloatingText(target.x, target.y - 135, '🪨 泥沼減速 3s!', '#eab308');
         }
         target.aura = null;
-      } else {
-        target.aura = incomingEl;
-      }
+      } else { target.aura = incomingEl; }
       return mult;
     }
 
     const MAX_LEVEL = 1000;
     const REALMS = ['練氣', '築基', '金丹', '元嬰', '化神', '煉虛', '合體', '大乘', '渡劫', '真仙'];
-    function getRealmName(lv) {
-      return REALMS[Math.min(REALMS.length - 1, Math.floor((Math.max(1, lv) - 1) / 100))];
-    }
-    function isAtBottleneck() {
-      return saveData.level < MAX_LEVEL && saveData.level % 20 === 0 && saveData.brokenThroughLv < saveData.level;
-    }
+    function getRealmName(lv) { return REALMS[Math.min(REALMS.length - 1, Math.floor((Math.max(1, lv) - 1) / 100))]; }
+    function isAtBottleneck() { return saveData.level < MAX_LEVEL && saveData.level % 20 === 0 && saveData.brokenThroughLv < saveData.level; }
 
     const TALENTS = [
       { id: 'chosen', name: '⚔️ 天選之子', desc: '全攻擊傷害 +20%' },
@@ -386,16 +385,19 @@
       starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', element: 'wood', type: 'ranged', desc: '🌿木｜【唯一追蹤】', baseDamage: 29, baseCap: 125, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360 }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v39';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v39';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v40';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v40';
     function rollRandomTalent() { return TALENTS[Math.floor(Math.random() * TALENTS.length)].id; }
 
     function defaultSave() {
       return {
-        name: 'Daniel', gold: 180, level: 1, exp: 0, score: 0, totalKills: 0,
+        name: 'Daniel', gold: 220, level: 1, exp: 0, score: 0, totalKills: 0,
         brokenThroughLv: 0, teleportedAt100: false, bloodlineLv: 1, physiqueLv: 1, talentId: null,
         shadowKeys: 1, iceKeys: 0, materials: 2,
-        unlockedClasses: ['warrior'], unlockedWeapons: ['sword', 'orb'],
+        // 4 人小隊編制（預設已解鎖戰士與法師，方便立刻體驗 1/2 切人打元素反應！）
+        unlockedClasses: ['warrior', 'mage'],
+        team: ['warrior', 'mage'],
+        unlockedWeapons: ['sword', 'orb'],
         unlockedSkills: ['whirlwind', 'frost_field', 'gale_dash', 'holy_ward', 'time_bomb', 'shadow_drain', 'thunder_bolt', 'iron_fist'],
         selectedClass: 'warrior', selectedWeapon: 'sword',
         selectedSkills: {
@@ -406,8 +408,12 @@
       };
     }
     let saveData = (() => {
-      try { const raw = localStorage.getItem(STORAGE_SAVE_KEY); return raw ? { ...defaultSave(), ...JSON.parse(raw) } : defaultSave(); }
-      catch { return defaultSave(); }
+      try {
+        const raw = localStorage.getItem(STORAGE_SAVE_KEY);
+        const loaded = raw ? { ...defaultSave(), ...JSON.parse(raw) } : defaultSave();
+        if (!Array.isArray(loaded.team) || loaded.team.length === 0) loaded.team = [loaded.selectedClass || 'warrior'];
+        return loaded;
+      } catch { return defaultSave(); }
     })();
     function persistSave() { localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(saveData)); }
 
@@ -480,6 +486,7 @@
 
     const GROUND_Y = 500, GRAVITY = 0.65;
     const ULT_MAX = 100, ULT_COOLDOWN_MAX = 300, SHIELD_COOLDOWN_MAX = 480, JUDGE_COOLDOWN_MAX = 360;
+    const STAMINA_MAX = 100, DASH_COST = 28;
 
     const ZONES = {
       village: {
@@ -487,7 +494,7 @@
         platforms: [{ x: 260, y: 390, w: 200, h: 14 }, { x: 760, y: 350, w: 220, h: 14 }, { x: 1280, y: 350, w: 220, h: 14 }, { x: 1820, y: 390, w: 200, h: 14 }],
         npcs: [
           { id: 'blacksmith', name: '鐵匠 (打造/打磨上限)', x: 460, color: '#fb923c', icon: '🔨' },
-          { id: 'master', name: '導師 (轉職/學技能)', x: 960, color: '#a855f7', icon: '🧙' },
+          { id: 'master', name: '導師 (轉職/小隊編組)', x: 960, color: '#a855f7', icon: '🧙' },
           { id: 'elder', name: '村長 (補血/鑰匙)', x: 1460, color: '#22c55e', icon: '💚' },
           { id: 'evo', name: '進化導師 (Lv.100)', x: 1960, color: '#facc15', icon: '✨', require100: true }
         ],
@@ -516,7 +523,8 @@
     };
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0;
-    let player, enemies, chests, projectiles, enemyProjectiles, slashes, particles, shockwaves, floatingTexts;
+    let player, enemies, chests, projectiles, enemyProjectiles, slashes, particles, shockwaves, floatingTexts, afterimages = [];
+    let partyHp = {}; // 保留每位小隊成員的獨立血量
     let spawnTimer = 55, hitStop = 0, shakeTimer = 0;
     let isCharging = false, chargeFrames = 0, hasMouseMoved = false, mouseWorldX = 600, mouseWorldY = GROUND_Y - 52;
     let ultCutscene = null, judgeCutscene = null;
@@ -525,14 +533,61 @@
     function createPlayer() {
       const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass);
       const maxHp = getMaxHpForClass(cls.id);
+      if (partyHp[cls.id] === undefined) partyHp[cls.id] = maxHp;
+      const curHp = Math.max(1, Math.min(maxHp, partyHp[cls.id]));
       return {
         x: 620, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true,
-        hp: maxHp, maxHp, shield: 0, maxShield: Math.round(maxHp * 0.3),
+        hp: curHp, maxHp, shield: 0, maxShield: Math.round(maxHp * 0.3),
+        stamina: STAMINA_MAX, dashTimer: 0, dashCooldown: 0,
         speed: getSpeedForClass(cls.id), color: evo ? evo.color : cls.color,
         classId: cls.id, weaponId: saveData.selectedWeapon,
         ult: 100, ultCooldown: 0, invincibleTimer: 0, shieldCooldown: 0, judgeCooldown: 0,
         attackTimer: 0, attackCooldown: 0, skillCooldown: 0, hurtTimer: 0, walkCycle: 0, dropTimer: 0
       };
+    }
+
+    // ===== 數字鍵 1/2/3/4 即時切人 =====
+    function switchTeamMember(slotIndex) {
+      if (appMode !== 'playing' || !saveData.team || slotIndex < 0 || slotIndex >= saveData.team.length) return;
+      const targetCid = saveData.team[slotIndex];
+      if (!targetCid || targetCid === player.classId) return;
+      // 保留目前角色血量
+      partyHp[player.classId] = player.hp;
+      // 切換到目標角色
+      saveData.selectedClass = targetCid;
+      const cls = CLASSES[targetCid], evo = getActiveEvo(targetCid);
+      const newMax = getMaxHpForClass(targetCid);
+      if (partyHp[targetCid] === undefined) partyHp[targetCid] = newMax;
+      player.classId = targetCid;
+      player.color = evo ? evo.color : cls.color;
+      player.speed = getSpeedForClass(targetCid);
+      player.maxHp = newMax;
+      player.hp = Math.max(1, Math.min(newMax, partyHp[targetCid]));
+      player.maxShield = Math.round(newMax * 0.3);
+      player.shield = Math.min(player.shield, player.maxShield);
+      player.invincibleTimer = Math.max(player.invincibleTimer, 22); // 切人短暫保護幀
+      persistSave();
+      shockwaves.push({ x: player.x, y: player.y - 40, radius: 14, alpha: 0.9, color: '56,189,248' });
+      addFloatingText(player.x, player.y - 102, `🔄 [${slotIndex + 1}] ${ELEMENTS[cls.element].icon}${cls.name} 上場!`, cls.color);
+      spawnSparks(player.x, player.y - 42, cls.color, 14);
+    }
+
+    // ===== Shift 鍵：衝刺 (Dash) =====
+    function triggerDash() {
+      if (appMode !== 'playing' || player.dashCooldown > 0) return;
+      if (player.stamina < DASH_COST) {
+        addFloatingText(player.x, player.y - 98, '體力不足!', '#94a3b8');
+        return;
+      }
+      player.stamina -= DASH_COST;
+      player.dashTimer = 11;
+      player.dashCooldown = 20;
+      player.invincibleTimer = Math.max(player.invincibleTimer, 12);
+      const dir = (keys['KeyA'] || keys['ArrowLeft']) ? -1 : ((keys['KeyD'] || keys['ArrowRight']) ? 1 : player.facing);
+      player.facing = dir;
+      player.vx = dir * 13.5;
+      player.vy = 0;
+      spawnSparks(player.x, player.y - 25, '#38bdf8', 10);
     }
 
     function enterZone(zoneId) {
@@ -547,7 +602,7 @@
       currentZoneId = zoneId;
       zoneButtons.forEach((b) => b.classList.toggle('active', b.dataset.zone === zoneId));
       player = createPlayer(); player.x = zoneId === 'village' ? 720 : 220;
-      enemies = []; chests = []; projectiles = []; enemyProjectiles = []; slashes = []; particles = []; shockwaves = []; floatingTexts = [];
+      enemies = []; chests = []; projectiles = []; enemyProjectiles = []; slashes = []; particles = []; shockwaves = []; floatingTexts = []; afterimages = [];
       ultCutscene = null; judgeCutscene = null; cameraX = 0; spawnTimer = 55;
 
       if (zoneId === 'wild') {
@@ -589,14 +644,18 @@
     }
 
     function applyDamageToPlayer(rawDmg) {
-      if (player.invincibleTimer > 0) { addFloatingText(player.x, player.y - 96, '無敵免疫!', '#fde047'); return; }
+      if (player.invincibleTimer > 0) { addFloatingText(player.x, player.y - 96, '無敵/閃避!', '#fde047'); return; }
       let remaining = Math.max(2, rawDmg - Math.floor(getDefense() * 0.25));
       if (player.shield > 0) {
         const absorbed = Math.min(player.shield, remaining);
         player.shield -= absorbed; remaining -= absorbed;
         addFloatingText(player.x, player.y - 82, `護盾吸收 -${absorbed}`, '#38bdf8');
       }
-      if (remaining > 0) { player.hp = Math.max(0, player.hp - remaining); player.hurtTimer = 14; }
+      if (remaining > 0) {
+        player.hp = Math.max(0, player.hp - remaining);
+        partyHp[player.classId] = player.hp;
+        player.hurtTimer = 14;
+      }
     }
 
     function openProfilePanel() {
@@ -617,6 +676,31 @@
       document.getElementById('profTalentBox').innerHTML =
         `✨ <b>隨機天賦：</b>${talent.name} — <span style="color:#c4b5fd;">${talent.desc}</span><br>` +
         `🔑 <b>秘境鑰匙：</b>暗影 <b style="color:#fb7185;">${saveData.shadowKeys || 0}</b> ｜ 極寒 <b style="color:#67e8f9;">${saveData.iceKeys || 0}</b> ｜ <b>克制：</b>${el.icon}${el.name}克${ELEMENTS[el.counters].icon}${ELEMENTS[el.counters].name}`;
+
+      // 4 人小隊編制管理區
+      const teamBox = document.getElementById('profTeamBox');
+      const teamNames = saveData.team.map((cid, idx) => `[${idx + 1}] ${CLASSES[cid].icon}${CLASSES[cid].name}`).join('  ｜  ');
+      teamBox.innerHTML = `<div style="font-weight:bold;color:#fde047;margin-bottom:5px;">👥 目前 4 人小隊（戰鬥中按 1 / 2 / 3 / 4 即時切人）：</div><div>${teamNames}</div>`;
+      const teamBtnRow = document.createElement('div'); teamBtnRow.className = 'btn-row';
+      saveData.unlockedClasses.forEach((cid) => {
+        const c = CLASSES[cid], inTeam = saveData.team.includes(cid);
+        const btn = document.createElement('button');
+        btn.className = `btn btn-sm ${inTeam ? 'btn-team-rem' : 'btn-team'}`;
+        btn.textContent = inTeam ? `移出 ${c.icon}${c.name}` : `編入 ${c.icon}${c.name}`;
+        btn.addEventListener('click', () => {
+          if (inTeam) {
+            if (saveData.team.length <= 1) { profMsg.style.color = '#f87171'; profMsg.textContent = '小隊至少需要保留 1 名角色！'; return; }
+            saveData.team = saveData.team.filter((x) => x !== cid);
+            if (saveData.selectedClass === cid) switchTeamMember(0);
+          } else {
+            if (saveData.team.length >= 4) { profMsg.style.color = '#f87171'; profMsg.textContent = '小隊最多 4 人！請先移出一位角色'; return; }
+            saveData.team.push(cid);
+          }
+          persistSave(); renderProfilePanel();
+        });
+        teamBtnRow.appendChild(btn);
+      });
+      teamBox.appendChild(teamBtnRow);
 
       const btArea = document.getElementById('profBreakthroughArea'); btArea.innerHTML = '';
       if (isAtBottleneck()) {
@@ -673,7 +757,7 @@
       persistSave(); loginOverlay.classList.add('hidden'); appMode = 'playing'; enterZone('village');
     });
     document.getElementById('resetSaveBtn').addEventListener('click', () => {
-      saveData = defaultSave(); saveData.talentId = rollRandomTalent(); persistSave();
+      saveData = defaultSave(); saveData.talentId = rollRandomTalent(); partyHp = {}; persistSave();
       playerNameInput.value = saveData.name;
       document.getElementById('loginLvText').textContent = `Lv.${saveData.level} · ${getRealmName(saveData.level)}`;
       document.getElementById('loginGoldText').textContent = `💰 ${saveData.gold} 金幣`;
@@ -695,6 +779,12 @@
       if (e.code === 'KeyC') openProfilePanel();
       if (e.code === 'KeyQ') triggerShield();
       if (e.code === 'KeyF') triggerJudgment();
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash();
+      // 數字鍵 1/2/3/4 即時切人
+      if (e.code === 'Digit1') switchTeamMember(0);
+      if (e.code === 'Digit2') switchTeamMember(1);
+      if (e.code === 'Digit3') switchTeamMember(2);
+      if (e.code === 'Digit4') switchTeamMember(3);
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -756,7 +846,7 @@
             const pBtn = document.createElement('button'); pBtn.className = 'btn btn-sm btn-polish'; pBtn.textContent = `打磨上限+25% 💎1+💰${sharpGold}`;
             pBtn.addEventListener('click', (ev) => {
               ev.stopPropagation();
-              if ((saveData.materials || 0) < 1) { shopMsg.style.color = '#f87171'; shopMsg.textContent = `材料不足！請開啟野外寶箱獲得💎材料`; return; }
+              if ((saveData.materials || 0) < 1) { shopMsg.style.color = '#f87171'; shopMsg.textContent = `材料不足！`; return; }
               if (saveData.gold < sharpGold) { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; return; }
               saveData.materials--; saveData.gold -= sharpGold;
               if (!saveData.weaponSharp) saveData.weaponSharp = {};
@@ -775,20 +865,23 @@
         });
         npcContent.appendChild(grid);
       } else if (npc.id === 'master') {
-        npcTitle.textContent = '🧙 職業導師 — 轉職與學習技能池';
+        npcTitle.textContent = '🧙 職業導師 — 轉職、學習技能與編入小隊';
         const grid = document.createElement('div'); grid.className = 'option-grid';
         Object.values(CLASSES).forEach((cls) => {
-          const unlocked = saveData.unlockedClasses.includes(cls.id), active = unlocked && saveData.selectedClass === cls.id;
-          const card = document.createElement('div'); card.className = `option-card ${active ? 'active' : ''}`;
-          card.innerHTML = `<div class="option-title"><span>${cls.icon} ${cls.name}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">已解鎖</span>` : `<span class="badge-price">💰 ${cls.price}</span>`}</div><div class="option-desc">${cls.skillDesc}<br>大招：${cls.ultName}</div>`;
+          const unlocked = saveData.unlockedClasses.includes(cls.id), inTeam = saveData.team.includes(cls.id);
+          const card = document.createElement('div'); card.className = `option-card ${inTeam ? 'active' : ''}`;
+          card.innerHTML = `<div class="option-title"><span>${cls.icon} ${cls.name}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">${inTeam ? '小隊中' : '已解鎖'}</span>` : `<span class="badge-price">💰 ${cls.price}</span>`}</div><div class="option-desc">${cls.skillDesc}<br>大招：${cls.ultName}</div>`;
           card.addEventListener('click', () => {
             if (unlocked) {
-              saveData.selectedClass = cls.id; const maxHp = getMaxHpForClass(cls.id);
-              player.classId = cls.id; player.color = cls.color; player.speed = getSpeedForClass(cls.id); player.maxHp = maxHp; player.hp = maxHp; player.maxShield = Math.round(maxHp * 0.3);
-              shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已轉職為：${cls.name}`;
+              if (!saveData.team.includes(cls.id) && saveData.team.length < 4) saveData.team.push(cls.id);
+              saveData.selectedClass = cls.id;
+              player = createPlayer(); player.x = 960;
+              shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換並編入小隊：${cls.name}`;
             } else if (saveData.gold >= cls.price) {
-              saveData.gold -= cls.price; saveData.unlockedClasses.push(cls.id); saveData.selectedClass = cls.id;
-              player = createPlayer(); player.x = 960; shopMsg.style.color = '#4ade80'; shopMsg.textContent = `解鎖成功：${cls.name}`;
+              saveData.gold -= cls.price; saveData.unlockedClasses.push(cls.id);
+              if (saveData.team.length < 4) saveData.team.push(cls.id);
+              saveData.selectedClass = cls.id; player = createPlayer(); player.x = 960;
+              shopMsg.style.color = '#4ade80'; shopMsg.textContent = `解鎖成功：${cls.name}（已自動加入小隊）`;
             } else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; }
             persistSave(); openNpcMenu(npc);
           });
@@ -830,7 +923,8 @@
         });
         npcContent.appendChild(grid);
       } else {
-        npcTitle.textContent = '💚 村長 — 補血、排行榜與補給';
+        npcTitle.textContent = '💚 村長 — 全隊補血、排行榜與補給';
+        saveData.team.forEach((cid) => { partyHp[cid] = getMaxHpForClass(cid); });
         player.hp = player.maxHp; player.shield = player.maxShield;
         const ul = document.createElement('ul'); ul.className = 'leaderboard-list'; renderLeaderboard(ul); npcContent.appendChild(ul);
         const keyBtn = document.createElement('button'); keyBtn.className = 'btn btn-sm'; keyBtn.style.cssText = 'width:100%;margin-top:8px;padding:7px;background:#0284c7;';
@@ -1008,7 +1102,6 @@
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
-    // ===== 大招：範圍大幅擴大 ＋ 觸發五行元素反應 ＋ 全職業專屬動作 =====
     function triggerUltimate() {
       if (player.ultCooldown > 0) { addFloatingText(player.x, player.y - 98, `大招冷卻 ${(player.ultCooldown / 60).toFixed(1)}s`, '#f87171'); return; }
       if (player.ult < ULT_MAX) { addFloatingText(player.x, player.y - 98, '能量不足!', '#94a3b8'); return; }
@@ -1023,7 +1116,6 @@
       };
       shakeTimer = 30; hitStop = 8;
       const baseDmg = Math.round(115 * getDamageMultiplier());
-      // 廣範圍衝擊波覆蓋（大招範圍全面擴大）
       shockwaves.push({ x: player.x, y: player.y - 40, radius: 40, alpha: 1, color: '250,204,21' });
       shockwaves.push({ x: player.x, y: player.y - 40, radius: 110, alpha: 0.85, color: '56,189,248' });
 
@@ -1031,25 +1123,15 @@
       for (const en of enemies) {
         if (Math.abs(en.x - player.x) <= hitRange) {
           const elMult = triggerElementalReaction(en, cls.element);
-          en.hp -= Math.round(baseDmg * 1.3 * elMult);
-          en.hurtTimer = 24;
-          en.vy = -10;
-          if (cls.id === 'darkmage') {
-            en.x += (player.x - en.x) * 0.55;
-            player.hp = Math.min(player.maxHp, player.hp + 25);
-          }
+          en.hp -= Math.round(baseDmg * 1.3 * elMult); en.hurtTimer = 24; en.vy = -10;
+          if (cls.id === 'darkmage') { en.x += (player.x - en.x) * 0.55; player.hp = Math.min(player.maxHp, player.hp + 25); }
           if (en.hp <= 0) handleEnemyDefeated(en);
         }
       }
-      if (cls.id === 'paladin') {
-        player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.45));
-      } else if (cls.id === 'archer') {
-        for (let i = 0; i < 12; i++) fireWeaponProjectile((i - 5.5) * 0.08, 1.5, 3, 0, 2, WEAPONS.bow);
-      } else if (cls.id === 'bomber') {
-        for (let i = 0; i < 6; i++) fireWeaponProjectile((i - 2.5) * 0.2, 2.2, 12, 160, 3, WEAPONS.bomb);
-      } else if (cls.id === 'mage' || cls.id === 'thunderer') {
-        for (let i = 0; i < 7; i++) fireWeaponProjectile((i - 3) * 0.14, 2.0, 12, 120, 3, WEAPONS.starbow);
-      }
+      if (cls.id === 'paladin') player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.45));
+      else if (cls.id === 'archer') { for (let i = 0; i < 12; i++) fireWeaponProjectile((i - 5.5) * 0.08, 1.5, 3, 0, 2, WEAPONS.bow); }
+      else if (cls.id === 'bomber') { for (let i = 0; i < 6; i++) fireWeaponProjectile((i - 2.5) * 0.2, 2.2, 12, 160, 3, WEAPONS.bomb); }
+      else if (cls.id === 'mage' || cls.id === 'thunderer') { for (let i = 0; i < 7; i++) fireWeaponProjectile((i - 3) * 0.14, 2.0, 12, 120, 3, WEAPONS.starbow); }
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
@@ -1074,7 +1156,9 @@
 
     function applyPhysicsAndPlatforms(ent, allowDrop) {
       const zone = ZONES[currentZoneId], prevY = ent.y;
-      ent.x += ent.vx; ent.y += ent.vy; ent.vy += GRAVITY; ent.onGround = false;
+      ent.x += ent.vx; ent.y += ent.vy;
+      if (!(ent === player && ent.dashTimer > 0)) ent.vy += GRAVITY;
+      ent.onGround = false;
       if (ent.vy >= 0 && !(allowDrop && ent.dropTimer > 0)) {
         for (const p of zone.platforms) {
           if (ent.x >= p.x - 10 && ent.x <= p.x + p.w + 10 && prevY <= p.y + 4 && ent.y >= p.y) { ent.y = p.y; ent.vy = 0; ent.onGround = true; break; }
@@ -1159,6 +1243,31 @@
       ctx.restore();
     }
 
+    // ===== 畫面左下角：4 人小隊即時切換 HUD =====
+    function drawTeamHud() {
+      const startX = 18, y = canvas.height - 54;
+      for (let i = 0; i < saveData.team.length; i++) {
+        const cid = saveData.team[i], cls = CLASSES[cid], el = ELEMENTS[cls.element];
+        const active = cid === player.classId;
+        const x = startX + i * 118;
+        ctx.save();
+        ctx.fillStyle = active ? 'rgba(23, 37, 84, 0.92)' : 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(x, y, 110, 40);
+        ctx.strokeStyle = active ? '#38bdf8' : '#475569';
+        ctx.lineWidth = active ? 2.5 : 1.5;
+        ctx.strokeRect(x, y, 110, 40);
+        ctx.fillStyle = active ? '#fde047' : '#cbd5e1';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(`[${i + 1}] ${el.icon}${cls.name}`, x + 7, y + 17);
+        const mHp = getMaxHpForClass(cid);
+        const cHp = active ? player.hp : (partyHp[cid] !== undefined ? partyHp[cid] : mHp);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 7, y + 25, 96, 8);
+        ctx.fillStyle = cHp / mHp > 0.35 ? '#22c55e' : '#ef4444';
+        ctx.fillRect(x + 7, y + 25, 96 * Math.max(0, Math.min(1, cHp / mHp)), 8);
+        ctx.restore();
+      }
+    }
+
     function drawLightningBolt(x1, y1, x2, y2, color, width, segs) {
       ctx.save(); ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 16;
       ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -1192,7 +1301,6 @@
       ctx.restore();
     }
 
-    // ===== 8 大職業專屬大招過場動作（廣範圍大螢幕演出） =====
     function drawGenshinUltCutscene(cs) {
       const progress = 1 - cs.timer / cs.maxTimer, cx = canvas.width / 2, cy = canvas.height / 2;
       ctx.save();
@@ -1206,8 +1314,6 @@
       }
       const alpha = progress > 0.88 ? Math.max(0, (1 - progress) / 0.12) : Math.min(1, progress / 0.1);
       ctx.fillStyle = `rgba(6,10,20,${0.88 * alpha})`; ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // 斜切光帶 + 放射速度線
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.2); ctx.fillStyle = cs.color; ctx.globalAlpha = 0.22 * alpha;
       ctx.fillRect(-900, -130, 1800, 260 * Math.min(1, progress * 3.5)); ctx.restore();
       ctx.save(); ctx.strokeStyle = cs.color; ctx.globalAlpha = 0.55 * alpha; ctx.lineWidth = 2.5;
@@ -1217,7 +1323,6 @@
       }
       ctx.restore();
 
-      // 依職業繪製不同的專屬大招動作
       if (cs.classId === 'warrior') {
         const py = cy - 40 + Math.min(1, progress * 1.6) * 145;
         drawPoseStickman(cx - 28, py - 50, 2.0, -0.2, 'dash', cs.color, 0.35 * alpha, null);
@@ -1258,7 +1363,6 @@
         ctx.strokeStyle = cs.color; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx + 80, cy, 40 + Math.sin(progress * 10) * 12, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(cx + 80, cy, 34, 0, Math.PI * 2); ctx.fill();
       } else {
-        // monk 八門遁甲連環拳
         const px = cx - 220 + progress * 440;
         drawPoseStickman(px - 60, cy + 95, 2.1, 0.2, 'punch', cs.color, 0.35 * alpha, null);
         drawPoseStickman(px - 30, cy + 95, 2.2, 0.22, 'punch', cs.color, 0.6 * alpha, null);
@@ -1310,9 +1414,19 @@
 
       const zone = ZONES[currentZoneId];
       if (isCharging && chargeFrames < CHARGE_LV3_FRAMES + 10) chargeFrames++;
-      if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; player.walkCycle += 0.24; }
-      else if (keys['KeyD'] || keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; player.walkCycle += 0.24; }
-      else player.vx *= 0.72;
+
+      // 衝刺與體力回復
+      if (player.dashCooldown > 0) player.dashCooldown--;
+      if (player.dashTimer > 0) {
+        player.dashTimer--;
+        afterimages.push({ x: player.x, y: player.y, facing: player.facing, color: player.color, life: 12 });
+      } else {
+        player.stamina = Math.min(STAMINA_MAX, player.stamina + 0.45);
+        if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; player.walkCycle += 0.24; }
+        else if (keys['KeyD'] || keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; player.walkCycle += 0.24; }
+        else player.vx *= 0.72;
+      }
+
       if ((keys['KeyW'] || keys['ArrowUp']) && player.onGround) { player.vy = -14.2; player.onGround = false; }
       if ((keys['KeyS'] || keys['ArrowDown']) && player.onGround && player.y < GROUND_Y) player.dropTimer = 14;
       if (player.dropTimer > 0) player.dropTimer--;
@@ -1328,6 +1442,9 @@
       if (player.judgeCooldown > 0) player.judgeCooldown--;
       if (player.hurtTimer > 0) player.hurtTimer--;
       if (shakeTimer > 0) shakeTimer--;
+
+      for (const ai of afterimages) ai.life--;
+      afterimages = afterimages.filter((ai) => ai.life > 0);
 
       if (currentZoneId === 'wild' && enemies.filter((e) => e.type === 'mob').length < 5) {
         spawnTimer--;
@@ -1448,6 +1565,12 @@
       }
       for (const ch of chests) drawChest(ch);
       for (const sw of shockwaves) { ctx.save(); ctx.strokeStyle = `rgba(${sw.color},${sw.alpha})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+
+      // 衝刺殘影
+      for (const ai of afterimages) {
+        drawPoseStickman(ai.x, ai.y, 1, ai.facing * 0.2, 'dash', ai.color, (ai.life / 12) * 0.45, null);
+      }
+
       if (player) drawArticulatedStickman(player, player.color, true);
       for (const en of enemies) drawArticulatedStickman(en, en.color, false);
       for (const s of slashes) {
@@ -1482,8 +1605,16 @@
         ctx.fillStyle = player.ult >= ULT_MAX && player.ultCooldown === 0 ? '#0f172a' : '#f8fafc'; ctx.font = 'bold 10.5px sans-serif';
         ctx.fillText(player.ultCooldown > 0 ? `ULT CD: ${(player.ultCooldown / 60).toFixed(1)}s` : (player.ult >= ULT_MAX ? `ULT READY! Space` : `ULT: ${player.ult}%`), 26, 51);
 
-        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11.5px sans-serif';
-        ctx.fillText(`[Q]護盾:${player.shieldCooldown > 0 ? (player.shieldCooldown / 60).toFixed(1) + 's' : '就緒'}  [F]審判:${player.judgeCooldown > 0 ? (player.judgeCooldown / 60).toFixed(1) + 's' : '就緒'}`, 18, 72);
+        // 體力條（Dash 衝刺專用）
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 59, 240, 12);
+        ctx.fillStyle = '#2dd4bf';
+        ctx.fillRect(20, 61, 236 * (player.stamina / STAMINA_MAX), 8);
+        ctx.strokeStyle = '#64748b'; ctx.strokeRect(18, 59, 240, 12);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(`STAMINA ${Math.round(player.stamina)}% [Shift 衝刺]`, 26, 68);
+
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(`[Q]護盾:${player.shieldCooldown > 0 ? (player.shieldCooldown / 60).toFixed(1) + 's' : '就緒'}  [F]審判:${player.judgeCooldown > 0 ? (player.judgeCooldown / 60).toFixed(1) + 's' : '就緒'}`, 18, 86);
 
         ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center';
         const btTag = isAtBottleneck() ? ' [瓶頸!按C突破]' : '';
@@ -1496,6 +1627,7 @@
         ctx.textAlign = 'left';
 
         drawMinimap(zone);
+        drawTeamHud();
       }
     }
 
