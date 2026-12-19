@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v3.7 — Weapon Cap, Sharpen & Alan Becker Burst</title>
+  <title>Stickman World v3.8 — 1000-Lv Cultivation & Hardcore Balance</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -66,6 +66,10 @@
       background: #1e1b4b; border: 1px solid #818cf8; border-radius: 8px;
       padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.5;
     }
+    .breakthrough-box {
+      background: #451a03; border: 1px solid #f59e0b; border-radius: 8px;
+      padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; text-align: center;
+    }
     .input-group { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
     .input-group label { font-size: 12px; color: #cbd5e1; white-space: nowrap; }
     .input-group input {
@@ -106,7 +110,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v3.7</h1>
+    <h1>Stickman Open World — v3.8</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
       <button class="zone-btn" data-zone="wild">🌲 野外森林</button>
@@ -123,9 +127,9 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人大世界 v3.7</h2>
+        <h2>🌍 火柴人修仙大世界 v3.8</h2>
         <div class="status-bar">
-          <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1</span>
+          <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1 · 練氣</span>
           <span style="color:#fde047;font-weight:bold;" id="loginGoldText">💰 0 金幣</span>
         </div>
         <div class="input-group">
@@ -134,11 +138,11 @@
         </div>
         <div class="talent-box" id="loginTalentBox"></div>
         <p style="font-size:12px;color:#94a3b8;line-height:1.55;margin-bottom:10px;">
-          • <b>Alan Becker 風動態演出</b>：大招 2.5s 四階段翻轉俯衝＋黑白閃幀！<br>
-          • <b>武器傷害上限＆打磨系統</b>：找鐵匠用材料打磨鋒利度，突破武器上限！<br>
-          • <b>守衛寶箱＆秘境鑰匙</b>：打敗守衛開寶箱拿材料與鑰匙！
+          • <b>硬核平衡調整</b>：全面下調角色初始傷害/血量，強化野怪與 BOSS，找回戰鬥樂趣！<br>
+          • <b>1000 級修仙境界</b>：每 100 級進階（練氣→築基→金丹…→真仙）<br>
+          • <b>每 20 級瓶頸突破</b>：需消耗野外寶箱獲得的 💎突破材料 在面板(C)突破！
         </p>
-        <button id="startBtn" class="btn">進入大世界</button>
+        <button id="startBtn" class="btn">進入修仙大世界</button>
       </div>
       <div class="panel" style="width:320px;">
         <h2>🏆 英雄排行榜 (Top 5)</h2>
@@ -150,12 +154,13 @@
     <!-- 角色個人面板 -->
     <div id="profileOverlay" class="overlay hidden">
       <div class="panel panel-wide">
-        <h2>👤 角色個人面板</h2>
+        <h2>👤 角色個人面板與境界突破</h2>
         <div class="status-bar">
-          <span style="color:#38bdf8;font-weight:bold;" id="profHeaderLeft">Lv.1</span>
+          <span style="color:#38bdf8;font-weight:bold;" id="profHeaderLeft">Lv.1 · 練氣</span>
           <span style="color:#fde047;font-weight:bold;" id="profHeaderRight">💰 0 金幣</span>
         </div>
         <div class="talent-box" id="profTalentBox"></div>
+        <div id="profBreakthroughArea"></div>
         <div class="stat-grid" id="profStatGrid"></div>
         <div class="shop-msg" id="profMsg"></div>
         <button id="closeProfileBtn" class="btn btn-secondary">關閉面板 (Esc / C)</button>
@@ -190,7 +195,7 @@
   <div class="controls">
     移動：<kbd>A</kbd>/<kbd>D</kbd> ｜
     跳躍：<kbd>W</kbd>/<kbd>↑</kbd> ｜
-    角色面板：<kbd>C</kbd> ｜
+    角色面板/突破：<kbd>C</kbd> ｜
     互動/開寶箱：<kbd>E</kbd> ｜
     射擊/蓄力：<kbd>左鍵</kbd> ｜
     職業技能：<kbd>右鍵</kbd> ｜
@@ -213,122 +218,135 @@
     const profMsg = document.getElementById('profMsg');
     const zoneButtons = document.querySelectorAll('.zone-btn[data-zone]');
 
+    // ===== 1000 級修仙境界（每 100 級一個大境界） =====
+    const MAX_LEVEL = 1000;
+    const REALMS = ['練氣', '築基', '金丹', '元嬰', '化神', '煉虛', '合體', '大乘', '渡劫', '真仙'];
+    function getRealmName(lv) {
+      const idx = Math.min(REALMS.length - 1, Math.floor((Math.max(1, lv) - 1) / 100));
+      return REALMS[idx];
+    }
+    function isAtBottleneck() {
+      // 每 20 級卡一次瓶頸（Lv.20, 40, 60... 980），必須消耗突破材料解除
+      return saveData.level < MAX_LEVEL && saveData.level % 20 === 0 && saveData.brokenThroughLv < saveData.level;
+    }
+
     const TALENTS = [
-      { id: 'chosen', name: '⚔️ 天選之子', desc: '全攻擊傷害 +25%' },
+      { id: 'chosen', name: '⚔️ 天選之子', desc: '全攻擊傷害 +20%' },
       { id: 'lucky', name: '💰 招財進寶', desc: '擊敗敵人金幣掉落 +40%' },
       { id: 'genius', name: '📖 悟性逆天', desc: '所有經驗值獲取 +40%' },
-      { id: 'ironbody', name: '🛡️ 銅皮鐵骨', desc: '防禦力 +15，最大血量 +30%' },
-      { id: 'frenzy', name: '⚡ 暴走血脈', desc: '大招能量充能速度 +40%' },
-      { id: 'gale', name: '🌪️ 疾風之體', desc: '移動速度 +20%' }
+      { id: 'ironbody', name: '🛡️ 銅皮鐵骨', desc: '防禦力 +8，最大血量 +22%' },
+      { id: 'frenzy', name: '⚡ 暴走血脈', desc: '大招能量充能速度 +35%' },
+      { id: 'gale', name: '🌪️ 疾風之體', desc: '移動速度 +16%' }
     ];
 
     const SKILLS = {
-      whirlwind: { id: 'whirlwind', name: '旋風震擊', desc: '近身範圍高傷擊飛', cd: 72, price: 0, color: '#38bdf8' },
-      charge_slam: { id: 'charge_slam', name: '雷霆衝鋒', desc: '向前突進並震暈敵人', cd: 85, price: 60, color: '#60a5fa' },
-      frost_field: { id: 'frost_field', name: '寒冰領域', desc: '全場敵人減速 50%', cd: 60, price: 0, color: '#a855f7' },
-      arcane_burst: { id: 'arcane_burst', name: '奧術新星', desc: '朝瞄準方向連發3法球', cd: 80, price: 70, color: '#c084fc' },
-      gale_dash: { id: 'gale_dash', name: '疾風閃射', desc: '衝刺並連射 2 箭', cd: 60, price: 0, color: '#22c55e' },
-      volley_arrow: { id: 'volley_arrow', name: '散射箭雨', desc: '一次射出扇形 5 箭', cd: 85, price: 75, color: '#4ade80' },
-      holy_ward: { id: 'holy_ward', name: '聖光護體', desc: '回血 +45 並震開敵人', cd: 110, price: 0, color: '#facc15' },
-      holy_smite: { id: 'holy_smite', name: '神聖制裁', desc: '強化護盾並轟擊周圍', cd: 95, price: 80, color: '#fde047' },
-      time_bomb: { id: 'time_bomb', name: '定時爆彈', desc: '投擲大範圍高傷炸彈', cd: 75, price: 0, color: '#f97316' },
-      cluster_bomb: { id: 'cluster_bomb', name: '連環集束彈', desc: '一次投出 3 顆炸彈', cd: 100, price: 90, color: '#fb923c' },
-      shadow_drain: { id: 'shadow_drain', name: '暗影汲取', desc: '範圍暗傷並回復血量', cd: 80, price: 0, color: '#818cf8' },
-      void_pull: { id: 'void_pull', name: '虛空牽引', desc: '把敵人拉近並造成重傷', cd: 90, price: 85, color: '#6366f1' },
-      thunder_bolt: { id: 'thunder_bolt', name: '落雷轟擊', desc: '對周圍敵人落下雷電', cd: 70, price: 0, color: '#facc15' },
-      storm_chain: { id: 'storm_chain', name: '連鎖閃電', desc: '連續釋放 4 發雷球', cd: 90, price: 95, color: '#fde047' },
-      iron_fist: { id: 'iron_fist', name: '破甲重拳', desc: '近身巨力轟飛敵人', cd: 65, price: 0, color: '#fb7185' },
-      chi_wave: { id: 'chi_wave', name: '氣功震波', desc: '震盪周圍並少量回血', cd: 85, price: 85, color: '#fda4af' }
+      whirlwind: { id: 'whirlwind', name: '旋風震擊', desc: '近身範圍高傷擊飛', cd: 78, price: 0, color: '#38bdf8' },
+      charge_slam: { id: 'charge_slam', name: '雷霆衝鋒', desc: '向前突進並震暈敵人', cd: 90, price: 60, color: '#60a5fa' },
+      frost_field: { id: 'frost_field', name: '寒冰領域', desc: '全場敵人減速 50%', cd: 65, price: 0, color: '#a855f7' },
+      arcane_burst: { id: 'arcane_burst', name: '奧術新星', desc: '朝瞄準方向連發3法球', cd: 85, price: 70, color: '#c084fc' },
+      gale_dash: { id: 'gale_dash', name: '疾風閃射', desc: '衝刺並連射 2 箭', cd: 65, price: 0, color: '#22c55e' },
+      volley_arrow: { id: 'volley_arrow', name: '散射箭雨', desc: '一次射出扇形 5 箭', cd: 90, price: 75, color: '#4ade80' },
+      holy_ward: { id: 'holy_ward', name: '聖光護體', desc: '回血 +35 並震開敵人', cd: 120, price: 0, color: '#facc15' },
+      holy_smite: { id: 'holy_smite', name: '神聖制裁', desc: '強化護盾並轟擊周圍', cd: 100, price: 80, color: '#fde047' },
+      time_bomb: { id: 'time_bomb', name: '定時爆彈', desc: '投擲大範圍高傷炸彈', cd: 80, price: 0, color: '#f97316' },
+      cluster_bomb: { id: 'cluster_bomb', name: '連環集束彈', desc: '一次投出 3 顆炸彈', cd: 105, price: 90, color: '#fb923c' },
+      shadow_drain: { id: 'shadow_drain', name: '暗影汲取', desc: '範圍暗傷並回復血量', cd: 85, price: 0, color: '#818cf8' },
+      void_pull: { id: 'void_pull', name: '虛空牽引', desc: '把敵人拉近並造成重傷', cd: 95, price: 85, color: '#6366f1' },
+      thunder_bolt: { id: 'thunder_bolt', name: '落雷轟擊', desc: '對周圍敵人落下雷電', cd: 75, price: 0, color: '#facc15' },
+      storm_chain: { id: 'storm_chain', name: '連鎖閃電', desc: '連續釋放 4 發雷球', cd: 95, price: 95, color: '#fde047' },
+      iron_fist: { id: 'iron_fist', name: '破甲重拳', desc: '近身巨力轟飛敵人', cd: 70, price: 0, color: '#fb7185' },
+      chi_wave: { id: 'chi_wave', name: '氣功震波', desc: '震盪周圍並少量回血', cd: 90, price: 85, color: '#fda4af' }
     };
 
+    // ===== 全面下調角色初始數值（找回打怪挑戰的樂趣） =====
     const CLASSES = {
       warrior: {
-        id: 'warrior', name: '戰士', icon: '🔵', color: '#38bdf8', hp: 260, def: 12, speed: 3.4, dmgBase: 0.9,
-        ultName: '裂地重斬', skillDesc: 'HP260｜DMG x0.9｜新手平衡', price: 0, skillPool: ['whirlwind', 'charge_slam'],
+        id: 'warrior', name: '戰士', icon: '🔵', color: '#38bdf8', hp: 180, def: 7, speed: 3.3, dmgBase: 0.55,
+        ultName: '裂地重斬', skillDesc: 'HP180｜DMG x0.55｜新手平衡', price: 0, skillPool: ['whirlwind', 'charge_slam'],
         evos: [
-          { id: 'berserker', name: '狂戰士', icon: '🔴', color: '#ef4444', hpBonus: 180, dmgMult: 1.45, reqKills: 8, desc: '需8殺｜攻擊+45%' },
-          { id: 'warlord', name: '鋼鐵戰神', icon: '🛡️', color: '#60a5fa', hpBonus: 320, dmgMult: 1.25, reqKills: 12, desc: '需12殺｜血量+320' }
+          { id: 'berserker', name: '狂戰士', icon: '🔴', color: '#ef4444', hpBonus: 140, dmgMult: 1.4, reqKills: 15, desc: '需15殺｜攻擊+40%' },
+          { id: 'warlord', name: '鋼鐵戰神', icon: '🛡️', color: '#60a5fa', hpBonus: 240, dmgMult: 1.2, reqKills: 20, desc: '需20殺｜血量+240' }
         ]
       },
       mage: {
-        id: 'mage', name: '法師', icon: '🟣', color: '#a855f7', hp: 155, def: 6, speed: 3.5, dmgBase: 1.2,
-        ultName: '奧術隕石', skillDesc: 'HP155｜DMG x1.2｜脆皮高傷', price: 100, skillPool: ['frost_field', 'arcane_burst'],
+        id: 'mage', name: '法師', icon: '🟣', color: '#a855f7', hp: 105, def: 3, speed: 3.4, dmgBase: 0.72,
+        ultName: '奧術隕石', skillDesc: 'HP105｜DMG x0.72｜脆皮高傷', price: 100, skillPool: ['frost_field', 'arcane_burst'],
         evos: [
-          { id: 'archmage', name: '大法師', icon: '🌟', color: '#c084fc', hpBonus: 120, dmgMult: 1.55, reqKills: 8, desc: '需8殺｜法傷+55%' },
-          { id: 'frostsage', name: '極冰賢者', icon: '❄️', color: '#67e8f9', hpBonus: 200, dmgMult: 1.3, reqKills: 10, desc: '需10殺｜極寒控場' }
+          { id: 'archmage', name: '大法師', icon: '🌟', color: '#c084fc', hpBonus: 100, dmgMult: 1.5, reqKills: 15, desc: '需15殺｜法傷+50%' },
+          { id: 'frostsage', name: '極冰賢者', icon: '❄️', color: '#67e8f9', hpBonus: 160, dmgMult: 1.25, reqKills: 18, desc: '需18殺｜極寒控場' }
         ]
       },
       archer: {
-        id: 'archer', name: '弓箭手', icon: '🟢', color: '#22c55e', hp: 170, def: 8, speed: 4.4, dmgBase: 1.15,
-        ultName: '萬箭齊發', skillDesc: 'HP170｜DMG x1.15｜移速最快', price: 130, skillPool: ['gale_dash', 'volley_arrow'],
+        id: 'archer', name: '弓箭手', icon: '🟢', color: '#22c55e', hp: 120, def: 4, speed: 4.1, dmgBase: 0.68,
+        ultName: '萬箭齊發', skillDesc: 'HP120｜DMG x0.68｜移速最快', price: 130, skillPool: ['gale_dash', 'volley_arrow'],
         evos: [
-          { id: 'sniper', name: '神射手', icon: '🎯', color: '#4ade80', hpBonus: 110, dmgMult: 1.6, reqKills: 8, desc: '需8殺｜暴傷+60%' },
-          { id: 'windrunner', name: '逐風獵手', icon: '🌪️', color: '#86efac', hpBonus: 160, dmgMult: 1.35, reqKills: 10, desc: '需10殺｜極速連射' }
+          { id: 'sniper', name: '神射手', icon: '🎯', color: '#4ade80', hpBonus: 90, dmgMult: 1.5, reqKills: 15, desc: '需15殺｜暴傷+50%' },
+          { id: 'windrunner', name: '逐風獵手', icon: '🌪️', color: '#86efac', hpBonus: 130, dmgMult: 1.3, reqKills: 18, desc: '需18殺｜極速連射' }
         ]
       },
       paladin: {
-        id: 'paladin', name: '聖騎士', icon: '🟡', color: '#facc15', hp: 480, def: 26, speed: 3.1, dmgBase: 0.85,
-        ultName: '聖光審判', skillDesc: 'HP480｜DMG x0.85｜頂級肉盾', price: 180, skillPool: ['holy_ward', 'holy_smite'],
+        id: 'paladin', name: '聖騎士', icon: '🟡', color: '#facc15', hp: 280, def: 15, speed: 3.0, dmgBase: 0.5,
+        ultName: '聖光審判', skillDesc: 'HP280｜DMG x0.5｜頂級肉盾', price: 180, skillPool: ['holy_ward', 'holy_smite'],
         evos: [
-          { id: 'crusader', name: '十字軍', icon: '✝️', color: '#fde047', hpBonus: 260, dmgMult: 1.35, reqKills: 8, desc: '需8殺｜攻守兼備' },
-          { id: 'templar', name: '光明聖殿', icon: '👑', color: '#fef08a', hpBonus: 360, dmgMult: 1.25, reqKills: 12, desc: '需12殺｜不滅聖光' }
+          { id: 'crusader', name: '十字軍', icon: '✝️', color: '#fde047', hpBonus: 200, dmgMult: 1.3, reqKills: 15, desc: '需15殺｜攻守兼備' },
+          { id: 'templar', name: '光明聖殿', icon: '👑', color: '#fef08a', hpBonus: 280, dmgMult: 1.2, reqKills: 20, desc: '需20殺｜不滅聖光' }
         ]
       },
       bomber: {
-        id: 'bomber', name: '爆破師', icon: '💣', color: '#f97316', hp: 200, def: 9, speed: 3.6, dmgBase: 1.25,
-        ultName: '核能連環爆', skillDesc: 'HP200｜DMG x1.25｜範圍轟炸', price: 160, skillPool: ['time_bomb', 'cluster_bomb'],
+        id: 'bomber', name: '爆破師', icon: '💣', color: '#f97316', hp: 135, def: 5, speed: 3.4, dmgBase: 0.74,
+        ultName: '核能連環爆', skillDesc: 'HP135｜DMG x0.74｜範圍轟炸', price: 160, skillPool: ['time_bomb', 'cluster_bomb'],
         evos: [
-          { id: 'demolitionist', name: '毀滅爆破王', icon: '☢️', color: '#fb923c', hpBonus: 150, dmgMult: 1.6, reqKills: 8, desc: '需8殺｜爆炸+60%' },
-          { id: 'pyromancer', name: '烈焰工匠', icon: '🔥', color: '#f43f5e', hpBonus: 190, dmgMult: 1.4, reqKills: 10, desc: '需10殺｜雙倍炎爆' }
+          { id: 'demolitionist', name: '毀滅爆破王', icon: '☢️', color: '#fb923c', hpBonus: 120, dmgMult: 1.5, reqKills: 15, desc: '需15殺｜爆炸+50%' },
+          { id: 'pyromancer', name: '烈焰工匠', icon: '🔥', color: '#f43f5e', hpBonus: 150, dmgMult: 1.35, reqKills: 18, desc: '需18殺｜雙倍炎爆' }
         ]
       },
       darkmage: {
-        id: 'darkmage', name: '暗影法師', icon: '🌙', color: '#818cf8', hp: 185, def: 7, speed: 3.7, dmgBase: 1.3,
-        ultName: '黑洞吞噬', skillDesc: 'HP185｜DMG x1.3｜吸血控場', price: 210, skillPool: ['shadow_drain', 'void_pull'],
+        id: 'darkmage', name: '暗影法師', icon: '🌙', color: '#818cf8', hp: 125, def: 4, speed: 3.5, dmgBase: 0.78,
+        ultName: '黑洞吞噬', skillDesc: 'HP125｜DMG x0.78｜吸血控場', price: 210, skillPool: ['shadow_drain', 'void_pull'],
         evos: [
-          { id: 'necromancer', name: '死靈主宰', icon: '💀', color: '#a5b4fc', hpBonus: 160, dmgMult: 1.5, reqKills: 10, desc: '需10殺｜吸血強化' },
-          { id: 'voidlord', name: '虛空領主', icon: '🌀', color: '#6366f1', hpBonus: 200, dmgMult: 1.55, reqKills: 12, desc: '需12殺｜黑洞強化' }
+          { id: 'necromancer', name: '死靈主宰', icon: '💀', color: '#a5b4fc', hpBonus: 130, dmgMult: 1.45, reqKills: 18, desc: '需18殺｜吸血強化' },
+          { id: 'voidlord', name: '虛空領主', icon: '🌀', color: '#6366f1', hpBonus: 160, dmgMult: 1.5, reqKills: 22, desc: '需22殺｜黑洞強化' }
         ]
       },
       thunderer: {
-        id: 'thunderer', name: '雷神', icon: '⚡', color: '#fde047', hp: 310, def: 15, speed: 3.9, dmgBase: 1.35,
-        ultName: '萬雷天牢', skillDesc: 'HP310｜DMG x1.35｜頂尖爆發', price: 280, skillPool: ['thunder_bolt', 'storm_chain'],
+        id: 'thunderer', name: '雷神', icon: '⚡', color: '#fde047', hp: 195, def: 8, speed: 3.7, dmgBase: 0.82,
+        ultName: '萬雷天牢', skillDesc: 'HP195｜DMG x0.82｜頂尖爆發', price: 280, skillPool: ['thunder_bolt', 'storm_chain'],
         evos: [
-          { id: 'stormgod', name: '蒼穹雷帝', icon: '🌩️', color: '#fef08a', hpBonus: 220, dmgMult: 1.55, reqKills: 10, desc: '需10殺｜雷傷+55%' },
-          { id: 'lightning_avatar', name: '雷霆化身', icon: '⚡', color: '#38bdf8', hpBonus: 180, dmgMult: 1.65, reqKills: 14, desc: '需14殺｜極致輸出' }
+          { id: 'stormgod', name: '蒼穹雷帝', icon: '🌩️', color: '#fef08a', hpBonus: 170, dmgMult: 1.5, reqKills: 18, desc: '需18殺｜雷傷+50%' },
+          { id: 'lightning_avatar', name: '雷霆化身', icon: '⚡', color: '#38bdf8', hpBonus: 140, dmgMult: 1.55, reqKills: 22, desc: '需22殺｜極致輸出' }
         ]
       },
       monk: {
-        id: 'monk', name: '體術師', icon: '🥋', color: '#fb7185', hp: 450, def: 22, speed: 4.1, dmgBase: 1.05,
-        ultName: '八門遁甲', skillDesc: 'HP450｜DMG x1.05｜高血近戰', price: 240, skillPool: ['iron_fist', 'chi_wave'],
+        id: 'monk', name: '體術師', icon: '🥋', color: '#fb7185', hp: 270, def: 13, speed: 3.9, dmgBase: 0.65,
+        ultName: '八門遁甲', skillDesc: 'HP270｜DMG x0.65｜高血近戰', price: 240, skillPool: ['iron_fist', 'chi_wave'],
         evos: [
-          { id: 'grandmaster', name: '武學宗師', icon: '🐉', color: '#f43f5e', hpBonus: 300, dmgMult: 1.45, reqKills: 10, desc: '需10殺｜全能宗師' },
-          { id: 'asura', name: '修羅鬥神', icon: '🔥', color: '#e11d48', hpBonus: 200, dmgMult: 1.65, reqKills: 14, desc: '需14殺｜狂暴體術' }
+          { id: 'grandmaster', name: '武學宗師', icon: '🐉', color: '#f43f5e', hpBonus: 220, dmgMult: 1.4, reqKills: 18, desc: '需18殺｜全能宗師' },
+          { id: 'asura', name: '修羅鬥神', icon: '🔥', color: '#e11d48', hpBonus: 160, dmgMult: 1.55, reqKills: 22, desc: '需22殺｜狂暴體術' }
         ]
       }
     };
 
-    // ===== 武器新增 baseCap（每種武器都有基礎傷害上限，需找鐵匠打磨提升） =====
     const WEAPONS = {
-      sword: { id: 'sword', name: '鐵劍', icon: '⚔️', type: 'melee', desc: '近戰揮砍｜蓄力放劍氣', baseDamage: 34, baseCap: 68, range: 96, cooldown: 14, color: '#e2e8f0', price: 0 },
-      orb: { id: 'orb', name: '奧術法球', icon: '✨', type: 'ranged', desc: '直射法球（無追蹤）', baseDamage: 26, baseCap: 54, speed: 9.2, cooldown: 14, count: 1, spread: 0, radius: 7, color: '#fde047', homing: 0, price: 0 },
-      bomb: { id: 'bomb', name: '手榴彈', icon: '💣', type: 'bomb', desc: '拋物線炸彈｜範圍爆炸', baseDamage: 48, baseCap: 105, speed: 8.2, cooldown: 24, count: 1, spread: 0, radius: 10, aoe: 115, color: '#f97316', homing: 0, price: 70 },
-      dagger: { id: 'dagger', name: '疾風飛刀', icon: '🗡️', type: 'ranged', desc: '直射飛刀｜超快射速', baseDamage: 18, baseCap: 46, speed: 12.8, cooldown: 7, count: 1, spread: 0, radius: 5, color: '#67e8f9', homing: 0, price: 80 },
-      hammer: { id: 'hammer', name: '雷霆戰鎚', icon: '🔨', type: 'melee', desc: '近戰重擊｜超大擊飛', baseDamage: 62, baseCap: 135, range: 118, cooldown: 23, color: '#facc15', price: 150 },
-      axe: { id: 'axe', name: '狂戰巨斧', icon: '🪓', type: 'ranged', desc: '直射重斧｜超高傷害', baseDamage: 54, baseCap: 125, speed: 7.8, cooldown: 23, count: 1, spread: 0, radius: 12, color: '#fb923c', homing: 0, price: 180 },
-      bow: { id: 'bow', name: '三連長弓', icon: '🏹', type: 'ranged', desc: '直射扇形 3 支箭', baseDamage: 17, baseCap: 52, speed: 11.2, cooldown: 18, count: 3, spread: 0.14, radius: 5, color: '#4ade80', homing: 0, price: 200 },
-      froststaff: { id: 'froststaff', name: '寒冰法杖', icon: '🔱', type: 'ranged', desc: '直射冰彈｜附帶減速', baseDamage: 32, baseCap: 88, speed: 9.6, cooldown: 15, count: 1, spread: 0, radius: 9, color: '#38bdf8', homing: 0, slow: true, price: 240 },
-      starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', type: 'ranged', desc: '【唯一追蹤】自動鎖敵追蹤箭', baseDamage: 36, baseCap: 145, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360 }
+      sword: { id: 'sword', name: '鐵劍', icon: '⚔️', type: 'melee', desc: '近戰揮砍｜蓄力放劍氣', baseDamage: 26, baseCap: 56, range: 96, cooldown: 14, color: '#e2e8f0', price: 0 },
+      orb: { id: 'orb', name: '奧術法球', icon: '✨', type: 'ranged', desc: '直射法球（無追蹤）', baseDamage: 20, baseCap: 46, speed: 9.2, cooldown: 14, count: 1, spread: 0, radius: 7, color: '#fde047', homing: 0, price: 0 },
+      bomb: { id: 'bomb', name: '手榴彈', icon: '💣', type: 'bomb', desc: '拋物線炸彈｜範圍爆炸', baseDamage: 38, baseCap: 88, speed: 8.2, cooldown: 24, count: 1, spread: 0, radius: 10, aoe: 115, color: '#f97316', homing: 0, price: 70 },
+      dagger: { id: 'dagger', name: '疾風飛刀', icon: '🗡️', type: 'ranged', desc: '直射飛刀｜超快射速', baseDamage: 14, baseCap: 38, speed: 12.8, cooldown: 7, count: 1, spread: 0, radius: 5, color: '#67e8f9', homing: 0, price: 80 },
+      hammer: { id: 'hammer', name: '雷霆戰鎚', icon: '🔨', type: 'melee', desc: '近戰重擊｜超大擊飛', baseDamage: 48, baseCap: 110, range: 118, cooldown: 24, color: '#facc15', price: 150 },
+      axe: { id: 'axe', name: '狂戰巨斧', icon: '🪓', type: 'ranged', desc: '直射重斧｜超高傷害', baseDamage: 42, baseCap: 102, speed: 7.8, cooldown: 24, count: 1, spread: 0, radius: 12, color: '#fb923c', homing: 0, price: 180 },
+      bow: { id: 'bow', name: '三連長弓', icon: '🏹', type: 'ranged', desc: '直射扇形 3 支箭', baseDamage: 13, baseCap: 44, speed: 11.2, cooldown: 18, count: 3, spread: 0.14, radius: 5, color: '#4ade80', homing: 0, price: 200 },
+      froststaff: { id: 'froststaff', name: '寒冰法杖', icon: '🔱', type: 'ranged', desc: '直射冰彈｜附帶減速', baseDamage: 25, baseCap: 74, speed: 9.6, cooldown: 15, count: 1, spread: 0, radius: 9, color: '#38bdf8', homing: 0, slow: true, price: 240 },
+      starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', type: 'ranged', desc: '【唯一追蹤】自動鎖敵追蹤箭', baseDamage: 29, baseCap: 125, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360 }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v37';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v37';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v38';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v38';
 
     function rollRandomTalent() { return TALENTS[Math.floor(Math.random() * TALENTS.length)].id; }
 
     function defaultSave() {
       return {
-        name: 'Daniel', gold: 220, level: 1, exp: 0, score: 0, totalKills: 0,
+        name: 'Daniel', gold: 180, level: 1, exp: 0, score: 0, totalKills: 0,
+        brokenThroughLv: 0, // 記錄已突破過的最高 20 級瓶頸
         teleportedAt100: false, bloodlineLv: 1, physiqueLv: 1, talentId: null,
         shadowKeys: 1, iceKeys: 0, materials: 2,
         unlockedClasses: ['warrior'], unlockedWeapons: ['sword', 'orb'],
@@ -350,7 +368,7 @@
     function persistSave() { localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(saveData)); }
 
     function getTalentObj() { return TALENTS.find((t) => t.id === saveData.talentId) || TALENTS[0]; }
-    function getExpNeeded(lv) { return 80 + (lv - 1) * 40; }
+    function getExpNeeded(lv) { return 70 + (lv - 1) * 28; }
     function getSubLevel(xp) { return 1 + Math.floor((xp || 0) / 100); }
     function getActiveEvo(cid) {
       const id = saveData.evolutions[cid];
@@ -359,29 +377,28 @@
     function getWeaponCap(wpId) {
       const wp = WEAPONS[wpId];
       const sharp = (saveData.weaponSharp && saveData.weaponSharp[wpId]) || 0;
-      return Math.round(wp.baseCap * (1 + sharp * 0.25)); // 每次打磨上限 +25%
+      return Math.round(wp.baseCap * (1 + sharp * 0.25));
     }
     function getDefense() {
       const cls = CLASSES[saveData.selectedClass];
-      return cls.def + (saveData.physiqueLv - 1) * 4 + Math.floor((saveData.level - 1) * 0.4) + (saveData.talentId === 'ironbody' ? 15 : 0);
+      return cls.def + (saveData.physiqueLv - 1) * 3 + Math.floor((saveData.level - 1) * 0.25) + (saveData.talentId === 'ironbody' ? 8 : 0);
     }
     function getMaxHpForClass(cid) {
       const cls = CLASSES[cid], evo = getActiveEvo(cid);
-      const raw = cls.hp + (saveData.level - 1) * 10 + (saveData.physiqueLv - 1) * 28 + (evo ? evo.hpBonus : 0);
-      return saveData.talentId === 'ironbody' ? Math.round(raw * 1.3) : raw;
+      const raw = cls.hp + (saveData.level - 1) * 6 + (saveData.physiqueLv - 1) * 20 + (evo ? evo.hpBonus : 0);
+      return saveData.talentId === 'ironbody' ? Math.round(raw * 1.22) : raw;
     }
     function getDamageMultiplier() {
       const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass);
       const clsLv = getSubLevel(saveData.classExp[saveData.selectedClass]);
       const wpLv = getSubLevel(saveData.weaponExp[saveData.selectedWeapon]);
       const forge = saveData.weaponForge[saveData.selectedWeapon] || 0;
-      const bloodMult = 1 + (saveData.bloodlineLv - 1) * 0.08;
-      const talentMult = saveData.talentId === 'chosen' ? 1.25 : 1;
-      return cls.dmgBase * (1 + (saveData.level - 1) * 0.03) * (1 + (clsLv - 1) * 0.06) * (1 + (wpLv - 1) * 0.08) * (1 + forge * 0.15) * bloodMult * talentMult * (evo ? evo.dmgMult : 1);
+      const bloodMult = 1 + (saveData.bloodlineLv - 1) * 0.06;
+      const talentMult = saveData.talentId === 'chosen' ? 1.2 : 1;
+      return cls.dmgBase * (1 + (saveData.level - 1) * 0.015) * (1 + (clsLv - 1) * 0.04) * (1 + (wpLv - 1) * 0.05) * (1 + forge * 0.12) * bloodMult * talentMult * (evo ? evo.dmgMult : 1);
     }
-    function getSpeedForClass(cid) { return saveData.talentId === 'gale' ? CLASSES[cid].speed * 1.2 : CLASSES[cid].speed; }
+    function getSpeedForClass(cid) { return saveData.talentId === 'gale' ? CLASSES[cid].speed * 1.16 : CLASSES[cid].speed; }
 
-    // 計算「受武器上限限制後」的實際攻擊力
     function computeCappedDamage(wpId, extraMult = 1) {
       const wp = WEAPONS[wpId] || WEAPONS[saveData.selectedWeapon];
       const raw = Math.round(wp.baseDamage * getDamageMultiplier() * extraMult);
@@ -398,14 +415,28 @@
     function addTotalExp(amt) {
       const realAmt = saveData.talentId === 'genius' ? Math.round(amt * 1.4) : amt;
       const prevLv = saveData.level;
-      saveData.exp += realAmt;
-      while (saveData.exp >= getExpNeeded(saveData.level)) { saveData.exp -= getExpNeeded(saveData.level); saveData.level++; }
       saveData.classExp[saveData.selectedClass] = (saveData.classExp[saveData.selectedClass] || 0) + realAmt;
       saveData.weaponExp[saveData.selectedWeapon] = (saveData.weaponExp[saveData.selectedWeapon] || 0) + realAmt;
+
+      if (isAtBottleneck() || saveData.level >= MAX_LEVEL) {
+        saveData.exp = Math.min(saveData.exp + realAmt, getExpNeeded(saveData.level));
+        persistSave();
+        return false;
+      }
+
+      saveData.exp += realAmt;
+      while (saveData.level < MAX_LEVEL && saveData.exp >= getExpNeeded(saveData.level)) {
+        saveData.exp -= getExpNeeded(saveData.level);
+        saveData.level++;
+        if (isAtBottleneck()) {
+          addFloatingText(player.x, player.y - 125, `⚠️ 達 Lv.${saveData.level} 瓶頸！按 C 突破`, '#f59e0b');
+          break;
+        }
+      }
       persistSave();
       if (saveData.level >= 100 && !saveData.teleportedAt100 && prevLv < 100) {
         saveData.teleportedAt100 = true; persistSave(); enterZone('village');
-        addFloatingText(640, 120, '🎉 達 Lv.100！已自動傳送主城解鎖進化導師！', '#facc15');
+        addFloatingText(640, 120, '🎉 達 Lv.100 築基期！已傳送主城解鎖進化導師！', '#facc15');
       }
       return saveData.level > prevLv;
     }
@@ -426,7 +457,7 @@
       if (list.length === 0) { ulEl.innerHTML = '<li style="justify-content:center;color:#94a3b8;border:none;">暫無紀錄，快去冒險吧！</li>'; return; }
       list.forEach((e, i) => {
         const li = document.createElement('li');
-        li.innerHTML = `<span>#${i + 1} ${e.name} (Lv.${e.lv})</span><span style="color:#fde047;font-weight:bold;">${e.score} 分</span>`;
+        li.innerHTML = `<span>#${i + 1} ${e.name} (Lv.${e.lv}·${getRealmName(e.lv)})</span><span style="color:#fde047;font-weight:bold;">${e.score} 分</span>`;
         ulEl.appendChild(li);
       });
     }
@@ -480,10 +511,10 @@
       const maxHp = getMaxHpForClass(cls.id);
       return {
         x: 620, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true,
-        hp: maxHp, maxHp, shield: 0, maxShield: Math.round(maxHp * 0.35),
+        hp: maxHp, maxHp, shield: 0, maxShield: Math.round(maxHp * 0.3),
         speed: getSpeedForClass(cls.id), color: evo ? evo.color : cls.color,
         classId: cls.id, weaponId: saveData.selectedWeapon,
-        ult: 100, ultCooldown: 0, invincibleTimer: 0, shieldCooldown: 0, judgeCooldown: 0,
+        ult: 50, ultCooldown: 0, invincibleTimer: 0, shieldCooldown: 0, judgeCooldown: 0,
         attackTimer: 0, attackCooldown: 0, skillCooldown: 0, hurtTimer: 0, walkCycle: 0, dropTimer: 0
       };
     }
@@ -506,23 +537,23 @@
 
       if (zoneId === 'wild') {
         const chestSpecs = [
-          { id: 'c1', x: 820, tier: '青銅寶箱', color: '#fb923c', guardName: '寶箱守衛·狂戰士', guardHp: 240, guardColor: '#f97316', gold: 90, mat: 2, shadowKey: 1, iceKey: 0 },
-          { id: 'c2', x: 1680, tier: '黃金寶箱', color: '#facc15', guardName: '寶箱守衛·鐵甲兵', guardHp: 380, guardColor: '#eab308', gold: 150, mat: 3, shadowKey: 1, iceKey: 1 },
-          { id: 'c3', x: 2480, tier: '秘銀寶箱', color: '#67e8f9', guardName: '寶箱守衛·冰霜騎', guardHp: 520, guardColor: '#38bdf8', gold: 220, mat: 4, shadowKey: 0, iceKey: 2 }
+          { id: 'c1', x: 820, tier: '青銅寶箱', color: '#fb923c', guardName: '寶箱守衛·狂戰士', guardHp: 380, guardColor: '#f97316', gold: 95, mat: 2, shadowKey: 1, iceKey: 0 },
+          { id: 'c2', x: 1680, tier: '黃金寶箱', color: '#facc15', guardName: '寶箱守衛·鐵甲兵', guardHp: 580, guardColor: '#eab308', gold: 160, mat: 3, shadowKey: 1, iceKey: 1 },
+          { id: 'c3', x: 2480, tier: '秘銀寶箱', color: '#67e8f9', guardName: '寶箱守衛·冰霜騎', guardHp: 820, guardColor: '#38bdf8', gold: 240, mat: 4, shadowKey: 0, iceKey: 2 }
         ];
         chestSpecs.forEach((spec) => {
           chests.push({ ...spec, opened: false });
-          enemies.push({ type: 'guardian', chestId: spec.id, name: spec.guardName, x: spec.x + 80, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp: spec.guardHp, maxHp: spec.guardHp, baseSpeed: 2.2, color: spec.guardColor, scale: 1.32, slowTimer: 0, hurtTimer: 0, attackCooldown: 50, walkCycle: 0 });
+          enemies.push({ type: 'guardian', chestId: spec.id, name: spec.guardName, x: spec.x + 80, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp: spec.guardHp, maxHp: spec.guardHp, baseSpeed: 2.3, color: spec.guardColor, scale: 1.32, slowTimer: 0, hurtTimer: 0, attackCooldown: 50, walkCycle: 0 });
         });
       } else if (zoneId === 'arena') {
-        const hp = 320 + saveData.level * 12;
-        enemies.push({ type: 'duelist', name: '鬥獸場冠軍', x: 860, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.8, color: '#facc15', scale: 1.05, slowTimer: 0, hurtTimer: 0, attackCooldown: 50, skillCooldown: 120, walkCycle: 0 });
+        const hp = 520 + saveData.level * 16;
+        enemies.push({ type: 'duelist', name: '鬥獸場冠軍', x: 860, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.9, color: '#facc15', scale: 1.05, slowTimer: 0, hurtTimer: 0, attackCooldown: 48, skillCooldown: 110, walkCycle: 0 });
       } else if (zoneId === 'boss_shadow') {
-        const hp = 850 + saveData.level * 25;
-        enemies.push({ type: 'boss_shadow', name: '暗影魔王 BOSS', x: 1320, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.0, color: '#e11d48', scale: 1.75, slowTimer: 0, hurtTimer: 0, attackCooldown: 60, skillCooldown: 100, walkCycle: 0 });
+        const hp = 1400 + saveData.level * 30;
+        enemies.push({ type: 'boss_shadow', name: '暗影魔王 BOSS', x: 1320, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.1, color: '#e11d48', scale: 1.75, slowTimer: 0, hurtTimer: 0, attackCooldown: 52, skillCooldown: 95, walkCycle: 0 });
       } else if (zoneId === 'boss_ice') {
-        const hp = 1000 + saveData.level * 30;
-        enemies.push({ type: 'boss_ice', name: '冰霜巨龍 BOSS', x: 1320, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.1, color: '#38bdf8', scale: 1.85, slowTimer: 0, hurtTimer: 0, attackCooldown: 55, skillCooldown: 95, walkCycle: 0 });
+        const hp = 1750 + saveData.level * 36;
+        enemies.push({ type: 'boss_ice', name: '冰霜巨龍 BOSS', x: 1320, y: GROUND_Y, vx: 0, vy: 0, facing: -1, onGround: true, hp, maxHp: hp, baseSpeed: 2.2, color: '#38bdf8', scale: 1.85, slowTimer: 0, hurtTimer: 0, attackCooldown: 48, skillCooldown: 85, walkCycle: 0 });
       }
       resultOverlay.classList.add('hidden'); npcOverlay.classList.add('hidden'); profileOverlay.classList.add('hidden');
       if (appMode !== 'login') appMode = 'playing';
@@ -536,7 +567,7 @@
       saveData.gold += chest.gold; saveData.materials = (saveData.materials || 0) + chest.mat;
       saveData.shadowKeys = (saveData.shadowKeys || 0) + chest.shadowKey; saveData.iceKeys = (saveData.iceKeys || 0) + chest.iceKey;
       persistSave();
-      let msg = `🎁 +${chest.gold}G +${chest.mat}打磨材料`;
+      let msg = `🎁 +${chest.gold}G +${chest.mat}突破材料`;
       if (chest.shadowKey > 0) msg += ` +${chest.shadowKey}暗影鑰匙`;
       if (chest.iceKey > 0) msg += ` +${chest.iceKey}極寒鑰匙`;
       addFloatingText(chest.x, GROUND_Y - 82, msg, '#fde047');
@@ -545,8 +576,8 @@
 
     function applyDamageToPlayer(rawDmg) {
       if (player.invincibleTimer > 0) { addFloatingText(player.x, player.y - 96, '無敵免疫!', '#fde047'); return; }
-      const defReduction = Math.floor(getDefense() * 0.28);
-      let remaining = Math.max(1, rawDmg - defReduction);
+      const defReduction = Math.floor(getDefense() * 0.25);
+      let remaining = Math.max(2, rawDmg - defReduction);
       if (player.shield > 0) {
         const absorbed = Math.min(player.shield, remaining);
         player.shield -= absorbed; remaining -= absorbed;
@@ -564,22 +595,53 @@
     function renderProfilePanel() {
       const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass);
       const wp = WEAPONS[saveData.selectedWeapon], sk = SKILLS[saveData.selectedSkills[cls.id] || cls.skillPool[0]];
-      const talent = getTalentObj();
+      const talent = getTalentObj(), realm = getRealmName(saveData.level);
       const bloodCost = 60 + (saveData.bloodlineLv - 1) * 40, physCost = 60 + (saveData.physiqueLv - 1) * 40;
       const sharpLv = (saveData.weaponSharp && saveData.weaponSharp[wp.id]) || 0;
 
-      document.getElementById('profHeaderLeft').textContent = `${saveData.name}｜Lv.${saveData.level} (${evo ? evo.icon + evo.name : cls.icon + cls.name})`;
+      document.getElementById('profHeaderLeft').textContent = `${saveData.name}｜Lv.${saveData.level}/${MAX_LEVEL} · ${realm}期 (${evo ? evo.icon + evo.name : cls.icon + cls.name})`;
       document.getElementById('profHeaderRight').textContent = `💰 ${saveData.gold}G｜💎材料:${saveData.materials || 0}`;
       document.getElementById('profTalentBox').innerHTML =
         `✨ <b>隨機天賦：</b>${talent.name} — <span style="color:#c4b5fd;">${talent.desc}</span><br>` +
         `🔑 <b>秘境鑰匙：</b>暗影 <b style="color:#fb7185;">${saveData.shadowKeys || 0}</b> ｜ 極寒 <b style="color:#67e8f9;">${saveData.iceKeys || 0}</b>`;
 
+      // 每 20 級瓶頸突破按鈕區塊
+      const btArea = document.getElementById('profBreakthroughArea');
+      btArea.innerHTML = '';
+      if (isAtBottleneck()) {
+        const reqMat = 1 + Math.floor(saveData.level / 100);
+        const reqGold = 40 + saveData.level * 2;
+        const box = document.createElement('div');
+        box.className = 'breakthrough-box';
+        box.innerHTML = `⚠️ <b>目前卡在 Lv.${saveData.level} (${realm}期) 修為瓶頸！</b><br>需消耗 <b>💎 ${reqMat} 個突破材料 + 💰 ${reqGold} 金幣</b> 才能繼續升級。`;
+        const btBtn = document.createElement('button');
+        btBtn.className = 'btn btn-sm';
+        btBtn.style.marginTop = '6px';
+        btBtn.textContent = `⚡ 立即突破瓶頸`;
+        btBtn.addEventListener('click', () => {
+          if ((saveData.materials || 0) < reqMat) { profMsg.style.color = '#f87171'; profMsg.textContent = `突破材料不足！請開野外寶箱獲取 💎材料`; return; }
+          if (saveData.gold < reqGold) { profMsg.style.color = '#f87171'; profMsg.textContent = `金幣不足！`; return; }
+          saveData.materials -= reqMat;
+          saveData.gold -= reqGold;
+          saveData.brokenThroughLv = saveData.level;
+          saveData.level++;
+          persistSave();
+          const newMax = getMaxHpForClass(player.classId);
+          player.maxHp = newMax; player.hp = newMax;
+          profMsg.style.color = '#4ade80';
+          profMsg.textContent = `突破成功！晉升至 Lv.${saveData.level} (${getRealmName(saveData.level)}期)！`;
+          renderProfilePanel();
+        });
+        box.appendChild(btBtn);
+        btArea.appendChild(box);
+      }
+
       const grid = document.getElementById('profStatGrid');
       grid.innerHTML = `
         <div class="stat-card">⚔️ <b>攻擊力：</b>${getCurrentAtkDisplay()}<br>🛡️ <b>防禦力：</b>${getDefense()}<br>❤️ <b>血量：</b>${player.hp} / ${player.maxHp}</div>
         <div class="stat-card">🗡️ <b>目前裝備：</b>${wp.icon} ${wp.name} +${saveData.weaponForge[wp.id] || 0} (鋒利:${sharpLv})<br>⚡ <b>右鍵技能：</b>${sk.name}<br>🌟 <b>大招：</b>${cls.ultName}</div>
-        <div class="stat-card" id="bloodlineCard">🩸 <b>血脈等級：</b>Lv.${saveData.bloodlineLv}<br><span style="color:#94a3b8;font-size:11px;">每級 +8% 攻擊、加速充能</span><br></div>
-        <div class="stat-card" id="physiqueCard">💪 <b>體質等級：</b>Lv.${saveData.physiqueLv}<br><span style="color:#94a3b8;font-size:11px;">每級 +28 血量、+4 防禦</span><br></div>
+        <div class="stat-card" id="bloodlineCard">🩸 <b>血脈等級：</b>Lv.${saveData.bloodlineLv}<br><span style="color:#94a3b8;font-size:11px;">每級 +6% 攻擊、加速充能</span><br></div>
+        <div class="stat-card" id="physiqueCard">💪 <b>體質等級：</b>Lv.${saveData.physiqueLv}<br><span style="color:#94a3b8;font-size:11px;">每級 +20 血量、+3 防禦</span><br></div>
       `;
 
       const bBtn = document.createElement('button'); bBtn.className = 'btn btn-sm'; bBtn.style.marginTop = '5px'; bBtn.textContent = `提升血脈 💰${bloodCost}`;
@@ -593,7 +655,7 @@
       pBtn.addEventListener('click', () => {
         if (saveData.gold >= physCost) {
           saveData.gold -= physCost; saveData.physiqueLv++; persistSave();
-          const newMax = getMaxHpForClass(player.classId); player.maxHp = newMax; player.hp = newMax; player.maxShield = Math.round(newMax * 0.35);
+          const newMax = getMaxHpForClass(player.classId); player.maxHp = newMax; player.hp = newMax; player.maxShield = Math.round(newMax * 0.3);
           profMsg.style.color = '#4ade80'; profMsg.textContent = `體質提升至 Lv.${saveData.physiqueLv}！`; renderProfilePanel();
         } else { profMsg.style.color = '#f87171'; profMsg.textContent = `金幣不足`; }
       });
@@ -617,7 +679,7 @@
     document.getElementById('resetSaveBtn').addEventListener('click', () => {
       saveData = defaultSave(); saveData.talentId = rollRandomTalent(); persistSave();
       playerNameInput.value = saveData.name;
-      document.getElementById('loginLvText').textContent = `Lv.${saveData.level}`;
+      document.getElementById('loginLvText').textContent = `Lv.${saveData.level} · ${getRealmName(saveData.level)}`;
       document.getElementById('loginGoldText').textContent = `💰 ${saveData.gold} 金幣`;
       refreshLoginTalent();
     });
@@ -664,7 +726,7 @@
       for (const p of zone.portals) { if (Math.abs(player.x - p.x) < 60) { enterZone(p.target); return; } }
       for (const npc of zone.npcs) {
         if (Math.abs(player.x - npc.x) < 75) {
-          if (npc.require100 && saveData.level < 100) { addFloatingText(npc.x, GROUND_Y - 115, '達到 Lv.100 才開放進化!', '#f87171'); return; }
+          if (npc.require100 && saveData.level < 100) { addFloatingText(npc.x, GROUND_Y - 115, '達到 Lv.100 築基期才開放進化!', '#f87171'); return; }
           openNpcMenu(npc); return;
         }
       }
@@ -672,7 +734,7 @@
 
     function openNpcMenu(npc) {
       appMode = 'npc'; shopMsg.textContent = '';
-      document.getElementById('npcLvText').textContent = `Lv.${saveData.level} (💎材料:${saveData.materials || 0})`;
+      document.getElementById('npcLvText').textContent = `Lv.${saveData.level}·${getRealmName(saveData.level)} (💎材料:${saveData.materials || 0})`;
       document.getElementById('npcGoldText').textContent = `💰 ${saveData.gold} 金幣`;
       npcContent.innerHTML = '';
 
@@ -685,15 +747,14 @@
           const forgeLv = saveData.weaponForge[wp.id] || 0;
           const sharpLv = (saveData.weaponSharp && saveData.weaponSharp[wp.id]) || 0;
           const cap = getWeaponCap(wp.id);
-          const forgeCost = 40 + forgeLv * 30;
-          const sharpGold = 30 + sharpLv * 25;
+          const forgeCost = 40 + forgeLv * 30, sharpGold = 30 + sharpLv * 25;
           const card = document.createElement('div'); card.className = `option-card ${active ? 'active' : ''}`;
           card.innerHTML =
             `<div class="option-title"><span>${wp.icon} ${wp.name}${forgeLv > 0 ? ` +${forgeLv}` : ''}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">上限:${cap}</span>` : `<span class="badge-price">💰${wp.price}</span>`}</div>` +
             `<div class="option-desc">${wp.desc}｜鋒利度:${sharpLv}</div>`;
           if (unlocked) {
             const row = document.createElement('div'); row.className = 'btn-row';
-            const fBtn = document.createElement('button'); fBtn.className = 'btn btn-sm'; fBtn.textContent = `強化+15% 💰${forgeCost}`;
+            const fBtn = document.createElement('button'); fBtn.className = 'btn btn-sm'; fBtn.textContent = `強化+12% 💰${forgeCost}`;
             fBtn.addEventListener('click', (ev) => {
               ev.stopPropagation();
               if (saveData.gold >= forgeCost) { saveData.gold -= forgeCost; saveData.weaponForge[wp.id] = forgeLv + 1; persistSave(); shopMsg.style.color = '#4ade80'; shopMsg.textContent = `${wp.name} 強化成功！+${forgeLv + 1}`; openNpcMenu(npc); }
@@ -707,15 +768,14 @@
               saveData.materials--; saveData.gold -= sharpGold;
               if (!saveData.weaponSharp) saveData.weaponSharp = {};
               saveData.weaponSharp[wp.id] = sharpLv + 1; persistSave();
-              shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `${wp.name} 打磨完成！傷害上限提升至 ${getWeaponCap(wp.id)}！`;
+              shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `${wp.name} 打磨完成！上限提升至 ${getWeaponCap(wp.id)}！`;
               openNpcMenu(npc);
             });
-            row.appendChild(fBtn); row.appendChild(pBtn);
-            card.appendChild(row);
+            row.appendChild(fBtn); row.appendChild(pBtn); card.appendChild(row);
           }
           card.addEventListener('click', () => {
             if (unlocked) { saveData.selectedWeapon = wp.id; player.weaponId = wp.id; shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已裝備：${wp.name}`; }
-            else if (saveData.gold >= wp.price) { saveData.gold -= wp.price; saveData.unlockedWeapons.push(wp.id); saveData.selectedWeapon = wp.id; player.weaponId = wp.id; shopMsg.style.color = '#4ade80'; shopMsg.textContent = `打造成功：${wp.name}（上限 ${getWeaponCap(wp.id)}）`; }
+            else if (saveData.gold >= wp.price) { saveData.gold -= wp.price; saveData.unlockedWeapons.push(wp.id); saveData.selectedWeapon = wp.id; player.weaponId = wp.id; shopMsg.style.color = '#4ade80'; shopMsg.textContent = `打造成功：${wp.name}`; }
             else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; }
             persistSave(); openNpcMenu(npc);
           });
@@ -732,7 +792,7 @@
           card.addEventListener('click', () => {
             if (unlocked) {
               saveData.selectedClass = cls.id; const maxHp = getMaxHpForClass(cls.id);
-              player.classId = cls.id; player.color = cls.color; player.speed = getSpeedForClass(cls.id); player.maxHp = maxHp; player.hp = maxHp; player.maxShield = Math.round(maxHp * 0.35);
+              player.classId = cls.id; player.color = cls.color; player.speed = getSpeedForClass(cls.id); player.maxHp = maxHp; player.hp = maxHp; player.maxShield = Math.round(maxHp * 0.3);
               shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已轉職為：${cls.name}`;
             } else if (saveData.gold >= cls.price) {
               saveData.gold -= cls.price; saveData.unlockedClasses.push(cls.id); saveData.selectedClass = cls.id;
@@ -785,13 +845,13 @@
         keyBtn.textContent = '🔑 領取測試補給（暗影鑰匙+1、極寒鑰匙+1、💎材料+2）';
         keyBtn.addEventListener('click', () => {
           saveData.shadowKeys = (saveData.shadowKeys || 0) + 1; saveData.iceKeys = (saveData.iceKeys || 0) + 1; saveData.materials = (saveData.materials || 0) + 2; persistSave();
-          shopMsg.style.color = '#67e8f9'; shopMsg.textContent = '已領取鑰匙與打磨材料！'; openNpcMenu(npc);
+          shopMsg.style.color = '#67e8f9'; shopMsg.textContent = '已領取鑰匙與突破材料！'; openNpcMenu(npc);
         });
         npcContent.appendChild(keyBtn);
         if (saveData.level < 100) {
           const testBtn = document.createElement('button'); testBtn.className = 'btn btn-sm'; testBtn.style.cssText = 'width:100%;margin-top:6px;padding:7px;background:#7c3aed;';
-          testBtn.textContent = '🚀 開發者測試：直升 Lv.100 體驗進化系統';
-          testBtn.addEventListener('click', () => { saveData.level = 100; saveData.gold += 800; saveData.totalKills = Math.max(saveData.totalKills, 15); saveData.teleportedAt100 = true; persistSave(); shopMsg.style.color = '#facc15'; shopMsg.textContent = '已升至 Lv.100！右方已解鎖進化導師！'; openNpcMenu(npc); });
+          testBtn.textContent = '🚀 開發者測試：直升 Lv.100 築基期（體驗進化導師）';
+          testBtn.addEventListener('click', () => { saveData.level = 100; saveData.brokenThroughLv = 80; saveData.gold += 800; saveData.totalKills = Math.max(saveData.totalKills, 20); saveData.teleportedAt100 = true; persistSave(); shopMsg.style.color = '#facc15'; shopMsg.textContent = '已升至 Lv.100 築基期！右方已解鎖進化導師！'; openNpcMenu(npc); });
           npcContent.appendChild(testBtn);
         }
       }
@@ -833,7 +893,7 @@
       player.judgeCooldown = JUDGE_COOLDOWN_MAX;
       judgeCutscene = { timer: 138, maxTimer: 138, targetX: target.x, targetY: target.y };
       shakeTimer = 26; hitStop = 8;
-      const dmg = Math.round(175 * getDamageMultiplier());
+      const dmg = Math.round(135 * getDamageMultiplier());
       target.hp -= dmg; target.hurtTimer = 30;
       addFloatingText(target.x, target.y - 105 * (target.scale || 1), `⚡ 審判 -${dmg}!`, '#fde047');
       spawnSparks(target.x, target.y - 45, '#fde047', 28);
@@ -843,16 +903,16 @@
 
     function performMeleeAttack(level, wp) {
       player.facing = mouseWorldX >= player.x ? 1 : -1;
-      const extraMult = level === 3 ? 2.8 : (level === 2 ? 1.7 : 1);
+      const extraMult = level === 3 ? 2.4 : (level === 2 ? 1.55 : 1);
       const damage = computeCappedDamage(wp.id, extraMult);
-      const range = wp.range + (level === 3 ? 45 : (level === 2 ? 22 : 0));
+      const range = wp.range + (level === 3 ? 42 : (level === 2 ? 20 : 0));
       const color = level === 3 ? '#f472b6' : (level === 2 ? '#fb923c' : wp.color);
       slashes.push({ x: player.x + player.facing * 18, y: player.y - 46, facing: player.facing, radius: range, color, life: 14, maxLife: 14, isHammer: wp.id === 'hammer' });
       let hit = 0;
       for (const en of enemies) {
         const dx = (en.x - player.x) * player.facing, dy = Math.abs((en.y - 42 * (en.scale || 1)) - (player.y - 44));
         if (dx >= -25 && dx <= range + 28 * (en.scale || 1) && dy < 85 * (en.scale || 1)) {
-          en.hp -= damage; en.vx = player.facing * 10; en.vy = -5; en.hurtTimer = 14; hit++;
+          en.hp -= damage; en.vx = player.facing * 9; en.vy = -4; en.hurtTimer = 12; hit++;
           addFloatingText(en.x, en.y - 80 * (en.scale || 1), `-${damage}`, color);
           if (en.hp <= 0) handleEnemyDefeated(en);
         }
@@ -860,10 +920,10 @@
       enemies = enemies.filter((en) => en.hp > 0);
       if (hit > 0) {
         hitStop = 2; shakeTimer = 5;
-        const chargeGain = Math.round(hit * 10 * (1 + (saveData.bloodlineLv - 1) * 0.05) * (saveData.talentId === 'frenzy' ? 1.4 : 1));
+        const chargeGain = Math.round(hit * 8 * (1 + (saveData.bloodlineLv - 1) * 0.04) * (saveData.talentId === 'frenzy' ? 1.35 : 1));
         player.ult = Math.min(ULT_MAX, player.ult + chargeGain);
       }
-      if (level === 3) fireWeaponProjectile(0, 1.3, 4, 85, 3, { id: wp.id, baseDamage: wp.baseDamage * 0.7, baseCap: wp.baseCap, speed: 10.5, radius: 13, color, homing: 0 });
+      if (level === 3) fireWeaponProjectile(0, 1.2, 4, 80, 3, { id: wp.id, baseDamage: wp.baseDamage * 0.65, baseCap: wp.baseCap, speed: 10.5, radius: 13, color, homing: 0 });
     }
 
     function fireWeaponProjectile(angleOffset, damageMult, radiusBonus, aoeRadius, level, wp) {
@@ -894,11 +954,11 @@
       const wp = WEAPONS[player.weaponId], level = getChargeLevel(chargeFrames);
       player.attackTimer = level === 3 ? 16 : 10; player.attackCooldown = wp.cooldown + (level === 3 ? 8 : (level === 2 ? 4 : 0));
       if (wp.type === 'melee') { performMeleeAttack(level, wp); return; }
-      const dmgMult = level === 3 ? 3.2 : (level === 2 ? 1.9 : 1);
+      const dmgMult = level === 3 ? 2.6 : (level === 2 ? 1.65 : 1);
       const shotCount = level === 3 && wp.id === 'bow' ? 5 : (level === 2 && wp.id === 'bow' ? 4 : wp.count);
       for (let i = 0; i < shotCount; i++) {
         const offset = shotCount === 1 ? 0 : (i - (shotCount - 1) / 2) * wp.spread;
-        fireWeaponProjectile(offset, dmgMult, level === 3 ? 8 : (level === 2 ? 4 : 0), level === 3 ? 120 : (level === 2 ? 70 : (wp.aoe || 0)), level, wp);
+        fireWeaponProjectile(offset, dmgMult, level === 3 ? 8 : (level === 2 ? 4 : 0), level === 3 ? 115 : (level === 2 ? 65 : (wp.aoe || 0)), level, wp);
       }
     }
 
@@ -906,47 +966,47 @@
       if (player.skillCooldown > 0) return;
       const skId = saveData.selectedSkills[player.classId] || CLASSES[player.classId].skillPool[0];
       const sk = SKILLS[skId]; player.skillCooldown = sk.cd;
-      const dmg = Math.round(58 * getDamageMultiplier());
+      const dmg = Math.round(48 * getDamageMultiplier());
       addFloatingText(player.x, player.y - 98, sk.name + '!', sk.color);
 
       if (skId === 'whirlwind' || skId === 'iron_fist') {
         shakeTimer = 10; shockwaves.push({ x: player.x, y: player.y - 40, radius: 18, alpha: 0.95, color: '56,189,248' });
-        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 175) { en.hp -= dmg; en.vx = (en.x >= player.x ? 1 : -1) * 15; en.vy = -7; if (en.hp <= 0) handleEnemyDefeated(en); } }
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 175) { en.hp -= dmg; en.vx = (en.x >= player.x ? 1 : -1) * 14; en.vy = -6; if (en.hp <= 0) handleEnemyDefeated(en); } }
       } else if (skId === 'charge_slam') {
         player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.facing * 140));
         shakeTimer = 10; shockwaves.push({ x: player.x, y: player.y - 40, radius: 18, alpha: 0.95, color: '96,165,250' });
-        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 160) { en.hp -= dmg * 1.2; en.hurtTimer = 25; if (en.hp <= 0) handleEnemyDefeated(en); } }
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 160) { en.hp -= dmg * 1.15; en.hurtTimer = 22; if (en.hp <= 0) handleEnemyDefeated(en); } }
       } else if (skId === 'frost_field') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 16, alpha: 0.9, color: '168,85,247' });
         for (const en of enemies) en.slowTimer = SLOW_DURATION_MAX;
       } else if (skId === 'arcane_burst') {
-        for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.2, 1.5, 3, 60, 2, WEAPONS.orb);
+        for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.2, 1.3, 3, 60, 2, WEAPONS.orb);
       } else if (skId === 'gale_dash') {
         player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.facing * 120));
-        fireWeaponProjectile(-0.08, 1.2, 0, 0, 1, WEAPONS.bow); fireWeaponProjectile(0.08, 1.2, 0, 0, 1, WEAPONS.bow);
+        fireWeaponProjectile(-0.08, 1.1, 0, 0, 1, WEAPONS.bow); fireWeaponProjectile(0.08, 1.1, 0, 0, 1, WEAPONS.bow);
       } else if (skId === 'volley_arrow') {
-        for (let i = 0; i < 5; i++) fireWeaponProjectile((i - 2) * 0.14, 1.25, 0, 0, 1, WEAPONS.bow);
+        for (let i = 0; i < 5; i++) fireWeaponProjectile((i - 2) * 0.14, 1.15, 0, 0, 1, WEAPONS.bow);
       } else if (skId === 'holy_ward') {
-        player.hp = Math.min(player.maxHp, player.hp + 45);
+        player.hp = Math.min(player.maxHp, player.hp + 35);
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 16, alpha: 0.95, color: '250,204,21' });
         for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 150) { en.vx = (en.x >= player.x ? 1 : -1) * 12; en.vy = -5; } }
       } else if (skId === 'holy_smite') {
-        player.shield = Math.min(player.maxShield, player.shield + Math.round(player.maxShield * 0.5));
+        player.shield = Math.min(player.maxShield, player.shield + Math.round(player.maxShield * 0.45));
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 20, alpha: 0.95, color: '253,224,71' });
-        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 180) { en.hp -= dmg * 1.1; if (en.hp <= 0) handleEnemyDefeated(en); } }
-      } else if (skId === 'time_bomb') { fireWeaponProjectile(0, 2.2, 6, 135, 2, WEAPONS.bomb); }
-      else if (skId === 'cluster_bomb') { for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.22, 1.6, 4, 110, 2, WEAPONS.bomb); }
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 180) { en.hp -= dmg * 1.05; if (en.hp <= 0) handleEnemyDefeated(en); } }
+      } else if (skId === 'time_bomb') { fireWeaponProjectile(0, 1.8, 6, 130, 2, WEAPONS.bomb); }
+      else if (skId === 'cluster_bomb') { for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.22, 1.35, 4, 105, 2, WEAPONS.bomb); }
       else if (skId === 'shadow_drain' || skId === 'chi_wave') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 18, alpha: 0.9, color: '129,140,248' });
-        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 220) { en.hp -= dmg; player.hp = Math.min(player.maxHp, player.hp + 15); if (en.hp <= 0) handleEnemyDefeated(en); } }
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 220) { en.hp -= dmg; player.hp = Math.min(player.maxHp, player.hp + 12); if (en.hp <= 0) handleEnemyDefeated(en); } }
       } else if (skId === 'void_pull') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 22, alpha: 0.95, color: '99,102,241' });
-        for (const en of enemies) { en.x += (player.x - en.x) * 0.6; en.hp -= dmg * 1.15; if (en.hp <= 0) handleEnemyDefeated(en); }
+        for (const en of enemies) { en.x += (player.x - en.x) * 0.6; en.hp -= dmg * 1.1; if (en.hp <= 0) handleEnemyDefeated(en); }
       } else if (skId === 'thunder_bolt') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 20, alpha: 0.95, color: '250,204,21' });
-        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 240) { en.hp -= dmg * 1.3; en.hurtTimer = 18; if (en.hp <= 0) handleEnemyDefeated(en); } }
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 240) { en.hp -= dmg * 1.2; en.hurtTimer = 18; if (en.hp <= 0) handleEnemyDefeated(en); } }
       } else if (skId === 'storm_chain') {
-        for (let i = 0; i < 4; i++) fireWeaponProjectile((i - 1.5) * 0.14, 1.6, 4, 80, 2, WEAPONS.orb);
+        for (let i = 0; i < 4; i++) fireWeaponProjectile((i - 1.5) * 0.14, 1.4, 4, 80, 2, WEAPONS.orb);
       }
       enemies = enemies.filter((en) => en.hp > 0);
     }
@@ -961,42 +1021,42 @@
         lines: Array.from({ length: 24 }, () => ({ angle: Math.random() * Math.PI * 2, len: 140 + Math.random() * 280, r: 80 + Math.random() * 240 }))
       };
       shakeTimer = 28; hitStop = 8;
-      const dmg = Math.round(125 * getDamageMultiplier());
+      const dmg = Math.round(98 * getDamageMultiplier());
       if (cls.id === 'warrior' || cls.id === 'monk') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 24, alpha: 1, color: '56,189,248' });
-        for (const en of enemies) { en.hp -= dmg * 1.25; en.vy = -12; en.hurtTimer = 22; if (en.hp <= 0) handleEnemyDefeated(en); }
+        for (const en of enemies) { en.hp -= dmg * 1.15; en.vy = -10; en.hurtTimer = 20; if (en.hp <= 0) handleEnemyDefeated(en); }
       } else if (cls.id === 'mage' || cls.id === 'thunderer') {
-        for (let i = 0; i < 6; i++) fireWeaponProjectile((i - 2.5) * 0.16, 2.6, 12, 110, 3, WEAPONS.starbow);
+        for (let i = 0; i < 6; i++) fireWeaponProjectile((i - 2.5) * 0.16, 2.0, 10, 100, 3, WEAPONS.starbow);
       } else if (cls.id === 'archer') {
-        for (let i = 0; i < 10; i++) fireWeaponProjectile((i - 4.5) * 0.1, 1.8, 2, 0, 2, WEAPONS.bow);
+        for (let i = 0; i < 10; i++) fireWeaponProjectile((i - 4.5) * 0.1, 1.4, 2, 0, 2, WEAPONS.bow);
       } else if (cls.id === 'paladin') {
-        player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.5));
+        player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.4));
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 25, alpha: 1, color: '250,204,21' });
         for (const en of enemies) { en.hp -= dmg; if (en.hp <= 0) handleEnemyDefeated(en); }
       } else if (cls.id === 'bomber') {
-        for (let i = 0; i < 5; i++) fireWeaponProjectile((i - 2) * 0.22, 2.8, 10, 145, 3, WEAPONS.bomb);
+        for (let i = 0; i < 5; i++) fireWeaponProjectile((i - 2) * 0.22, 2.1, 10, 135, 3, WEAPONS.bomb);
       } else if (cls.id === 'darkmage') {
         shockwaves.push({ x: player.x, y: player.y - 40, radius: 28, alpha: 1, color: '129,140,248' });
-        for (const en of enemies) { en.x += (player.x - en.x) * 0.65; en.hp -= dmg * 1.3; player.hp = Math.min(player.maxHp, player.hp + 30); if (en.hp <= 0) handleEnemyDefeated(en); }
+        for (const en of enemies) { en.x += (player.x - en.x) * 0.65; en.hp -= dmg * 1.2; player.hp = Math.min(player.maxHp, player.hp + 25); if (en.hp <= 0) handleEnemyDefeated(en); }
       }
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
     function handleEnemyDefeated(en) {
       let gold = 16, exp = 45, pts = 100;
-      if (en.type === 'guardian') { gold = 65; exp = 110; pts = 350; addFloatingText(en.x, en.y - 95, '🔓 守衛擊破！寶箱已解鎖!', '#4ade80'); }
-      else if (en.type === 'duelist') { gold = 160; exp = 140; pts = 600; }
-      else if (en.type === 'boss_shadow') { gold = 300; exp = 280; pts = 1600; }
-      else if (en.type === 'boss_ice') { gold = 420; exp = 360; pts = 2200; }
+      if (en.type === 'guardian') { gold = 70; exp = 115; pts = 350; addFloatingText(en.x, en.y - 95, '🔓 守衛擊破！寶箱已解鎖!', '#4ade80'); }
+      else if (en.type === 'duelist') { gold = 170; exp = 150; pts = 600; }
+      else if (en.type === 'boss_shadow') { gold = 320; exp = 300; pts = 1600; }
+      else if (en.type === 'boss_ice') { gold = 440; exp = 380; pts = 2200; }
       if (saveData.level >= 100) gold *= 2;
       if (saveData.talentId === 'lucky') gold = Math.round(gold * 1.4);
       saveData.gold += gold; saveData.score += pts; saveData.totalKills++;
       const up = addTotalExp(exp);
-      const chargeGain = Math.round(16 * (1 + (saveData.bloodlineLv - 1) * 0.05) * (saveData.talentId === 'frenzy' ? 1.4 : 1));
+      const chargeGain = Math.round(14 * (1 + (saveData.bloodlineLv - 1) * 0.04) * (saveData.talentId === 'frenzy' ? 1.35 : 1));
       player.ult = Math.min(ULT_MAX, player.ult + chargeGain);
       addFloatingText(en.x, en.y - 68, `+${gold}G`, '#fde047');
       spawnSparks(en.x, en.y - 42, '#ef4444', 18);
-      if (up) { const newMax = getMaxHpForClass(player.classId); player.maxHp = newMax; player.hp = newMax; addFloatingText(player.x, player.y - 118, `LEVEL UP! Lv.${saveData.level}`, '#38bdf8'); }
+      if (up) { const newMax = getMaxHpForClass(player.classId); player.maxHp = newMax; player.hp = newMax; addFloatingText(player.x, player.y - 118, `LEVEL UP! Lv.${saveData.level} (${getRealmName(saveData.level)})`, '#38bdf8'); }
       if (en.type === 'duelist') showResult('🏆 決鬥勝利！', `獲得 +${gold}G / +${exp}EXP`, '#facc15');
       else if (en.type === 'boss_shadow') showResult('🔥 暗影試煉通關！', `獲得 +${gold}G / +${exp}EXP`, '#4ade80');
       else if (en.type === 'boss_ice') showResult('❄️ 極寒試煉通關！', `獲得 +${gold}G / +${exp}EXP`, '#67e8f9');
@@ -1085,15 +1145,11 @@
       ctx.restore();
     }
 
-    // ===== Alan Becker 風格：鋸齒閃電與動態火柴人姿勢 =====
     function drawLightningBolt(x1, y1, x2, y2, color, width, segs) {
       ctx.save(); ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 16;
       ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(x1, y1);
-      for (let i = 1; i < segs; i++) {
-        const t = i / segs;
-        ctx.lineTo(x1 + (x2 - x1) * t + (Math.random() - 0.5) * 44, y1 + (y2 - y1) * t);
-      }
+      for (let i = 1; i < segs; i++) { const t = i / segs; ctx.lineTo(x1 + (x2 - x1) * t + (Math.random() - 0.5) * 44, y1 + (y2 - y1) * t); }
       ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
     }
 
@@ -1105,22 +1161,11 @@
       let hipY = -28, shX = 4, shY = -58;
       let lKnee = [-12, -12], lFoot = [-18, 6], rKnee = [14, -12], rFoot = [22, 6];
       let lElb = [-14, -44], lHand = [-22, -30], rElb = [18, -46], rHand = [30, -34];
-      if (pose === 'crouch') {
-        hipY = -18; shX = 12; shY = -42; lKnee = [-22, -10]; lFoot = [-14, 8]; rKnee = [26, -8]; rFoot = [20, 8];
-        lElb = [-10, -28]; lHand = [-24, -18]; rElb = [28, -26]; rHand = [14, -16];
-      } else if (pose === 'dash') {
-        hipY = -28; shX = 18; shY = -54; lKnee = [-18, -14]; lFoot = [-36, 4]; rKnee = [20, -14]; rFoot = [34, 4];
-        lElb = [-4, -46]; lHand = [-26, -50]; rElb = [36, -54]; rHand = [54, -52];
-      } else if (pose === 'spin') {
-        hipY = -26; shX = 0; shY = -56; lKnee = [-16, -24]; lFoot = [-8, -6]; rKnee = [16, -24]; rFoot = [10, -4];
-        lElb = [-20, -68]; lHand = [-32, -84]; rElb = [20, -68]; rHand = [34, -84];
-      } else if (pose === 'slam') {
-        hipY = -24; shX = 16; shY = -50; lKnee = [-16, -12]; lFoot = [-28, 8]; rKnee = [22, -10]; rFoot = [34, 8];
-        lElb = [-14, -64]; lHand = [-28, -74]; rElb = [34, -36]; rHand = [48, -14];
-      } else if (pose === 'summon') {
-        hipY = -30; shX = 0; shY = -60; lKnee = [-12, -14]; lFoot = [-16, 6]; rKnee = [12, -14]; rFoot = [16, 6];
-        lElb = [-16, -74]; lHand = [-22, -96]; rElb = [16, -74]; rHand = [22, -96];
-      }
+      if (pose === 'crouch') { hipY = -18; shX = 12; shY = -42; lKnee = [-22, -10]; lFoot = [-14, 8]; rKnee = [26, -8]; rFoot = [20, 8]; lElb = [-10, -28]; lHand = [-24, -18]; rElb = [28, -26]; rHand = [14, -16]; }
+      else if (pose === 'dash') { hipY = -28; shX = 18; shY = -54; lKnee = [-18, -14]; lFoot = [-36, 4]; rKnee = [20, -14]; rFoot = [34, 4]; lElb = [-4, -46]; lHand = [-26, -50]; rElb = [36, -54]; rHand = [54, -52]; }
+      else if (pose === 'spin') { hipY = -26; shX = 0; shY = -56; lKnee = [-16, -24]; lFoot = [-8, -6]; rKnee = [16, -24]; rFoot = [10, -4]; lElb = [-20, -68]; lHand = [-32, -84]; rElb = [20, -68]; rHand = [34, -84]; }
+      else if (pose === 'slam') { hipY = -24; shX = 16; shY = -50; lKnee = [-16, -12]; lFoot = [-28, 8]; rKnee = [22, -10]; rFoot = [34, 8]; lElb = [-14, -64]; lHand = [-28, -74]; rElb = [34, -36]; rHand = [48, -14]; }
+      else if (pose === 'summon') { hipY = -30; shX = 0; shY = -60; lKnee = [-12, -14]; lFoot = [-16, 6]; rKnee = [12, -14]; rFoot = [16, 6]; lElb = [-16, -74]; lHand = [-22, -96]; rElb = [16, -74]; rHand = [22, -96]; }
       ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(shX, shY); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(lKnee[0], lKnee[1]); ctx.lineTo(lFoot[0], lFoot[1]); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(rKnee[0], rKnee[1]); ctx.lineTo(rFoot[0], rFoot[1]); ctx.stroke();
@@ -1247,16 +1292,16 @@
       if (player.hurtTimer > 0) player.hurtTimer--;
       if (shakeTimer > 0) shakeTimer--;
 
-      if (currentZoneId === 'wild' && enemies.filter((e) => e.type === 'mob').length < 4) {
+      if (currentZoneId === 'wild' && enemies.filter((e) => e.type === 'mob').length < 5) {
         spawnTimer--;
         if (spawnTimer <= 0) {
           const sx = Math.max(120, Math.min(zone.width - 120, player.x + (Math.random() < 0.5 ? -360 : 360)));
-          const r = Math.random(), elite = saveData.level >= 100, mult = elite ? 2.5 : 1;
-          let mob = r < 0.35 ? { name: elite ? '狂暴史萊姆' : '史萊姆', hp: 85 * mult, speed: 1.9, color: '#22c55e', scale: 0.85 }
-            : (r < 0.7 ? { name: elite ? '狂暴哥布林' : '哥布林', hp: 110 * mult, speed: 2.3, color: '#eab308', scale: 0.98 }
-            : { name: elite ? '暗黑重甲骷髏' : '重甲骷髏', hp: 180 * mult, speed: 1.4, color: '#cbd5e1', scale: 1.18 });
-          enemies.push({ type: 'mob', x: sx, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true, hp: mob.hp, maxHp: mob.hp, baseSpeed: mob.speed, color: mob.color, name: mob.name, scale: mob.scale, slowTimer: 0, hurtTimer: 0, attackCooldown: 40, walkCycle: 0 });
-          spawnTimer = 85;
+          const r = Math.random(), elite = saveData.level >= 100, mult = (elite ? 2.5 : 1) * (1 + saveData.level * 0.02);
+          let mob = r < 0.35 ? { name: elite ? '狂暴史萊姆' : '史萊姆', hp: Math.round(145 * mult), speed: 2.0, color: '#22c55e', scale: 0.85 }
+            : (r < 0.7 ? { name: elite ? '狂暴哥布林' : '哥布林', hp: Math.round(190 * mult), speed: 2.5, color: '#eab308', scale: 0.98 }
+            : { name: elite ? '暗黑重甲骷髏' : '重甲骷髏', hp: Math.round(310 * mult), speed: 1.5, color: '#cbd5e1', scale: 1.18 });
+          enemies.push({ type: 'mob', x: sx, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true, hp: mob.hp, maxHp: mob.hp, baseSpeed: mob.speed, color: mob.color, name: mob.name, scale: mob.scale, slowTimer: 0, hurtTimer: 0, attackCooldown: 38, walkCycle: 0 });
+          spawnTimer = 72;
         }
       }
 
@@ -1280,7 +1325,7 @@
               shakeTimer = 7; shockwaves.push({ x: proj.x, y: proj.y, radius: 14, alpha: 0.9, color: '249,115,22' });
               for (const o of enemies) { if (Math.hypot(o.x - proj.x, (o.y - 42) - proj.y) < proj.aoeRadius) { o.hp -= proj.damage; o.hurtTimer = 12; if (proj.slow) o.slowTimer = 120; if (o.hp <= 0) handleEnemyDefeated(o); } }
             } else { en.hp -= proj.damage; en.hurtTimer = 10; if (proj.slow) en.slowTimer = 120; if (en.hp <= 0) handleEnemyDefeated(en); }
-            const chargeGain = Math.round(8 * (1 + (saveData.bloodlineLv - 1) * 0.05) * (saveData.talentId === 'frenzy' ? 1.4 : 1));
+            const chargeGain = Math.round(6 * (1 + (saveData.bloodlineLv - 1) * 0.04) * (saveData.talentId === 'frenzy' ? 1.35 : 1));
             player.ult = Math.min(ULT_MAX, player.ult + chargeGain); proj.life = 0; break;
           }
         }
@@ -1292,7 +1337,7 @@
         ep.life--; ep.x += ep.vx; ep.y += ep.vy;
         if (Math.hypot(player.x - ep.x, (player.y - 42) - ep.y) < ep.radius + 20) {
           applyDamageToPlayer(ep.damage); ep.life = 0;
-          if (player.hp <= 0) { showResult('💀 挑戰失敗', '回主城補血或找鐵匠打造/打磨武器再來！', '#f87171'); return; }
+          if (player.hp <= 0) { showResult('💀 挑戰失敗', '回主城補血、打磨武器或提升體質再來！', '#f87171'); return; }
         }
       }
       enemyProjectiles = enemyProjectiles.filter((ep) => ep.life > 0);
@@ -1308,8 +1353,8 @@
           else {
             en.vx *= 0.7;
             if (en.attackCooldown <= 0 && Math.abs(player.y - en.y) < 60) {
-              applyDamageToPlayer(en.type && en.type.startsWith('boss') ? 16 : (en.type === 'guardian' ? 12 : (saveData.level >= 100 ? 12 : 6)));
-              en.attackCooldown = 55;
+              applyDamageToPlayer(en.type && en.type.startsWith('boss') ? 22 : (en.type === 'guardian' ? 16 : (saveData.level >= 100 ? 16 : 9)));
+              en.attackCooldown = 48;
               if (player.hp <= 0) { showResult('💀 挑戰失敗', '回主城強化裝備後再挑戰！', '#f87171'); return; }
             }
           }
@@ -1318,9 +1363,9 @@
             const baseA = Math.atan2((player.y - 42) - (en.y - 52 * en.scale), player.x - en.x);
             for (let i = 0; i < cnt; i++) {
               const a = baseA + (i - (cnt - 1) / 2) * 0.18;
-              enemyProjectiles.push({ x: en.x, y: en.y - 52 * en.scale, vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5, radius: 9, damage: en.type === 'boss_ice' ? 14 : 11, life: 160, color: en.type === 'boss_ice' ? '#67e8f9' : '#f43f5e' });
+              enemyProjectiles.push({ x: en.x, y: en.y - 52 * en.scale, vx: Math.cos(a) * 6.8, vy: Math.sin(a) * 6.8, radius: 9, damage: en.type === 'boss_ice' ? 18 : 14, life: 160, color: en.type === 'boss_ice' ? '#67e8f9' : '#f43f5e' });
             }
-            en.skillCooldown = 120;
+            en.skillCooldown = 105;
           }
         }
         if (en.attackCooldown > 0) en.attackCooldown--;
@@ -1395,8 +1440,9 @@
         ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11px sans-serif';
         ctx.fillText(`[Q]護盾:${player.shieldCooldown > 0 ? (player.shieldCooldown / 60).toFixed(1) + 's' : '就緒'}  [F]審判:${player.judgeCooldown > 0 ? (player.judgeCooldown / 60).toFixed(1) + 's' : '就緒'}`, 20, 66);
 
-        ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`${zone.name}｜Lv.${saveData.level}`, canvas.width / 2, 28);
+        ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+        const btTag = isAtBottleneck() ? ' [瓶頸!按C突破]' : '';
+        ctx.fillText(`${zone.name}｜Lv.${saveData.level}·${getRealmName(saveData.level)}${btTag}`, canvas.width / 2, 28);
         ctx.textAlign = 'right';
         ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif';
         ctx.fillText(`${saveData.name}｜${cls.icon}${cls.name} / ${wp.icon}${wp.name}`, canvas.width - 18, 25);
@@ -1410,7 +1456,7 @@
 
     function loop() { update(); draw(); requestAnimationFrame(loop); }
     playerNameInput.value = saveData.name;
-    document.getElementById('loginLvText').textContent = `Lv.${saveData.level}`;
+    document.getElementById('loginLvText').textContent = `Lv.${saveData.level} · ${getRealmName(saveData.level)}`;
     document.getElementById('loginGoldText').textContent = `💰 ${saveData.gold} 金幣`;
     refreshLoginTalent();
     renderLeaderboard(document.getElementById('loginLeaderboard'));
