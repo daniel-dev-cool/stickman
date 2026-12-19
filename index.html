@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v4.0 — 4-Member Squad & Dash</title>
+  <title>Stickman World v4.1 — Visual Polish & Parallax World</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0f172a;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
       color: #f4f6fb;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       display: flex;
@@ -27,34 +27,42 @@
       flex-wrap: wrap;
       gap: 6px;
     }
-    h1 { font-size: 18px; letter-spacing: 0.5px; color: #7dd3fc; }
+    h1 {
+      font-size: 18px; letter-spacing: 0.6px; color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
     .zone-bar { display: flex; gap: 5px; flex-wrap: wrap; }
     .zone-btn {
       padding: 5px 10px; border: 1px solid #334155; border-radius: 6px;
-      background: #1e293b; color: #cbd5e1; font-size: 12px; font-weight: bold; cursor: pointer;
+      background: rgba(30, 41, 59, 0.9); color: #cbd5e1; font-size: 12px; font-weight: bold; cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .zone-btn:hover { border-color: #38bdf8; color: #fff; }
-    .zone-btn.active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+    .zone-btn:hover { border-color: #38bdf8; color: #fff; transform: translateY(-1px); }
+    .zone-btn.active { background: #0284c7; border-color: #7dd3fc; color: #fff; box-shadow: 0 0 10px rgba(56, 189, 248, 0.4); }
     .profile-btn { background: #7c3aed; border-color: #a78bfa; color: #fff; }
     .profile-btn:hover { background: #6d28d9; border-color: #c4b5fd; }
     .game-wrapper { position: relative; width: 1200px; max-width: 97vw; }
     canvas {
       display: block; width: 100%; height: auto; background: #0f172a;
-      border: 2px solid #38bdf8; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      border: 2px solid #38bdf8; border-radius: 12px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.18);
       cursor: crosshair;
     }
     .overlay {
-      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92);
-      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      position: absolute; inset: 0; background: rgba(10, 15, 28, 0.88);
+      backdrop-filter: blur(6px);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
       gap: 16px; padding: 16px; flex-wrap: wrap; overflow-y: auto;
     }
     .overlay.hidden { display: none; }
     .panel {
-      background: #1e293b; border: 1px solid #38bdf8; border-radius: 12px;
-      padding: 16px 18px; width: 480px; max-width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1px solid #38bdf8; border-radius: 14px;
+      padding: 16px 18px; width: 480px; max-width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
     }
     .panel-wide { width: 720px; }
-    .panel h2 { font-size: 17px; color: #7dd3fc; margin-bottom: 8px; text-align: center; }
+    .panel h2 { font-size: 17px; color: #7dd3fc; margin-bottom: 8px; text-align: center; text-shadow: 0 0 8px rgba(56,189,248,0.3); }
     .status-bar {
       display: flex; justify-content: space-between; background: #0f172a;
       border: 1px solid #334155; border-radius: 8px; padding: 7px 12px; margin-bottom: 10px; font-size: 13px;
@@ -63,7 +71,7 @@
     .stat-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.45; }
     .stat-card b { color: #fde047; }
     .talent-box {
-      background: #1e1b4b; border: 1px solid #818cf8; border-radius: 8px;
+      background: linear-gradient(90deg, #1e1b4b, #312e81); border: 1px solid #818cf8; border-radius: 8px;
       padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.5;
     }
     .team-bar-panel {
@@ -83,7 +91,7 @@
     .option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; max-height: 300px; overflow-y: auto; }
     .option-card {
       background: #0f172a; border: 2px solid #334155; border-radius: 8px;
-      padding: 8px 10px; cursor: pointer; font-size: 11.5px; line-height: 1.35;
+      padding: 8px 10px; cursor: pointer; font-size: 11.5px; line-height: 1.35; transition: border-color 0.12s;
     }
     .option-card:hover { border-color: #64748b; }
     .option-card.active { border-color: #38bdf8; background: #172554; }
@@ -93,9 +101,9 @@
     .btn-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
     .btn {
       width: 100%; padding: 8px 12px; border: none; border-radius: 8px;
-      background: #0ea5e9; color: #fff; font-size: 13.5px; font-weight: bold; cursor: pointer;
+      background: linear-gradient(90deg, #0284c7, #0ea5e9); color: #fff; font-size: 13.5px; font-weight: bold; cursor: pointer;
     }
-    .btn:hover { background: #0284c7; }
+    .btn:hover { background: linear-gradient(90deg, #0369a1, #0284c7); }
     .btn-sm { padding: 4px 7px; font-size: 10.5px; width: auto; background: #d97706; }
     .btn-sm:hover { background: #b45309; }
     .btn-polish { background: #0284c7; }
@@ -118,7 +126,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v4.0 (4-Member Squad & Dash)</h1>
+    <h1>Stickman Open World — v4.1 (Visual Polish)</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
       <button class="zone-btn" data-zone="wild">🌲 野外森林</button>
@@ -135,7 +143,7 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v4.0</h2>
+        <h2>🌍 火柴人修仙大世界 v4.1</h2>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1 · 練氣</span>
           <span style="color:#fde047;font-weight:bold;" id="loginGoldText">💰 0 金幣</span>
@@ -146,9 +154,9 @@
         </div>
         <div class="talent-box" id="loginTalentBox"></div>
         <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
-          • <b>4 人小隊編制</b>：在角色面板(C)或導師處將最多 4 名角色編入隊伍！<br>
-          • <b>數字鍵切人</b>：戰鬥中按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> 即時切換角色、連攜打元素反應！<br>
-          • <b>新增衝刺 (Dash)</b>：按 <kbd>Shift</kbd> 消耗體力高速衝刺並附帶閃避殘影！
+          • <b>全新視覺升級</b>：多層視差山脈/森林/建築剪影、星月光暈、環境飄落粒子！<br>
+          • <b>立體光影質感</b>：發光平台邊緣、動態地面接觸陰影、雙層旋轉傳送門！<br>
+          • <b>4 人小隊編制</b>：<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 即時切人 ｜ <kbd>Shift</kbd> 衝刺殘影
         </p>
         <button id="startBtn" class="btn">進入修仙大世界</button>
       </div>
@@ -228,6 +236,25 @@
     const shopMsg = document.getElementById('shopMsg');
     const profMsg = document.getElementById('profMsg');
     const zoneButtons = document.querySelectorAll('.zone-btn[data-zone]');
+
+    let worldTime = 0;
+
+    // 星空與環境飄落粒子
+    const stars = Array.from({ length: 75 }, () => ({
+      x: Math.random() * 1200,
+      y: Math.random() * 320,
+      r: 0.7 + Math.random() * 1.8,
+      twinkle: Math.random() * Math.PI * 2
+    }));
+
+    const ambientParticles = Array.from({ length: 38 }, () => ({
+      x: Math.random() * 1200,
+      y: Math.random() * 520,
+      vx: -0.4 + Math.random() * 0.8,
+      vy: -0.3 + Math.random() * 0.9,
+      size: 1.5 + Math.random() * 2.5,
+      alpha: 0.3 + Math.random() * 0.6
+    }));
 
     const ELEMENTS = {
       metal: { id: 'metal', name: '金', icon: '⚔️', color: '#e2e8f0', counters: 'wood' },
@@ -385,8 +412,8 @@
       starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', element: 'wood', type: 'ranged', desc: '🌿木｜【唯一追蹤】', baseDamage: 29, baseCap: 125, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360 }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v40';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v40';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v41';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v41';
     function rollRandomTalent() { return TALENTS[Math.floor(Math.random() * TALENTS.length)].id; }
 
     function defaultSave() {
@@ -394,7 +421,6 @@
         name: 'Daniel', gold: 220, level: 1, exp: 0, score: 0, totalKills: 0,
         brokenThroughLv: 0, teleportedAt100: false, bloodlineLv: 1, physiqueLv: 1, talentId: null,
         shadowKeys: 1, iceKeys: 0, materials: 2,
-        // 4 人小隊編制（預設已解鎖戰士與法師，方便立刻體驗 1/2 切人打元素反應！）
         unlockedClasses: ['warrior', 'mage'],
         team: ['warrior', 'mage'],
         unlockedWeapons: ['sword', 'orb'],
@@ -490,7 +516,7 @@
 
     const ZONES = {
       village: {
-        name: '🏰 主城村莊', width: 2400, skyTop: '#1e3a5f', skyBottom: '#0f172a', groundColor: '#334155', edgeColor: '#38bdf8',
+        name: '🏰 主城村莊', width: 2400, skyTop: '#0f2544', skyBottom: '#1e3a5f', groundColor: '#334155', edgeColor: '#38bdf8', ambientColor: 'rgba(253,224,71,0.7)',
         platforms: [{ x: 260, y: 390, w: 200, h: 14 }, { x: 760, y: 350, w: 220, h: 14 }, { x: 1280, y: 350, w: 220, h: 14 }, { x: 1820, y: 390, w: 200, h: 14 }],
         npcs: [
           { id: 'blacksmith', name: '鐵匠 (打造/打磨上限)', x: 460, color: '#fb923c', icon: '🔨' },
@@ -501,22 +527,22 @@
         portals: [{ x: 110, target: 'wild', label: '野外森林 [E]', color: '#4ade80' }, { x: 2290, target: 'arena', label: '鬥獸場 [E]', color: '#facc15' }]
       },
       wild: {
-        name: '🌲 野外森林', width: 3000, skyTop: '#134e4a', skyBottom: '#0f172a', groundColor: '#1e293b', edgeColor: '#22c55e',
+        name: '🌲 野外森林', width: 3000, skyTop: '#06332e', skyBottom: '#0f4c45', groundColor: '#1e293b', edgeColor: '#22c55e', ambientColor: 'rgba(74,222,128,0.65)',
         platforms: [{ x: 220, y: 390, w: 220, h: 14 }, { x: 640, y: 330, w: 240, h: 14 }, { x: 1120, y: 390, w: 240, h: 14 }, { x: 1580, y: 320, w: 240, h: 14 }, { x: 2040, y: 385, w: 240, h: 14 }, { x: 2500, y: 335, w: 220, h: 14 }],
         npcs: [], portals: [{ x: 90, target: 'village', label: '回主城 [E]', color: '#38bdf8' }, { x: 2800, target: 'boss_shadow', label: '暗影秘境(需鑰匙) [E]', color: '#f43f5e' }, { x: 2910, target: 'boss_ice', label: '極寒秘境(需鑰匙) [E]', color: '#67e8f9' }]
       },
       arena: {
-        name: '⚔️ 鬥獸場 (1v1決鬥)', width: 1200, skyTop: '#451a03', skyBottom: '#0f172a', groundColor: '#292524', edgeColor: '#facc15',
+        name: '⚔️ 鬥獸場 (1v1決鬥)', width: 1200, skyTop: '#2c1104', skyBottom: '#5c2608', groundColor: '#292524', edgeColor: '#facc15', ambientColor: 'rgba(250,204,21,0.55)',
         platforms: [{ x: 160, y: 380, w: 220, h: 14 }, { x: 820, y: 380, w: 220, h: 14 }, { x: 490, y: 295, w: 220, h: 14 }],
         npcs: [], portals: [{ x: 80, target: 'village', label: '回主城 [E]', color: '#38bdf8' }]
       },
       boss_shadow: {
-        name: '🔥 暗影秘境', width: 1800, skyTop: '#4c0519', skyBottom: '#09090b', groundColor: '#18181b', edgeColor: '#f43f5e',
+        name: '🔥 暗影秘境', width: 1800, skyTop: '#2e0512', skyBottom: '#4c0519', groundColor: '#18181b', edgeColor: '#f43f5e', ambientColor: 'rgba(251,146,60,0.75)',
         platforms: [{ x: 220, y: 380, w: 240, h: 14 }, { x: 780, y: 305, w: 260, h: 14 }, { x: 1340, y: 380, w: 240, h: 14 }],
         npcs: [], portals: [{ x: 80, target: 'village', label: '離開秘境 [E]', color: '#38bdf8' }]
       },
       boss_ice: {
-        name: '❄️ 極寒秘境', width: 1800, skyTop: '#083344', skyBottom: '#020617', groundColor: '#0f172a', edgeColor: '#67e8f9',
+        name: '❄️ 極寒秘境', width: 1800, skyTop: '#041f2d', skyBottom: '#0c4a6e', groundColor: '#0f172a', edgeColor: '#67e8f9', ambientColor: 'rgba(224,242,254,0.85)',
         platforms: [{ x: 220, y: 375, w: 240, h: 14 }, { x: 780, y: 295, w: 260, h: 14 }, { x: 1340, y: 375, w: 240, h: 14 }],
         npcs: [], portals: [{ x: 80, target: 'village', label: '離開秘境 [E]', color: '#38bdf8' }]
       }
@@ -524,7 +550,7 @@
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0;
     let player, enemies, chests, projectiles, enemyProjectiles, slashes, particles, shockwaves, floatingTexts, afterimages = [];
-    let partyHp = {}; // 保留每位小隊成員的獨立血量
+    let partyHp = {};
     let spawnTimer = 55, hitStop = 0, shakeTimer = 0;
     let isCharging = false, chargeFrames = 0, hasMouseMoved = false, mouseWorldX = 600, mouseWorldY = GROUND_Y - 52;
     let ultCutscene = null, judgeCutscene = null;
@@ -546,47 +572,33 @@
       };
     }
 
-    // ===== 數字鍵 1/2/3/4 即時切人 =====
     function switchTeamMember(slotIndex) {
       if (appMode !== 'playing' || !saveData.team || slotIndex < 0 || slotIndex >= saveData.team.length) return;
       const targetCid = saveData.team[slotIndex];
       if (!targetCid || targetCid === player.classId) return;
-      // 保留目前角色血量
       partyHp[player.classId] = player.hp;
-      // 切換到目標角色
       saveData.selectedClass = targetCid;
       const cls = CLASSES[targetCid], evo = getActiveEvo(targetCid);
       const newMax = getMaxHpForClass(targetCid);
       if (partyHp[targetCid] === undefined) partyHp[targetCid] = newMax;
-      player.classId = targetCid;
-      player.color = evo ? evo.color : cls.color;
-      player.speed = getSpeedForClass(targetCid);
-      player.maxHp = newMax;
+      player.classId = targetCid; player.color = evo ? evo.color : cls.color;
+      player.speed = getSpeedForClass(targetCid); player.maxHp = newMax;
       player.hp = Math.max(1, Math.min(newMax, partyHp[targetCid]));
-      player.maxShield = Math.round(newMax * 0.3);
-      player.shield = Math.min(player.shield, player.maxShield);
-      player.invincibleTimer = Math.max(player.invincibleTimer, 22); // 切人短暫保護幀
+      player.maxShield = Math.round(newMax * 0.3); player.shield = Math.min(player.shield, player.maxShield);
+      player.invincibleTimer = Math.max(player.invincibleTimer, 22);
       persistSave();
       shockwaves.push({ x: player.x, y: player.y - 40, radius: 14, alpha: 0.9, color: '56,189,248' });
       addFloatingText(player.x, player.y - 102, `🔄 [${slotIndex + 1}] ${ELEMENTS[cls.element].icon}${cls.name} 上場!`, cls.color);
       spawnSparks(player.x, player.y - 42, cls.color, 14);
     }
 
-    // ===== Shift 鍵：衝刺 (Dash) =====
     function triggerDash() {
       if (appMode !== 'playing' || player.dashCooldown > 0) return;
-      if (player.stamina < DASH_COST) {
-        addFloatingText(player.x, player.y - 98, '體力不足!', '#94a3b8');
-        return;
-      }
-      player.stamina -= DASH_COST;
-      player.dashTimer = 11;
-      player.dashCooldown = 20;
+      if (player.stamina < DASH_COST) { addFloatingText(player.x, player.y - 98, '體力不足!', '#94a3b8'); return; }
+      player.stamina -= DASH_COST; player.dashTimer = 11; player.dashCooldown = 20;
       player.invincibleTimer = Math.max(player.invincibleTimer, 12);
       const dir = (keys['KeyA'] || keys['ArrowLeft']) ? -1 : ((keys['KeyD'] || keys['ArrowRight']) ? 1 : player.facing);
-      player.facing = dir;
-      player.vx = dir * 13.5;
-      player.vy = 0;
+      player.facing = dir; player.vx = dir * 13.5; player.vy = 0;
       spawnSparks(player.x, player.y - 25, '#38bdf8', 10);
     }
 
@@ -677,7 +689,6 @@
         `✨ <b>隨機天賦：</b>${talent.name} — <span style="color:#c4b5fd;">${talent.desc}</span><br>` +
         `🔑 <b>秘境鑰匙：</b>暗影 <b style="color:#fb7185;">${saveData.shadowKeys || 0}</b> ｜ 極寒 <b style="color:#67e8f9;">${saveData.iceKeys || 0}</b> ｜ <b>克制：</b>${el.icon}${el.name}克${ELEMENTS[el.counters].icon}${ELEMENTS[el.counters].name}`;
 
-      // 4 人小隊編制管理區
       const teamBox = document.getElementById('profTeamBox');
       const teamNames = saveData.team.map((cid, idx) => `[${idx + 1}] ${CLASSES[cid].icon}${CLASSES[cid].name}`).join('  ｜  ');
       teamBox.innerHTML = `<div style="font-weight:bold;color:#fde047;margin-bottom:5px;">👥 目前 4 人小隊（戰鬥中按 1 / 2 / 3 / 4 即時切人）：</div><div>${teamNames}</div>`;
@@ -693,7 +704,7 @@
             saveData.team = saveData.team.filter((x) => x !== cid);
             if (saveData.selectedClass === cid) switchTeamMember(0);
           } else {
-            if (saveData.team.length >= 4) { profMsg.style.color = '#f87171'; profMsg.textContent = '小隊最多 4 人！請先移出一位角色'; return; }
+            if (saveData.team.length >= 4) { profMsg.style.color = '#f87171'; profMsg.textContent = '小隊最多 4 人！'; return; }
             saveData.team.push(cid);
           }
           persistSave(); renderProfilePanel();
@@ -780,7 +791,6 @@
       if (e.code === 'KeyQ') triggerShield();
       if (e.code === 'KeyF') triggerJudgment();
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash();
-      // 數字鍵 1/2/3/4 即時切人
       if (e.code === 'Digit1') switchTeamMember(0);
       if (e.code === 'Digit2') switchTeamMember(1);
       if (e.code === 'Digit3') switchTeamMember(2);
@@ -874,14 +884,13 @@
           card.addEventListener('click', () => {
             if (unlocked) {
               if (!saveData.team.includes(cls.id) && saveData.team.length < 4) saveData.team.push(cls.id);
-              saveData.selectedClass = cls.id;
-              player = createPlayer(); player.x = 960;
+              saveData.selectedClass = cls.id; player = createPlayer(); player.x = 960;
               shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換並編入小隊：${cls.name}`;
             } else if (saveData.gold >= cls.price) {
               saveData.gold -= cls.price; saveData.unlockedClasses.push(cls.id);
               if (saveData.team.length < 4) saveData.team.push(cls.id);
               saveData.selectedClass = cls.id; player = createPlayer(); player.x = 960;
-              shopMsg.style.color = '#4ade80'; shopMsg.textContent = `解鎖成功：${cls.name}（已自動加入小隊）`;
+              shopMsg.style.color = '#4ade80'; shopMsg.textContent = `解鎖成功：${cls.name}`;
             } else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足`; }
             persistSave(); openNpcMenu(npc);
           });
@@ -1054,8 +1063,7 @@
 
     function triggerClassSkill() {
       if (player.skillCooldown > 0) return;
-      const cls = CLASSES[player.classId];
-      const skId = saveData.selectedSkills[player.classId] || cls.skillPool[0];
+      const cls = CLASSES[player.classId], skId = saveData.selectedSkills[player.classId] || cls.skillPool[0];
       const sk = SKILLS[skId]; player.skillCooldown = sk.cd;
       const dmg = Math.round(48 * getDamageMultiplier());
       addFloatingText(player.x, player.y - 98, sk.name + '!', sk.color);
@@ -1168,6 +1176,92 @@
       ent.x = Math.max(36, Math.min(zone.width - 36, ent.x));
     }
 
+    // ===== 精美背景繪製：星月光暈、遠山、森林/主城/秘境視差層 =====
+    function drawParallaxBackground(zone) {
+      // 1. 天空漸層
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, zone.skyTop);
+      grad.addColorStop(1, zone.skyBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 2. 閃爍星空
+      ctx.save();
+      for (const st of stars) {
+        const a = 0.35 + 0.55 * Math.sin(worldTime * 0.04 + st.twinkle);
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.beginPath(); ctx.arc((st.x - cameraX * 0.06 + 2400) % 1200, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. 天體（明月 / 血月 / 烈日）
+      ctx.save();
+      const moonX = currentZoneId === 'boss_shadow' ? 920 : 260;
+      const moonY = 115;
+      const moonColor = currentZoneId === 'boss_shadow' ? '244,63,94' : (currentZoneId === 'boss_ice' ? '103,232,249' : (currentZoneId === 'arena' ? '251,146,60' : '254,240,138'));
+      const halo = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 110);
+      halo.addColorStop(0, `rgba(${moonColor},0.9)`);
+      halo.addColorStop(0.4, `rgba(${moonColor},0.25)`);
+      halo.addColorStop(1, `rgba(${moonColor},0)`);
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(moonX, moonY, 110, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(${moonColor},0.95)`;
+      ctx.beginPath(); ctx.arc(moonX, moonY, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 4. 遠景山脈視差層
+      ctx.save();
+      ctx.fillStyle = currentZoneId === 'wild' ? 'rgba(6, 78, 59, 0.5)' : (currentZoneId === 'boss_shadow' ? 'rgba(56, 7, 20, 0.6)' : (currentZoneId === 'boss_ice' ? 'rgba(12, 74, 110, 0.5)' : 'rgba(15, 23, 42, 0.55)'));
+      ctx.beginPath(); ctx.moveTo(0, GROUND_Y);
+      const offset1 = -(cameraX * 0.16) % 300;
+      for (let x = offset1 - 300; x <= canvas.width + 300; x += 150) {
+        const peak = 290 + Math.sin(x * 0.015) * 45;
+        ctx.lineTo(x + 75, peak);
+        ctx.lineTo(x + 150, 390);
+      }
+      ctx.lineTo(canvas.width, GROUND_Y); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // 5. 中景剪影（主城塔樓 / 森林大樹 / 秘境石柱）
+      ctx.save();
+      const offset2 = -(cameraX * 0.35) % 240;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      for (let x = offset2 - 240; x <= canvas.width + 240; x += 240) {
+        if (currentZoneId === 'village') {
+          // 屋簷與塔樓剪影
+          ctx.fillRect(x + 40, GROUND_Y - 120, 80, 120);
+          ctx.beginPath(); ctx.moveTo(x + 28, GROUND_Y - 120); ctx.lineTo(x + 80, GROUND_Y - 165); ctx.lineTo(x + 132, GROUND_Y - 120); ctx.closePath(); ctx.fill();
+          ctx.fillRect(x + 160, GROUND_Y - 85, 55, 85);
+        } else if (currentZoneId === 'wild') {
+          // 巨樹剪影
+          ctx.fillRect(x + 70, GROUND_Y - 150, 16, 150);
+          ctx.beginPath(); ctx.arc(x + 78, GROUND_Y - 160, 48, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x + 110, GROUND_Y - 135, 34, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // 秘境/鬥獸場古柱剪影
+          ctx.fillRect(x + 60, GROUND_Y - 190, 28, 190);
+          ctx.fillRect(x + 50, GROUND_Y - 198, 48, 14);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawAmbientParticles(zone) {
+      ctx.save();
+      ctx.fillStyle = zone.ambientColor || 'rgba(255,255,255,0.6)';
+      for (const ap of ambientParticles) {
+        ap.x += ap.vx + (currentZoneId === 'boss_ice' ? -0.3 : 0);
+        ap.y += currentZoneId === 'boss_shadow' ? -Math.abs(ap.vy) - 0.35 : (currentZoneId === 'boss_ice' ? Math.abs(ap.vy) + 0.5 : ap.vy * 0.4);
+        if (ap.x < 0) ap.x = canvas.width;
+        if (ap.x > canvas.width) ap.x = 0;
+        if (ap.y < 0) ap.y = GROUND_Y;
+        if (ap.y > GROUND_Y) ap.y = 0;
+        ctx.globalAlpha = ap.alpha * (0.6 + 0.4 * Math.sin(worldTime * 0.05 + ap.x));
+        ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
     function drawArticulatedStickman(ent, color, isPlayer) {
       const scale = ent.scale || 1, { x, y, facing, walkCycle, hurtTimer } = ent;
       const stroke = hurtTimer > 0 ? '#fff' : (ent.slowTimer > 0 ? '#67e8f9' : color);
@@ -1176,7 +1270,18 @@
       const hipX = 0, hipY = -30 + bob, shoulderX = moving ? 3 : 0, shoulderY = -58 + bob;
       const legStride = moving ? Math.sin(phase) * 15 : 0, armSwing = moving ? Math.sin(phase) * 14 : 0;
 
+      // 腳底動態接觸陰影（跳越高陰影越小）
+      const airDist = Math.max(0, GROUND_Y - y);
+      if (y <= GROUND_Y + 2) {
+        ctx.save();
+        const shR = Math.max(8, 22 * scale - airDist * 0.06);
+        ctx.fillStyle = `rgba(0,0,0,${Math.max(0.15, 0.45 - airDist * 0.002)})`;
+        ctx.beginPath(); ctx.ellipse(x, y + 2, shR, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
       ctx.save(); ctx.translate(x, y); ctx.scale(facing * scale, scale);
+      if (isPlayer || (ent.type && ent.type.startsWith('boss'))) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
       ctx.strokeStyle = stroke; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX - legStride * 0.55 + 3, hipY + 15); ctx.lineTo(hipX - legStride, 0); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(shoulderX + armSwing * 0.5 - 2, shoulderY + 13); ctx.lineTo(shoulderX + armSwing * 0.8 + 4, shoulderY + 22); ctx.stroke();
@@ -1203,9 +1308,9 @@
       ctx.restore();
 
       if (!isPlayer) {
-        const w = ent.type && ent.type.startsWith('boss') ? 90 : 48, topY = y - 92 * scale;
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(x - w / 2, topY, w, 6);
-        ctx.fillStyle = color; ctx.fillRect(x - w / 2, topY, w * Math.max(0, ent.hp / ent.maxHp), 6);
+        const w = ent.type && ent.type.startsWith('boss') ? 96 : 50, topY = y - 92 * scale;
+        ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(x - w / 2, topY, w, 7);
+        ctx.fillStyle = color; ctx.fillRect(x - w / 2 + 1, topY + 1, (w - 2) * Math.max(0, ent.hp / ent.maxHp), 5);
         if (ent.name) {
           const elIcon = ent.element && ELEMENTS[ent.element] ? ELEMENTS[ent.element].icon : '';
           const auraIcon = ent.aura && ELEMENTS[ent.aura] ? ` [${ELEMENTS[ent.aura].icon}]` : '';
@@ -1219,9 +1324,11 @@
       if (ch.opened) return;
       const unlocked = isChestUnlocked(ch.id);
       ctx.save();
+      if (unlocked) { ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 14 + Math.sin(worldTime * 0.1) * 6; }
       ctx.fillStyle = '#451a03'; ctx.fillRect(ch.x - 20, GROUND_Y - 30, 40, 30);
       ctx.strokeStyle = unlocked ? '#4ade80' : ch.color; ctx.lineWidth = 3; ctx.strokeRect(ch.x - 20, GROUND_Y - 30, 40, 30);
       ctx.fillStyle = ch.color; ctx.fillRect(ch.x - 20, GROUND_Y - 18, 40, 6);
+      ctx.shadowBlur = 0;
       ctx.fillStyle = unlocked ? '#4ade80' : '#f87171'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(unlocked ? `${ch.tier} [E 開啟]` : `🔒 ${ch.tier} (擊敗守衛)`, ch.x, GROUND_Y - 40);
       ctx.restore();
@@ -1243,7 +1350,6 @@
       ctx.restore();
     }
 
-    // ===== 畫面左下角：4 人小隊即時切換 HUD =====
     function drawTeamHud() {
       const startX = 18, y = canvas.height - 54;
       for (let i = 0; i < saveData.team.length; i++) {
@@ -1407,6 +1513,7 @@
     }
 
     function update() {
+      worldTime++;
       if (appMode !== 'playing') return;
       if (ultCutscene) { ultCutscene.timer--; if (ultCutscene.timer <= 0) ultCutscene = null; }
       if (judgeCutscene) { judgeCutscene.timer--; if (judgeCutscene.timer <= 0) judgeCutscene = null; }
@@ -1415,7 +1522,6 @@
       const zone = ZONES[currentZoneId];
       if (isCharging && chargeFrames < CHARGE_LV3_FRAMES + 10) chargeFrames++;
 
-      // 衝刺與體力回復
       if (player.dashCooldown > 0) player.dashCooldown--;
       if (player.dashTimer > 0) {
         player.dashTimer--;
@@ -1546,18 +1652,45 @@
       const zone = ZONES[currentZoneId];
       ctx.save();
       if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, zone.skyTop); grad.addColorStop(1, zone.skyBottom);
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 1. 多層視差精美背景
+      drawParallaxBackground(zone);
+      drawAmbientParticles(zone);
 
       ctx.save(); ctx.translate(-cameraX, 0);
-      for (const p of zone.platforms) { ctx.fillStyle = zone.groundColor; ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = zone.edgeColor; ctx.fillRect(p.x, p.y, p.w, 4); }
-      ctx.fillStyle = zone.groundColor; ctx.fillRect(0, GROUND_Y, zone.width, canvas.height - GROUND_Y);
-      ctx.fillStyle = zone.edgeColor; ctx.fillRect(0, GROUND_Y, zone.width, 4);
-      for (const pt of zone.portals) {
-        ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, GROUND_Y - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, GROUND_Y - 98); ctx.textAlign = 'left';
+
+      // 2. 立體發光平台
+      for (const p of zone.platforms) {
+        const pg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+        pg.addColorStop(0, zone.groundColor);
+        pg.addColorStop(1, '#090d16');
+        ctx.fillStyle = pg; ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = zone.edgeColor;
+        ctx.save(); ctx.shadowColor = zone.edgeColor; ctx.shadowBlur = 8;
+        ctx.fillRect(p.x, p.y, p.w, 4); ctx.restore();
       }
+
+      // 3. 立體漸層地面
+      const gg = ctx.createLinearGradient(0, GROUND_Y, 0, canvas.height);
+      gg.addColorStop(0, zone.groundColor);
+      gg.addColorStop(1, '#090d16');
+      ctx.fillStyle = gg; ctx.fillRect(0, GROUND_Y, zone.width, canvas.height - GROUND_Y);
+      ctx.save(); ctx.shadowColor = zone.edgeColor; ctx.shadowBlur = 10;
+      ctx.fillStyle = zone.edgeColor; ctx.fillRect(0, GROUND_Y, zone.width, 4); ctx.restore();
+
+      // 4. 雙層旋轉發光傳送門
+      for (const pt of zone.portals) {
+        ctx.save();
+        ctx.shadowColor = pt.color; ctx.shadowBlur = 18;
+        ctx.strokeStyle = pt.color; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(pt.x, GROUND_Y - 46, 22 + Math.sin(worldTime * 0.08) * 3, 42, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(pt.x, GROUND_Y - 46, 14, 30, worldTime * 0.05, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, GROUND_Y - 102); ctx.textAlign = 'left';
+        ctx.restore();
+      }
+
       for (const npc of zone.npcs) {
         if (npc.require100 && saveData.level < 100) continue;
         drawArticulatedStickman({ x: npc.x, y: GROUND_Y, vx: 0, facing: npc.x > player.x ? -1 : 1, walkCycle: 0, onGround: true, hurtTimer: 0, scale: 1 }, npc.color, false);
@@ -1566,7 +1699,6 @@
       for (const ch of chests) drawChest(ch);
       for (const sw of shockwaves) { ctx.save(); ctx.strokeStyle = `rgba(${sw.color},${sw.alpha})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 
-      // 衝刺殘影
       for (const ai of afterimages) {
         drawPoseStickman(ai.x, ai.y, 1, ai.facing * 0.2, 'dash', ai.color, (ai.life / 12) * 0.45, null);
       }
@@ -1574,11 +1706,20 @@
       if (player) drawArticulatedStickman(player, player.color, true);
       for (const en of enemies) drawArticulatedStickman(en, en.color, false);
       for (const s of slashes) {
-        ctx.save(); ctx.globalAlpha = s.life / s.maxLife; ctx.strokeStyle = s.color; ctx.lineWidth = s.isHammer ? 18 : 10; ctx.lineCap = 'round';
+        ctx.save(); ctx.globalAlpha = s.life / s.maxLife; ctx.strokeStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 12;
+        ctx.lineWidth = s.isHammer ? 18 : 10; ctx.lineCap = 'round';
         ctx.beginPath(); if (s.facing === 1) ctx.arc(s.x, s.y, s.radius, -Math.PI * 0.45, Math.PI * 0.35, false); else ctx.arc(s.x, s.y, s.radius, Math.PI * 1.45, Math.PI * 0.65, true); ctx.stroke(); ctx.restore();
       }
-      for (const p of projectiles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); }
-      for (const ep of enemyProjectiles) { ctx.fillStyle = ep.color || '#f43f5e'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2); ctx.fill(); }
+      for (const p of projectiles) {
+        ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = 12;
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      for (const ep of enemyProjectiles) {
+        ctx.save(); ctx.shadowColor = ep.color || '#f43f5e'; ctx.shadowBlur = 12;
+        ctx.fillStyle = ep.color || '#f43f5e'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
       if (judgeCutscene) drawDynamicJudgeCutscene(judgeCutscene);
       for (const p of particles) { ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / 25); ctx.fillRect(p.x, p.y, 4, 4); }
       ctx.globalAlpha = 1;
@@ -1605,7 +1746,6 @@
         ctx.fillStyle = player.ult >= ULT_MAX && player.ultCooldown === 0 ? '#0f172a' : '#f8fafc'; ctx.font = 'bold 10.5px sans-serif';
         ctx.fillText(player.ultCooldown > 0 ? `ULT CD: ${(player.ultCooldown / 60).toFixed(1)}s` : (player.ult >= ULT_MAX ? `ULT READY! Space` : `ULT: ${player.ult}%`), 26, 51);
 
-        // 體力條（Dash 衝刺專用）
         ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 59, 240, 12);
         ctx.fillStyle = '#2dd4bf';
         ctx.fillRect(20, 61, 236 * (player.stamina / STAMINA_MAX), 8);
