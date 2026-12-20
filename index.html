@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v4.5 — 32-Fighter Tournament & Hidden Titles</title>
+  <title>Stickman World v4.6 — Full Fixed Build</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -127,7 +127,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v4.5</h1>
+    <h1>Stickman Open World — v4.6</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn" data-zone="tutorial">🎓 教學關卡</button>
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
@@ -146,10 +146,11 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v4.5</h2>
+        <h2>🌍 火柴人修仙大世界 v4.6</h2>
         <div class="story-box">
-          📜 <b>鬥獸場 32 人淘汰賽 &amp; 隱藏稱號：</b><br>
-          每次進入鬥獸場需繳付 <b>30 金幣入場券</b>，一路從 <b>32強 → 16強 → 8強 → 準決賽 → 總決賽</b> 淘汰對手！奪冠可解鎖帶<b>真實增幅的隱藏稱號</b>！
+          📜 <b>已修復招募官與 16 種職業技能池：</b><br>
+          • 找 <b>🚩 招募官</b> 可正常招募最多 3 名小兵，帶完整提示。<br>
+          • 找 <b>🧙 導師</b> 可購買、切換各職業右鍵技能，全部 16 招獨立生效！
         </div>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1 · 練氣</span>
@@ -238,7 +239,6 @@
 
     let worldTime = 0, coopEnabled = false, tutorialStep = 0;
 
-    // 鬥獸場 32 人淘汰賽設定
     const ARENA_ENTRY_FEE = 30;
     const ARENA_ROUNDS = [
       { name: '32 強賽', left: 32, hpMult: 1.0, dmg: 10 },
@@ -249,7 +249,6 @@
     ];
     let arenaRoundIdx = 0;
 
-    // 普通稱號（純虛名）與 隱藏稱號（真實屬性增幅）
     const TITLES = [
       { id: 'novice', name: '新晉冒險者', desc: '虛名｜初入江湖' },
       { id: 'forest', name: '森林行者', desc: '虛名｜擊殺 10 隻怪解鎖' },
@@ -365,8 +364,8 @@
       starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', element: 'wood', type: 'ranged', shape: 'arrow', desc: '🌿木｜【唯一追蹤】', baseDamage: 29, baseCap: 125, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360, artName: '流星追月', artPrice: 180, artDesc: '連射4支自動追蹤神箭' }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v45';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v45';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v46';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v46';
     function rollRandomTalent() { return TALENTS[Math.floor(Math.random() * TALENTS.length)].id; }
 
     function defaultSave() {
@@ -472,7 +471,7 @@
         npcs: [
           { id: 'blacksmith', name: '鐵匠 (武器/打磨/武技)', x: 360, color: '#fb923c', icon: '🔨' },
           { id: 'recruit', name: '招募官 (招募小兵/上限3)', x: 700, color: '#38bdf8', icon: '🚩' },
-          { id: 'master', name: '導師 (小隊編組/轉職)', x: 1080, color: '#a855f7', icon: '🧙' },
+          { id: 'master', name: '導師 (小隊/轉職/技能池)', x: 1080, color: '#a855f7', icon: '🧙' },
           { id: 'elder', name: '村長 (補血/鑰匙)', x: 1460, color: '#22c55e', icon: '💚' },
           { id: 'evo', name: '進化導師 (Lv.100)', x: 1960, color: '#facc15', icon: '✨', require100: true }
         ],
@@ -517,7 +516,8 @@
     function createPlayer2() { return { x: player.x - 60, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true, hp: 200, maxHp: 200, speed: 3.7, color: '#a855f7', classId: 'mage', weaponId: 'orb', attackTimer: 0, attackTimerMax: 14, attackCooldown: 0, skillCooldown: 0, dashTimer: 0, dashCooldown: 0, hurtTimer: 0, walkCycle: 0, dropTimer: 0 }; }
 
     function syncActiveMercs() {
-      activeMercs = saveData.mercs.slice(0, 3).map((m, idx) => {
+      if (!player) return;
+      activeMercs = (saveData.mercs || []).slice(0, 3).map((m, idx) => {
         const spec = MERC_TYPES[m.type] || MERC_TYPES.footman;
         return { idx, type: spec.id, name: spec.name, icon: spec.icon, color: spec.color, x: player.x - 45 - idx * 34, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true, hp: m.hp !== undefined ? m.hp : spec.hp, maxHp: spec.hp, dmg: spec.dmg, speed: spec.speed, range: spec.range, cdMax: spec.cd, cd: 20, hurtTimer: 0, walkCycle: 0 };
       });
@@ -593,7 +593,6 @@
     }
 
     function enterZone(zoneId) {
-      // 鬥獸場入場券：每次 30 金幣
       if (zoneId === 'arena' && appMode !== 'login' && currentZoneId !== 'arena') {
         if (saveData.gold < ARENA_ENTRY_FEE) {
           addFloatingText(player.x, player.y - 105, `🔒 鬥獸場入場券需 ${ARENA_ENTRY_FEE} 金幣！`, '#f87171');
@@ -689,7 +688,6 @@
       document.getElementById('profHeaderRight').textContent = `💰 ${saveData.gold}G｜💎材料:${saveData.materials || 0}`;
       document.getElementById('profTalentBox').innerHTML = `✨ <b>隨機天賦：</b>${talent.name} — <span style="color:#c4b5fd;">${talent.desc}</span><br>📜 <b>營救進度：</b>${saveData.rescuedClasses.length}/7 ｜ 🚩 <b>小兵：</b>${saveData.mercs.length}/3`;
 
-      // 稱號與隱藏稱號顯示區
       const titleBox = document.getElementById('profTitleBox');
       const eqT = TITLES.find((t) => t.id === saveData.equippedTitle) || TITLES[0];
       titleBox.innerHTML = `<div style="font-weight:bold;color:#fde047;margin-bottom:4px;">🏷️ 普通稱號（純虛名，點擊切換）：目前【${eqT.name}】</div>`;
@@ -828,15 +826,36 @@
 
       if (npc.id === 'recruit') {
         npcTitle.textContent = '🚩 招募官 — 招募隨行小兵（每隊最多 3 名，死亡永久消失！）';
+        const info = document.createElement('p');
+        info.style.cssText = 'font-size:12px;color:#fbbf24;text-align:center;margin-bottom:8px;';
+        info.textContent = `目前隨行小兵：${saveData.mercs.length} / 3 名（血量歸零永久陣亡）`;
+        npcContent.appendChild(info);
+
         const grid = document.createElement('div'); grid.className = 'option-grid';
         Object.values(MERC_TYPES).forEach((m) => {
           const card = document.createElement('div'); card.className = 'option-card';
           card.innerHTML = `<div class="option-title"><span>${m.icon} ${m.name}</span><span class="badge-price">💰${m.price}</span></div><div class="option-desc">HP:${m.hp}｜ATK:${m.dmg}<br>${m.desc}</div>`;
           const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-team'; btn.style.marginTop = '6px';
-          btn.textContent = saveData.mercs.length >= 3 ? '隊伍已滿 (3/3)' : `招募 ${m.name}`;
-          btn.addEventListener('click', () => {
-            if (saveData.mercs.length >= 3 || saveData.gold < m.price) return;
-            saveData.gold -= m.price; saveData.mercs.push({ type: m.id, hp: m.hp, maxHp: m.hp }); persistSave(); syncActiveMercs(); openNpcMenu(npc);
+          btn.textContent = saveData.mercs.length >= 3 ? '隊伍已滿 (3/3)' : `招募 ${m.name} (💰${m.price})`;
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (saveData.mercs.length >= 3) {
+              shopMsg.style.color = '#f87171';
+              shopMsg.textContent = '隊伍已滿！每隊最多只能招募 3 名小兵！';
+              return;
+            }
+            if (saveData.gold < m.price) {
+              shopMsg.style.color = '#f87171';
+              shopMsg.textContent = `金幣不足！需要 ${m.price} 金幣（目前 ${saveData.gold}）`;
+              return;
+            }
+            saveData.gold -= m.price;
+            saveData.mercs.push({ type: m.id, hp: m.hp, maxHp: m.hp });
+            persistSave();
+            syncActiveMercs();
+            openNpcMenu(npc);
+            shopMsg.style.color = '#4ade80';
+            shopMsg.textContent = `招募成功！「${m.name}」已加入隊伍！`;
           });
           card.appendChild(btn); grid.appendChild(card);
         });
@@ -869,20 +888,58 @@
         });
         npcContent.appendChild(grid);
       } else if (npc.id === 'master') {
-        npcTitle.textContent = '🧙 職業導師 — 已營救英雄與小隊編組';
+        npcTitle.textContent = '🧙 職業導師 — 已營救英雄、小隊編組與技能池';
         const grid = document.createElement('div'); grid.className = 'option-grid';
         Object.values(CLASSES).forEach((cls) => {
           const unlocked = saveData.unlockedClasses.includes(cls.id), inTeam = saveData.team.includes(cls.id);
-          const card = document.createElement('div'); card.className = `option-card ${inTeam ? 'active' : ''}`;
+          const card = document.createElement('div'); card.className = `option-card ${saveData.selectedClass === cls.id ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>${cls.icon} ${cls.name}</span><span style="color:${unlocked ? '#4ade80' : '#f87171'};font-size:10px;">${unlocked ? (inTeam ? '小隊中' : '已營救') : '🔒 被困人質'}</span></div><div class="option-desc">${cls.skillDesc}<br>大招：${cls.ultName}</div>`;
           card.addEventListener('click', () => {
-            if (!unlocked) return;
+            if (!unlocked) {
+              shopMsg.style.color = '#f87171';
+              shopMsg.textContent = `「${cls.name}」尚未營救！請去對應地圖打開牢籠！`;
+              return;
+            }
             if (!saveData.team.includes(cls.id) && saveData.team.length < 4) saveData.team.push(cls.id);
-            saveData.selectedClass = cls.id; player = createPlayer(); player.x = 1080; persistSave(); openNpcMenu(npc);
+            saveData.selectedClass = cls.id; player = createPlayer(); player.x = 1080;
+            persistSave(); openNpcMenu(npc);
+            shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換為：${cls.name}`;
           });
           grid.appendChild(card);
         });
         npcContent.appendChild(grid);
+
+        const curCls = CLASSES[saveData.selectedClass];
+        const skTitle = document.createElement('div');
+        skTitle.style.cssText = 'font-size:13px;font-weight:bold;color:#fde047;margin:6px 0;';
+        skTitle.textContent = `📜「${curCls.name}」技能池（點擊購買或切換右鍵技能）：`;
+        npcContent.appendChild(skTitle);
+
+        const skGrid = document.createElement('div'); skGrid.className = 'option-grid';
+        curCls.skillPool.forEach((skId) => {
+          const sk = SKILLS[skId];
+          const unlocked = saveData.unlockedSkills.includes(skId);
+          const equipped = saveData.selectedSkills[curCls.id] === skId;
+          const card = document.createElement('div'); card.className = `option-card ${equipped ? 'active' : ''}`;
+          card.innerHTML = `<div class="option-title"><span>⚡ ${sk.name}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">${equipped ? '裝備中' : '點擊裝備'}</span>` : `<span class="badge-price">💰 ${sk.price}</span>`}</div><div class="option-desc">${sk.desc}</div>`;
+          card.addEventListener('click', () => {
+            if (unlocked) {
+              saveData.selectedSkills[curCls.id] = skId;
+              persistSave(); openNpcMenu(npc);
+              shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換右鍵技能：${sk.name}`;
+            } else if (saveData.gold >= sk.price) {
+              saveData.gold -= sk.price;
+              saveData.unlockedSkills.push(skId);
+              saveData.selectedSkills[curCls.id] = skId;
+              persistSave(); openNpcMenu(npc);
+              shopMsg.style.color = '#4ade80'; shopMsg.textContent = `學會新技能：${sk.name}！`;
+            } else {
+              shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足，需 ${sk.price} 金幣`;
+            }
+          });
+          skGrid.appendChild(card);
+        });
+        npcContent.appendChild(skGrid);
       } else if (npc.id === 'evo') {
         const cls = CLASSES[saveData.selectedClass], currentEvo = getActiveEvo(cls.id);
         npcTitle.textContent = `✨ 進化導師 — ${cls.name} 覺醒路徑`;
@@ -974,11 +1031,54 @@
 
     function triggerClassSkill() {
       if (player.skillCooldown > 0) return;
-      const cls = CLASSES[player.classId], skId = saveData.selectedSkills[player.classId] || cls.skillPool[0], sk = SKILLS[skId];
-      player.skillCooldown = sk.cd; const dmg = Math.round(48 * getDamageMultiplier());
+      const cls = CLASSES[player.classId];
+      const skId = saveData.selectedSkills[player.classId] || cls.skillPool[0];
+      const sk = SKILLS[skId];
+      player.skillCooldown = sk.cd;
+      const dmg = Math.round(48 * getDamageMultiplier());
       addFloatingText(player.x, player.y - 98, sk.name + '!', sk.color);
-      shockwaves.push({ x: player.x, y: player.y - 40, radius: 22, alpha: 0.9, color: '56,189,248' });
-      for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 220) { en.hp -= Math.round(dmg * triggerElementalReaction(en, cls.element)); if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); } }
+
+      if (skId === 'whirlwind' || skId === 'iron_fist') {
+        shakeTimer = 10; shockwaves.push({ x: player.x, y: player.y - 40, radius: 22, alpha: 0.95, color: '56,189,248' });
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 195) { const m = triggerElementalReaction(en, cls.element); en.hp -= Math.round(dmg * m); en.vx = en.type === 'dummy' ? 0 : (en.x >= player.x ? 1 : -1) * 14; en.vy = en.type === 'dummy' ? 0 : -6; if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); } }
+      } else if (skId === 'charge_slam') {
+        player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.facing * 150));
+        shakeTimer = 10; shockwaves.push({ x: player.x, y: player.y - 40, radius: 20, alpha: 0.95, color: '96,165,250' });
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 180) { const m = triggerElementalReaction(en, cls.element); en.hp -= Math.round(dmg * 1.15 * m); en.hurtTimer = 22; if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); } }
+      } else if (skId === 'frost_field') {
+        shockwaves.push({ x: player.x, y: player.y - 40, radius: 24, alpha: 0.9, color: '168,85,247' });
+        for (const en of enemies) { en.slowTimer = 180; triggerElementalReaction(en, 'water'); }
+      } else if (skId === 'arcane_burst') {
+        for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.2, 1.3, 3, 60, 2, WEAPONS.orb);
+      } else if (skId === 'gale_dash') {
+        player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.facing * 140));
+        fireWeaponProjectile(-0.08, 1.1, 0, 0, 1, WEAPONS.bow); fireWeaponProjectile(0.08, 1.1, 0, 0, 1, WEAPONS.bow);
+      } else if (skId === 'volley_arrow') {
+        for (let i = 0; i < 5; i++) fireWeaponProjectile((i - 2) * 0.14, 1.15, 0, 0, 1, WEAPONS.bow);
+      } else if (skId === 'holy_ward') {
+        player.hp = Math.min(player.maxHp, player.hp + 35);
+        shockwaves.push({ x: player.x, y: player.y - 40, radius: 18, alpha: 0.95, color: '250,204,21' });
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 170 && en.type !== 'dummy') { en.vx = (en.x >= player.x ? 1 : -1) * 12; en.vy = -5; } }
+      } else if (skId === 'holy_smite') {
+        player.shield = Math.min(player.maxShield, player.shield + Math.round(player.maxShield * 0.45));
+        shockwaves.push({ x: player.x, y: player.y - 40, radius: 22, alpha: 0.95, color: '253,224,71' });
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 200) { const m = triggerElementalReaction(en, cls.element); en.hp -= Math.round(dmg * 1.05 * m); if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); } }
+      } else if (skId === 'time_bomb') {
+        fireWeaponProjectile(0, 1.8, 6, 130, 2, WEAPONS.bomb);
+      } else if (skId === 'cluster_bomb') {
+        for (let i = 0; i < 3; i++) fireWeaponProjectile((i - 1) * 0.22, 1.35, 4, 105, 2, WEAPONS.bomb);
+      } else if (skId === 'shadow_drain' || skId === 'chi_wave') {
+        shockwaves.push({ x: player.x, y: player.y - 40, radius: 22, alpha: 0.9, color: '129,140,248' });
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 240) { const m = triggerElementalReaction(en, cls.element); en.hp -= Math.round(dmg * m); player.hp = Math.min(player.maxHp, player.hp + 12); if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); } }
+      } else if (skId === 'void_pull') {
+        shockwaves.push({ x: player.x, y: player.y - 40, radius: 26, alpha: 0.95, color: '99,102,241' });
+        for (const en of enemies) { if (en.type !== 'dummy') en.x += (player.x - en.x) * 0.6; const m = triggerElementalReaction(en, cls.element); en.hp -= Math.round(dmg * 1.1 * m); if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); }
+      } else if (skId === 'thunder_bolt') {
+        shockwaves.push({ x: player.x, y: player.y - 40, radius: 24, alpha: 0.95, color: '250,204,21' });
+        for (const en of enemies) { if (Math.hypot(en.x - player.x, en.y - player.y) < 260) { const m = triggerElementalReaction(en, cls.element); en.hp -= Math.round(dmg * 1.2 * m); en.hurtTimer = 18; if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en); } }
+      } else if (skId === 'storm_chain') {
+        for (let i = 0; i < 4; i++) fireWeaponProjectile((i - 1.5) * 0.14, 1.4, 4, 80, 2, WEAPONS.orb);
+      }
       enemies = enemies.filter((en) => en.hp > 0);
     }
 
@@ -1005,7 +1105,6 @@
           setTimeout(() => { if (currentZoneId === 'arena' && appMode === 'playing') spawnArenaFighter(arenaRoundIdx); }, 700);
           addFloatingText(player.x, player.y - 125, `🎉 晉級！下一輪：${ARENA_ROUNDS[arenaRoundIdx].name}`, '#facc15');
         } else {
-          // 奪得 32 人淘汰賽總冠軍！解鎖隱藏稱號「鬥獸場霸主」
           saveData.gold += 500;
           saveData.materials = (saveData.materials || 0) + 3;
           if (!saveData.hiddenTitles.includes('arena_king')) {
