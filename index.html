@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stickman World v4.6 — Full Fixed Build</title>
+  <title>Stickman World v4.7 — Entry FX, Cosmetics & 15 Weapons</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -62,7 +62,7 @@
       padding: 16px 18px; width: 480px; max-width: 100%;
       box-shadow: 0 12px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
     }
-    .panel-wide { width: 760px; }
+    .panel-wide { width: 780px; }
     .panel h2 { font-size: 17px; color: #7dd3fc; margin-bottom: 8px; text-align: center; }
     .status-bar {
       display: flex; justify-content: space-between; background: #0f172a;
@@ -93,7 +93,7 @@
       flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid #475569;
       background: #0f172a; color: #f8fafc; font-size: 14px; outline: none;
     }
-    .option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; max-height: 310px; overflow-y: auto; }
+    .option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; max-height: 330px; overflow-y: auto; }
     .option-card {
       background: #0f172a; border: 2px solid #334155; border-radius: 8px;
       padding: 8px 10px; cursor: pointer; font-size: 11.5px; line-height: 1.35;
@@ -127,7 +127,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman Open World — v4.6</h1>
+    <h1>Stickman Open World — v4.7</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn" data-zone="tutorial">🎓 教學關卡</button>
       <button class="zone-btn active" data-zone="village">🏰 主城村莊</button>
@@ -146,11 +146,12 @@
     <!-- 登入介面 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v4.6</h2>
+        <h2>🌍 火柴人修仙大世界 v4.7</h2>
         <div class="story-box">
-          📜 <b>已修復招募官與 16 種職業技能池：</b><br>
-          • 找 <b>🚩 招募官</b> 可正常招募最多 3 名小兵，帶完整提示。<br>
-          • 找 <b>🧙 導師</b> 可購買、切換各職業右鍵技能，全部 16 招獨立生效！
+          ✨ <b>v4.7 新內容：</b><br>
+          • <b>入場動畫</b>：進入地圖或切換角色時觸發降臨光柱與衝擊波！<br>
+          • <b>8 大職業標誌性外觀</b>：頭盔冠羽、法師尖帽、天使光環、護目鏡、雷環等。<br>
+          • <b>新增 6 把武器（共 15 把）</b>：雙刃影刀、龍膽亮銀槍、巨型大劍、連發重弩、火焰法杖、迴旋飛鏢！
         </div>
         <div class="status-bar">
           <span style="color:#38bdf8;font-weight:bold;" id="loginLvText">Lv.1 · 練氣</span>
@@ -238,6 +239,7 @@
     const toggleCoopBtn = document.getElementById('toggleCoopBtn');
 
     let worldTime = 0, coopEnabled = false, tutorialStep = 0;
+    let entryAnim = null; // { timer, maxTimer, color }
 
     const ARENA_ENTRY_FEE = 30;
     const ARENA_ROUNDS = [
@@ -352,25 +354,32 @@
       monk: { id: 'monk', name: '體術師', icon: '🥋', element: 'earth', color: '#fb7185', hp: 270, def: 13, speed: 3.9, dmgBase: 0.65, ultName: '八門遁甲', skillDesc: '🪨土｜人質(極寒秘境)', price: 0, skillPool: ['iron_fist', 'chi_wave'], evos: [{ id: 'grandmaster', name: '武學宗師', icon: '🐉', color: '#f43f5e', hpBonus: 220, dmgMult: 1.4, reqKills: 18, desc: '需18殺｜全能宗師' }, { id: 'asura', name: '修羅鬥神', icon: '🔥', color: '#e11d48', hpBonus: 160, dmgMult: 1.55, reqKills: 22, desc: '需22殺｜狂暴體術' }] }
     };
 
+    // ===== 15 把武器（新增 6 把：雙刃影刀、龍膽亮銀槍、巨型大劍、連發重弩、火焰法杖、迴旋飛鏢） =====
     const WEAPONS = {
-      sword: { id: 'sword', name: '鐵劍', icon: '⚔️', element: 'metal', type: 'melee', shape: 'crescent', desc: '⚔️金｜隨手揮砍', baseDamage: 26, baseCap: 56, range: 100, cooldown: 14, color: '#e2e8f0', price: 0, artName: '月牙天衝', artPrice: 60, artDesc: '超大穿透半弧形劍氣' },
-      orb: { id: 'orb', name: '奧術法球', icon: '✨', element: 'water', type: 'ranged', shape: 'orb', desc: '💧水｜能量法球', baseDamage: 20, baseCap: 46, speed: 9.2, cooldown: 14, count: 1, spread: 0, radius: 7, color: '#38bdf8', homing: 0, price: 0, artName: '奧術共振', artPrice: 65, artDesc: '連發5顆環形法球' },
-      bomb: { id: 'bomb', name: '手榴彈', icon: '💣', element: 'fire', type: 'bomb', shape: 'bomb', desc: '🔥火｜拋物線炸彈', baseDamage: 38, baseCap: 88, speed: 8.2, cooldown: 24, count: 1, spread: 0, radius: 10, aoe: 120, color: '#fb923c', homing: 0, price: 70, artName: '連環轟炸', artPrice: 80, artDesc: '拋出3顆高爆手榴彈' },
-      dagger: { id: 'dagger', name: '疾風飛刀', icon: '🗡️', element: 'metal', type: 'ranged', shape: 'knife', desc: '⚔️金｜高速飛刃', baseDamage: 14, baseCap: 38, speed: 12.8, cooldown: 7, count: 1, spread: 0, radius: 5, color: '#e2e8f0', homing: 0, price: 80, artName: '暴雨梨花', artPrice: 85, artDesc: '高速連射6把飛刀' },
-      hammer: { id: 'hammer', name: '雷霆戰鎚', icon: '🔨', element: 'earth', type: 'melee', shape: 'hammer', desc: '🪨土｜隨手重砸', baseDamage: 48, baseCap: 110, range: 124, cooldown: 24, color: '#eab308', price: 150, artName: '震天裂地', artPrice: 110, artDesc: '超大範圍裂地衝擊波' },
-      axe: { id: 'axe', name: '狂戰巨斧', icon: '🪓', element: 'earth', type: 'ranged', shape: 'axe', desc: '🪨土｜迴旋飛斧', baseDamage: 42, baseCap: 102, speed: 7.8, cooldown: 24, count: 1, spread: 0, radius: 12, color: '#eab308', homing: 0, price: 180, artName: '旋風巨斧', artPrice: 120, artDesc: '前後各飛出一把巨斧' },
-      bow: { id: 'bow', name: '三連長弓', icon: '🏹', element: 'wood', type: 'ranged', shape: 'arrow', desc: '🌿木｜扇形3羽箭', baseDamage: 13, baseCap: 44, speed: 11.2, cooldown: 18, count: 3, spread: 0.14, radius: 5, color: '#4ade80', homing: 0, price: 200, artName: '破空箭氣', artPrice: 130, artDesc: '發射巨大的半弧形箭氣' },
-      froststaff: { id: 'froststaff', name: '寒冰法杖', icon: '🔱', element: 'water', type: 'ranged', shape: 'icicle', desc: '💧水｜冰晶長矛', baseDamage: 25, baseCap: 74, speed: 9.6, cooldown: 15, count: 1, spread: 0, radius: 9, color: '#38bdf8', homing: 0, slow: true, price: 240, artName: '冰河世紀', artPrice: 140, artDesc: '扇形5道冰晶減速' },
-      starbow: { id: 'starbow', name: '追星神弓', icon: '🌟', element: 'wood', type: 'ranged', shape: 'arrow', desc: '🌿木｜【唯一追蹤】', baseDamage: 29, baseCap: 125, speed: 10.5, cooldown: 15, count: 1, spread: 0, radius: 8, color: '#fef08a', homing: 0.22, price: 360, artName: '流星追月', artPrice: 180, artDesc: '連射4支自動追蹤神箭' }
+      sword:      { id: 'sword',      name: '鐵劍',       icon: '⚔️', element: 'metal', type: 'melee',  shape: 'crescent', desc: '⚔️金｜隨手揮砍',       baseDamage: 26, baseCap: 56,  range: 100, cooldown: 14, color: '#e2e8f0', price: 0,   artName: '月牙天衝', artPrice: 60,  artDesc: '超大穿透半弧形劍氣' },
+      dualblade:  { id: 'dualblade',  name: '雙刃影刀',   icon: '🗡️', element: 'metal', type: 'melee',  shape: 'crescent', desc: '⚔️金｜極速雙斬',       baseDamage: 22, baseCap: 72,  range: 92,  cooldown: 9,  color: '#c084fc', price: 110, artName: '影舞連斬', artPrice: 95,  artDesc: '發射雙重交叉暗影劍氣' },
+      spear:      { id: 'spear',      name: '龍膽亮銀槍', icon: '🔱', element: 'metal', type: 'melee',  shape: 'crescent', desc: '⚔️金｜超長距離突刺',   baseDamage: 36, baseCap: 96,  range: 155, cooldown: 16, color: '#7dd3fc', price: 190, artName: '百鳥朝鳳', artPrice: 130, artDesc: '連射3道穿透槍芒' },
+      greatsword: { id: 'greatsword', name: '巨型大劍',   icon: '🗡️', element: 'earth', type: 'melee',  shape: 'crescent', desc: '🪨土｜超大範圍重劈',   baseDamage: 54, baseCap: 130, range: 138, cooldown: 26, color: '#fb923c', price: 240, artName: '裂地重斬', artPrice: 150, artDesc: '巨型半弧震地劍氣' },
+      hammer:     { id: 'hammer',     name: '雷霆戰鎚',   icon: '🔨', element: 'earth', type: 'melee',  shape: 'hammer',   desc: '🪨土｜隨手重砸',       baseDamage: 48, baseCap: 110, range: 124, cooldown: 24, color: '#eab308', price: 150, artName: '震天裂地', artPrice: 110, artDesc: '超大範圍裂地衝擊波' },
+      orb:        { id: 'orb',        name: '奧術法球',   icon: '✨', element: 'water', type: 'ranged', shape: 'orb',      desc: '💧水｜能量法球',       baseDamage: 20, baseCap: 46,  speed: 9.2,  cooldown: 14, count: 1, spread: 0,    radius: 7,  color: '#38bdf8', homing: 0,    price: 0,   artName: '奧術共振', artPrice: 65,  artDesc: '連發5顆環形法球' },
+      bomb:       { id: 'bomb',       name: '手榴彈',     icon: '💣', element: 'fire',  type: 'bomb',   shape: 'bomb',     desc: '🔥火｜拋物線炸彈',     baseDamage: 38, baseCap: 88,  speed: 8.2,  cooldown: 24, count: 1, spread: 0,    radius: 10, aoe: 120, color: '#fb923c', homing: 0, price: 70, artName: '連環轟炸', artPrice: 80, artDesc: '拋出3顆高爆手榴彈' },
+      dagger:     { id: 'dagger',     name: '疾風飛刀',   icon: '🔪', element: 'metal', type: 'ranged', shape: 'knife',    desc: '⚔️金｜高速飛刃',       baseDamage: 14, baseCap: 38,  speed: 12.8, cooldown: 7,  count: 1, spread: 0,    radius: 5,  color: '#e2e8f0', homing: 0,    price: 80,  artName: '暴雨梨花', artPrice: 85,  artDesc: '高速連射6把飛刀' },
+      shuriken:   { id: 'shuriken',   name: '迴旋飛鏢',   icon: '💠', element: 'metal', type: 'ranged', shape: 'shuriken', desc: '⚔️金｜旋轉穿透手裡劍', baseDamage: 19, baseCap: 68,  speed: 11.4, cooldown: 11, count: 2, spread: 0.12, radius: 7,  color: '#a5b4fc', homing: 0,    price: 140, artName: '風車手裡劍', artPrice: 100, artDesc: '射出5枚高速手裡劍' },
+      axe:        { id: 'axe',        name: '狂戰巨斧',   icon: '🪓', element: 'earth', type: 'ranged', shape: 'axe',      desc: '🪨土｜迴旋飛斧',       baseDamage: 42, baseCap: 102, speed: 7.8,  cooldown: 24, count: 1, spread: 0,    radius: 12, color: '#eab308', homing: 0,    price: 180, artName: '旋風巨斧', artPrice: 120, artDesc: '前後各飛出一把巨斧' },
+      bow:        { id: 'bow',        name: '三連長弓',   icon: '🏹', element: 'wood',  type: 'ranged', shape: 'arrow',    desc: '🌿木｜扇形3羽箭',      baseDamage: 13, baseCap: 44,  speed: 11.2, cooldown: 18, count: 3, spread: 0.14, radius: 5,  color: '#4ade80', homing: 0,    price: 200, artName: '破空箭氣', artPrice: 130, artDesc: '發射巨大的半弧形箭氣' },
+      crossbow:   { id: 'crossbow',   name: '連發重弩',   icon: '🎯', element: 'wood',  type: 'ranged', shape: 'arrow',    desc: '🌿木｜高速4連弩箭',    baseDamage: 16, baseCap: 82,  speed: 13.0, cooldown: 16, count: 4, spread: 0.08, radius: 5,  color: '#86efac', homing: 0,    price: 260, artName: '箭雨風暴', artPrice: 145, artDesc: '齊射7支高速弩箭' },
+      firestaff:  { id: 'firestaff',  name: '火焰法杖',   icon: '🔥', element: 'fire',  type: 'ranged', shape: 'orb',      desc: '🔥火｜爆裂火球彈',     baseDamage: 30, baseCap: 98,  speed: 9.8,  cooldown: 16, count: 1, spread: 0,    radius: 10, aoe: 95, color: '#f97316', homing: 0, price: 220, artName: '天火燎原', artPrice: 140, artDesc: '連發5顆範圍爆裂火球' },
+      froststaff: { id: 'froststaff', name: '寒冰法杖',   icon: '❄️', element: 'water', type: 'ranged', shape: 'icicle',   desc: '💧水｜冰晶長矛',       baseDamage: 25, baseCap: 74,  speed: 9.6,  cooldown: 15, count: 1, spread: 0,    radius: 9,  color: '#38bdf8', homing: 0, slow: true, price: 240, artName: '冰河世紀', artPrice: 140, artDesc: '扇形5道冰晶減速' },
+      starbow:    { id: 'starbow',    name: '追星神弓',   icon: '🌟', element: 'wood',  type: 'ranged', shape: 'arrow',    desc: '🌿木｜【唯一追蹤】',   baseDamage: 29, baseCap: 125, speed: 10.5, cooldown: 15, count: 1, spread: 0,    radius: 8,  color: '#fef08a', homing: 0.22, price: 360, artName: '流星追月', artPrice: 180, artDesc: '連射4支自動追蹤神箭' }
     };
 
-    const STORAGE_SAVE_KEY = 'stickman_world_save_v46';
-    const STORAGE_LB_KEY = 'stickman_world_lb_v46';
+    const STORAGE_SAVE_KEY = 'stickman_world_save_v47';
+    const STORAGE_LB_KEY = 'stickman_world_lb_v47';
     function rollRandomTalent() { return TALENTS[Math.floor(Math.random() * TALENTS.length)].id; }
 
     function defaultSave() {
       return {
-        name: 'Daniel', gold: 280, level: 1, exp: 0, score: 0, totalKills: 0,
+        name: 'Daniel', gold: 320, level: 1, exp: 0, score: 0, totalKills: 0,
         brokenThroughLv: 0, teleportedAt100: false, bloodlineLv: 1, physiqueLv: 1, talentId: null,
         shadowKeys: 1, iceKeys: 1, materials: 2,
         unlockedClasses: ['warrior'], rescuedClasses: [], team: ['warrior'], mercs: [],
@@ -469,7 +478,7 @@
         name: '🏰 主城村莊', width: 2400, skyTop: '#0f2544', skyBottom: '#1e3a5f', groundColor: '#334155', edgeColor: '#38bdf8', ambientColor: 'rgba(253,224,71,0.7)',
         platforms: [{ x: 260, y: 390, w: 200, h: 14 }, { x: 760, y: 350, w: 220, h: 14 }, { x: 1280, y: 350, w: 220, h: 14 }, { x: 1820, y: 390, w: 200, h: 14 }],
         npcs: [
-          { id: 'blacksmith', name: '鐵匠 (武器/打磨/武技)', x: 360, color: '#fb923c', icon: '🔨' },
+          { id: 'blacksmith', name: '鐵匠 (15把武器/打磨/武技)', x: 360, color: '#fb923c', icon: '🔨' },
           { id: 'recruit', name: '招募官 (招募小兵/上限3)', x: 700, color: '#38bdf8', icon: '🚩' },
           { id: 'master', name: '導師 (小隊/轉職/技能池)', x: 1080, color: '#a855f7', icon: '🧙' },
           { id: 'elder', name: '村長 (補血/鑰匙)', x: 1460, color: '#22c55e', icon: '💚' },
@@ -498,6 +507,12 @@
     let isCharging = false, chargeFrames = 0, hasMouseMoved = false, mouseWorldX = 600, mouseWorldY = GROUND_Y - 52;
     let ultCutscene = null, judgeCutscene = null;
     const CHARGE_LV2_FRAMES = 24, CHARGE_LV3_FRAMES = 58;
+
+    function triggerEntryAnim(color) {
+      entryAnim = { timer: 32, maxTimer: 32, color: color || '#38bdf8' };
+      shockwaves.push({ x: player.x, y: player.y - 12, radius: 16, alpha: 0.95, color: '56,189,248' });
+      spawnSparks(player.x, player.y - 28, color || '#38bdf8', 18);
+    }
 
     function createPlayer() {
       const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass), maxHp = getMaxHpForClass(cls.id);
@@ -556,7 +571,7 @@
       player.maxHp = newMax; player.hp = Math.max(1, Math.min(newMax, partyHp[targetCid]));
       player.maxShield = Math.round(newMax * 0.3); player.shield = Math.min(player.shield, player.maxShield);
       player.invincibleTimer = Math.max(player.invincibleTimer, 22); persistSave();
-      shockwaves.push({ x: player.x, y: player.y - 40, radius: 14, alpha: 0.9, color: '56,189,248' });
+      triggerEntryAnim(cls.color);
       addFloatingText(player.x, player.y - 102, `🔄 [${slotIndex + 1}] ${ELEMENTS[cls.element].icon}${cls.name} 上場!`, cls.color);
     }
 
@@ -578,10 +593,15 @@
       player.attackTimer = 18; player.attackTimerMax = 18; shakeTimer = 12;
       addFloatingText(player.x, player.y - 105, `🔥 武技·${wp.artName}!`, wp.color);
       if (wp.id === 'sword') fireWeaponProjectile(0, 2.3, 18, 0, 3, { ...wp, shape: 'crescent', speed: 12.5, radius: 28, color: '#38bdf8', homing: 0 });
+      else if (wp.id === 'dualblade') { fireWeaponProjectile(-0.08, 1.8, 12, 0, 3, { ...wp, shape: 'crescent', speed: 13.5, radius: 22, color: '#c084fc', homing: 0 }); fireWeaponProjectile(0.08, 1.8, 12, 0, 3, { ...wp, shape: 'crescent', speed: 13.5, radius: 22, color: '#e879f9', homing: 0 }); }
+      else if (wp.id === 'spear') { for (let i = -1; i <= 1; i++) fireWeaponProjectile(i * 0.08, 1.9, 10, 0, 3, { ...wp, shape: 'crescent', speed: 14.5, radius: 22, color: '#7dd3fc', homing: 0 }); }
+      else if (wp.id === 'greatsword') fireWeaponProjectile(0, 2.8, 26, 90, 3, { ...wp, shape: 'crescent', speed: 11.2, radius: 36, color: '#fb923c', homing: 0 });
       else if (wp.id === 'bow') fireWeaponProjectile(0, 2.4, 22, 0, 3, { ...wp, shape: 'crescent', speed: 13.5, radius: 32, color: '#4ade80', homing: 0 });
-      else if (wp.id === 'orb') { for (let i = -2; i <= 2; i++) fireWeaponProjectile(i * 0.16, 1.4, 4, 40, 2, wp); }
+      else if (wp.id === 'crossbow') { for (let i = -3; i <= 3; i++) fireWeaponProjectile(i * 0.06, 1.4, 2, 0, 2, { ...wp, shape: 'arrow', speed: 14.0 }); }
+      else if (wp.id === 'orb' || wp.id === 'firestaff') { for (let i = -2; i <= 2; i++) fireWeaponProjectile(i * 0.16, 1.45, 4, wp.aoe || 40, 2, wp); }
       else if (wp.id === 'bomb') { for (let i = -1; i <= 1; i++) fireWeaponProjectile(i * 0.2, 1.8, 6, 145, 2, wp); }
       else if (wp.id === 'dagger') { for (let i = 0; i < 6; i++) fireWeaponProjectile((i - 2.5) * 0.08, 1.25, 0, 0, 1, wp); }
+      else if (wp.id === 'shuriken') { for (let i = -2; i <= 2; i++) fireWeaponProjectile(i * 0.12, 1.35, 2, 0, 2, { ...wp, shape: 'shuriken' }); }
       else if (wp.id === 'hammer') {
         shockwaves.push({ x: player.x, y: player.y - 18, radius: 32, alpha: 1, color: '234,179,8' });
         const dmg = computeCappedDamage(wp.id, 2.5);
@@ -616,6 +636,7 @@
       syncActiveMercs();
       enemies = []; chests = []; hostages = []; projectiles = []; enemyProjectiles = []; slashes = []; particles = []; shockwaves = []; floatingTexts = []; afterimages = [];
       ultCutscene = null; judgeCutscene = null; cameraX = 0; spawnTimer = 55;
+      triggerEntryAnim(CLASSES[saveData.selectedClass].color);
 
       (HOSTAGE_MAP[zoneId] || []).forEach((h) => { if (!saveData.unlockedClasses.includes(h.classId)) hostages.push({ classId: h.classId, x: h.x, rescued: false }); });
 
@@ -679,7 +700,7 @@
 
     function openProfilePanel() { if (appMode === 'login') return; appMode = 'profile'; profMsg.textContent = ''; renderProfilePanel(); npcOverlay.classList.add('hidden'); profileOverlay.classList.remove('hidden'); }
     function renderProfilePanel() {
-      const cls = CLASSES[saveData.selectedClass], evo = getActiveEvo(saveData.selectedClass), wp = WEAPONS[saveData.selectedWeapon];
+      const cls = CLASSES[saveData.selectedClass], wp = WEAPONS[saveData.selectedWeapon];
       const sk = SKILLS[saveData.selectedSkills[cls.id] || cls.skillPool[0]], el = ELEMENTS[cls.element], talent = getTalentObj(), realm = getRealmName(saveData.level);
       const bloodCost = 60 + (saveData.bloodlineLv - 1) * 40, physCost = 60 + (saveData.physiqueLv - 1) * 40;
       const sharpLv = (saveData.weaponSharp && saveData.weaponSharp[wp.id]) || 0, hasArt = saveData.unlockedWeaponArts.includes(wp.id);
@@ -839,29 +860,17 @@
           btn.textContent = saveData.mercs.length >= 3 ? '隊伍已滿 (3/3)' : `招募 ${m.name} (💰${m.price})`;
           btn.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            if (saveData.mercs.length >= 3) {
-              shopMsg.style.color = '#f87171';
-              shopMsg.textContent = '隊伍已滿！每隊最多只能招募 3 名小兵！';
-              return;
-            }
-            if (saveData.gold < m.price) {
-              shopMsg.style.color = '#f87171';
-              shopMsg.textContent = `金幣不足！需要 ${m.price} 金幣（目前 ${saveData.gold}）`;
-              return;
-            }
-            saveData.gold -= m.price;
-            saveData.mercs.push({ type: m.id, hp: m.hp, maxHp: m.hp });
-            persistSave();
-            syncActiveMercs();
-            openNpcMenu(npc);
-            shopMsg.style.color = '#4ade80';
-            shopMsg.textContent = `招募成功！「${m.name}」已加入隊伍！`;
+            if (saveData.mercs.length >= 3) { shopMsg.style.color = '#f87171'; shopMsg.textContent = '隊伍已滿！每隊最多只能招募 3 名小兵！'; return; }
+            if (saveData.gold < m.price) { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足！需要 ${m.price} 金幣（目前 ${saveData.gold}）`; return; }
+            saveData.gold -= m.price; saveData.mercs.push({ type: m.id, hp: m.hp, maxHp: m.hp });
+            persistSave(); syncActiveMercs(); openNpcMenu(npc);
+            shopMsg.style.color = '#4ade80'; shopMsg.textContent = `招募成功！「${m.name}」已加入隊伍！`;
           });
           card.appendChild(btn); grid.appendChild(card);
         });
         npcContent.appendChild(grid);
       } else if (npc.id === 'blacksmith') {
-        npcTitle.textContent = '🔨 鐵匠舖 — 打造武器、打磨上限與購買武技';
+        npcTitle.textContent = '🔨 鐵匠舖 — 15 把武器、打磨上限與購買武技';
         const grid = document.createElement('div'); grid.className = 'option-grid';
         Object.values(WEAPONS).forEach((wp) => {
           const unlocked = saveData.unlockedWeapons.includes(wp.id), active = unlocked && saveData.selectedWeapon === wp.id;
@@ -895,11 +904,7 @@
           const card = document.createElement('div'); card.className = `option-card ${saveData.selectedClass === cls.id ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>${cls.icon} ${cls.name}</span><span style="color:${unlocked ? '#4ade80' : '#f87171'};font-size:10px;">${unlocked ? (inTeam ? '小隊中' : '已營救') : '🔒 被困人質'}</span></div><div class="option-desc">${cls.skillDesc}<br>大招：${cls.ultName}</div>`;
           card.addEventListener('click', () => {
-            if (!unlocked) {
-              shopMsg.style.color = '#f87171';
-              shopMsg.textContent = `「${cls.name}」尚未營救！請去對應地圖打開牢籠！`;
-              return;
-            }
+            if (!unlocked) { shopMsg.style.color = '#f87171'; shopMsg.textContent = `「${cls.name}」尚未營救！請去對應地圖打開牢籠！`; return; }
             if (!saveData.team.includes(cls.id) && saveData.team.length < 4) saveData.team.push(cls.id);
             saveData.selectedClass = cls.id; player = createPlayer(); player.x = 1080;
             persistSave(); openNpcMenu(npc);
@@ -923,19 +928,9 @@
           const card = document.createElement('div'); card.className = `option-card ${equipped ? 'active' : ''}`;
           card.innerHTML = `<div class="option-title"><span>⚡ ${sk.name}</span>${unlocked ? `<span style="color:#4ade80;font-size:10px;">${equipped ? '裝備中' : '點擊裝備'}</span>` : `<span class="badge-price">💰 ${sk.price}</span>`}</div><div class="option-desc">${sk.desc}</div>`;
           card.addEventListener('click', () => {
-            if (unlocked) {
-              saveData.selectedSkills[curCls.id] = skId;
-              persistSave(); openNpcMenu(npc);
-              shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換右鍵技能：${sk.name}`;
-            } else if (saveData.gold >= sk.price) {
-              saveData.gold -= sk.price;
-              saveData.unlockedSkills.push(skId);
-              saveData.selectedSkills[curCls.id] = skId;
-              persistSave(); openNpcMenu(npc);
-              shopMsg.style.color = '#4ade80'; shopMsg.textContent = `學會新技能：${sk.name}！`;
-            } else {
-              shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足，需 ${sk.price} 金幣`;
-            }
+            if (unlocked) { saveData.selectedSkills[curCls.id] = skId; persistSave(); openNpcMenu(npc); shopMsg.style.color = '#38bdf8'; shopMsg.textContent = `已切換右鍵技能：${sk.name}`; }
+            else if (saveData.gold >= sk.price) { saveData.gold -= sk.price; saveData.unlockedSkills.push(skId); saveData.selectedSkills[curCls.id] = skId; persistSave(); openNpcMenu(npc); shopMsg.style.color = '#4ade80'; shopMsg.textContent = `學會新技能：${sk.name}！`; }
+            else { shopMsg.style.color = '#f87171'; shopMsg.textContent = `金幣不足，需 ${sk.price} 金幣`; }
           });
           skGrid.appendChild(card);
         });
@@ -1025,7 +1020,7 @@
       player.attackCooldown = wp.cooldown + (level === 3 ? 8 : (level === 2 ? 4 : 0));
       if (wp.type === 'melee') { performMeleeAttack(level, wp); return; }
       const dmgMult = level === 3 ? 2.6 : (level === 2 ? 1.65 : 1);
-      const shotCount = level === 3 && wp.id === 'bow' ? 5 : (level === 2 && wp.id === 'bow' ? 4 : wp.count);
+      const shotCount = level === 3 && (wp.id === 'bow' || wp.id === 'crossbow') ? 5 : (level === 2 && wp.id === 'bow' ? 4 : wp.count);
       for (let i = 0; i < shotCount; i++) { const offset = shotCount === 1 ? 0 : (i - (shotCount - 1) / 2) * wp.spread; fireWeaponProjectile(offset, dmgMult, level === 3 ? 12 : (level === 2 ? 4 : 0), level === 3 ? 120 : (level === 2 ? 70 : (wp.aoe || 0)), level, wp); }
     }
 
@@ -1137,6 +1132,47 @@
       ent.x = Math.max(36, Math.min(zone.width - 36, ent.x));
     }
 
+    // ===== 8 大職業標誌性外觀 =====
+    function drawClassCosmetic(cid, headX, headY) {
+      ctx.save();
+      if (cid === 'warrior') {
+        // 藍色戰士頭盔羽飾
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(headX - 4, headY - 10); ctx.lineTo(headX - 10, headY - 22); ctx.lineTo(headX + 2, headY - 14); ctx.stroke();
+      } else if (cid === 'mage') {
+        // 紫色尖頂法師帽
+        ctx.fillStyle = '#7e22ce'; ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(headX - 13, headY - 8); ctx.lineTo(headX + 13, headY - 8); ctx.lineTo(headX - 2, headY - 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (cid === 'archer') {
+        // 翠綠精靈羽帽
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(headX - 8, headY - 8); ctx.quadraticCurveTo(headX - 18, headY - 18, headX - 22, headY - 6); ctx.stroke();
+      } else if (cid === 'paladin') {
+        // 神聖金色光環
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(headX, headY - 19, 12, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (cid === 'bomber') {
+        // 橘色爆破護目鏡
+        ctx.fillStyle = '#fb923c'; ctx.fillRect(headX - 9, headY - 5, 18, 6);
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(headX - 5, headY - 4, 5, 4); ctx.fillRect(headX + 2, headY - 4, 5, 4);
+      } else if (cid === 'darkmage') {
+        // 暗影雙角
+        ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(headX - 6, headY - 8); ctx.lineTo(headX - 12, headY - 22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(headX + 6, headY - 8); ctx.lineTo(headX + 12, headY - 22); ctx.stroke();
+      } else if (cid === 'thunderer') {
+        // 背後雷電光環
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(headX - 6, headY + 12, 18, 0, Math.PI * 2); ctx.stroke();
+      } else if (cid === 'monk') {
+        // 紅色武術頭帶
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(headX - 10, headY - 3); ctx.lineTo(headX + 10, headY - 3); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(headX - 10, headY - 3); ctx.lineTo(headX - 20, headY + 4); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function drawArticulatedStickman(ent, color, isPlayer) {
       const scale = ent.scale || 1, { x, y, facing, walkCycle, hurtTimer } = ent;
       const stroke = hurtTimer > 0 ? '#fff' : (ent.slowTimer > 0 ? '#67e8f9' : color);
@@ -1154,6 +1190,7 @@
       ctx.beginPath(); ctx.moveTo(chestX, chestY); ctx.lineTo(chestX + armSwing * 0.5 - 3, chestY + 12); ctx.lineTo(chestX + armSwing * 0.8 + 4, chestY + 23); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(pelvisX, pelvisY); ctx.lineTo(waistX, waistY); ctx.lineTo(chestX, chestY); ctx.lineTo(neckX, neckY); ctx.stroke();
       ctx.beginPath(); ctx.arc(headX, headY, 10.5, 0, Math.PI * 2); ctx.stroke();
+      if (ent.classId) drawClassCosmetic(ent.classId, headX, headY);
       ctx.beginPath(); ctx.moveTo(pelvisX, pelvisY); ctx.lineTo(pelvisX + stride * 0.55 + 4, pelvisY + 15); ctx.lineTo(pelvisX + stride, -2); ctx.lineTo(pelvisX + stride + 5, 0); ctx.stroke();
       let elbX, elbY, handX, handY, weaponAngle;
       if (isPlayer && ent.attackTimer > 0) { const t = 1 - ent.attackTimer / (ent.attackTimerMax || 14), sa = -1.6 + t * 2.5; elbX = chestX + Math.cos(sa - 0.25) * 16; elbY = chestY + Math.sin(sa - 0.25) * 16; handX = elbX + Math.cos(sa) * 16; handY = elbY + Math.sin(sa) * 16; weaponAngle = sa; }
@@ -1164,7 +1201,9 @@
         const wp = WEAPONS[ent.weaponId]; ctx.save(); ctx.translate(handX, handY); ctx.rotate(weaponAngle);
         ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.stroke();
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(6, 6); ctx.stroke();
-        ctx.strokeStyle = wp.color; ctx.lineWidth = wp.id === 'hammer' ? 8 : 4; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(wp.id === 'hammer' ? 38 : 48, 0); ctx.stroke(); ctx.restore();
+        const len = wp.id === 'spear' ? 70 : (wp.id === 'greatsword' ? 62 : (wp.id === 'hammer' ? 38 : 48));
+        ctx.strokeStyle = wp.color; ctx.lineWidth = wp.id === 'hammer' ? 9 : (wp.id === 'greatsword' ? 7 : 4);
+        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(len, 0); ctx.stroke(); ctx.restore();
       }
       if (isPlayer && ent.shield > 0) { ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -42, 42, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
       if (isPlayer && ent.invincibleTimer > 0) { ctx.save(); ctx.strokeStyle = 'rgba(250,204,21,0.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -42, 48 + Math.sin(ent.invincibleTimer * 0.5) * 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
@@ -1181,7 +1220,7 @@
     function drawHostageCage(h) {
       if (h.rescued) return;
       const cls = CLASSES[h.classId];
-      drawArticulatedStickman({ x: h.x, y: GROUND_Y, vx: 0, facing: -1, walkCycle: 0, onGround: true, hurtTimer: 0, scale: 0.95 }, cls.color, false);
+      drawArticulatedStickman({ x: h.x, y: GROUND_Y, vx: 0, facing: -1, walkCycle: 0, onGround: true, hurtTimer: 0, scale: 0.95, classId: h.classId }, cls.color, false);
       ctx.save(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.strokeRect(h.x - 28, GROUND_Y - 90, 56, 90);
       for (let i = -14; i <= 14; i += 14) { ctx.beginPath(); ctx.moveTo(h.x + i, GROUND_Y - 90); ctx.lineTo(h.x + i, GROUND_Y); ctx.stroke(); }
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`🔒 人質: ${cls.icon}${cls.name} [E 營救]`, h.x, GROUND_Y - 102); ctx.restore();
@@ -1192,6 +1231,7 @@
       if (p.shape === 'crescent') { const r = Math.max(20, p.radius); ctx.strokeStyle = p.color; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-r * 0.45, 0, r, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-r * 0.45, 0, r, -Math.PI * 0.36, Math.PI * 0.36); ctx.stroke(); }
       else if (p.shape === 'arrow') { ctx.strokeStyle = p.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(12, 0); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill(); }
       else if (p.shape === 'knife') { ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, -4); ctx.lineTo(-6, 0); ctx.lineTo(-10, 4); ctx.closePath(); ctx.fill(); }
+      else if (p.shape === 'shuriken') { ctx.rotate(worldTime * 0.5); ctx.fillStyle = p.color; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(12, 0); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill(); } }
       else if (p.shape === 'axe') { ctx.rotate(worldTime * 0.35); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.stroke(); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(6, 0, 11, -1.2, 1.2); ctx.fill(); }
       else if (p.shape === 'icicle') { ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-12, -6); ctx.lineTo(-6, 0); ctx.lineTo(-12, 6); ctx.closePath(); ctx.fill(); }
       else if (p.shape === 'bomb') { ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 0, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = p.color; ctx.lineWidth = 2.5; ctx.stroke(); }
@@ -1280,6 +1320,7 @@
     function update() {
       worldTime++;
       if (appMode !== 'playing') return;
+      if (entryAnim) { entryAnim.timer--; if (entryAnim.timer <= 0) entryAnim = null; }
       if (ultCutscene) { ultCutscene.timer--; if (ultCutscene.timer <= 0) ultCutscene = null; }
       if (judgeCutscene) { judgeCutscene.timer--; if (judgeCutscene.timer <= 0) judgeCutscene = null; }
       if (hitStop > 0) { hitStop--; return; }
@@ -1375,7 +1416,7 @@
             addFloatingText(en.x, en.y - 80, `-${Math.round(proj.damage * m)}`, proj.color);
             if (en.hp <= 0 && en.type !== 'dummy') handleEnemyDefeated(en);
             player.ult = Math.min(ULT_MAX, player.ult + 6);
-            if (proj.shape !== 'crescent') { proj.life = 0; break; }
+            if (proj.shape !== 'crescent' && proj.shape !== 'shuriken') { proj.life = 0; break; }
           }
         }
       }
@@ -1423,6 +1464,19 @@
       for (const ch of chests) drawChest(ch);
       for (const sw of shockwaves) { ctx.save(); ctx.strokeStyle = `rgba(${sw.color},${sw.alpha})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
       for (const ai of afterimages) drawPoseStickman(ai.x, ai.y, 1, ai.facing * 0.2, 'dash', ai.color, (ai.life / 12) * 0.45, null);
+
+      // 入場降臨光柱動畫
+      if (entryAnim && player) {
+        const a = entryAnim.timer / entryAnim.maxTimer;
+        ctx.save();
+        ctx.fillStyle = entryAnim.color;
+        ctx.globalAlpha = 0.5 * a;
+        ctx.fillRect(player.x - 36 * a, 0, 72 * a, player.y);
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.8 * a;
+        ctx.fillRect(player.x - 10 * a, 0, 20 * a, player.y);
+        ctx.restore();
+      }
 
       for (const m of activeMercs) {
         drawArticulatedStickman({ ...m, scale: 0.78 }, m.color, false);
