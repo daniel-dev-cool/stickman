@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.0 — Weapon-Coupled Skills, Ranged Limits & Bow Parabola</title>
+  <title>Stickman World v6.1 — Hidden Talent & Awakening Stones</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,13 +70,14 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.0 — Weapon-Coupled Skills, Ranged Limits & Bow Parabola</h1>
+    <h1>Stickman World v6.1 — Hidden Talent & Awakening Stones</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
       <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
       <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 10位角色 (H)</button>
+      <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;" id="openTalentBtn">✨ 天賦覺醒 (T)</button>
       <button class="zone-btn btn-green" id="openMinigameBtn">🎮 小遊戲</button>
       <button class="zone-btn btn-purple" id="openProfileBtn">👤 背包/裝備/武技 (C)</button>
     </div>
@@ -88,15 +89,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.0</h2>
+        <h2>🌍 火柴人修仙大世界 v6.1</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>天生技能華麗重製（新）</b>：10 位角色天生自帶不可更換的 <kbd>E</kbd>/<kbd>Q</kbd> 技能，施放時<b>手中武器隨動作揮舞／舉天／重砸</b>並觸發專屬視覺特效（聖劍天降、雷神天雷、蒼龍貫天、天火隕石、萬箭齊發等）！<br>
-          • <b>法器／弓箭射程與弓箭拋物線（新）</b>：法器與弓箭皆具真實攻擊距離（地面淡色射程圈）；<b>弓箭普攻走明顯拋物線軌跡</b>，長按蓄力狙擊箭則為高速低弧度遠距貫穿！<br>
-          • <b>武技替換重擊</b>：五大類武技同類互斥、異類共存，研習後替換對應類長按重擊。
+          • <b>隱藏天賦與覺醒石（新）</b>：進場隨機發放 <b>1 個隱藏天賦</b>（覺醒前完全不可見！）。天賦與覺醒石皆分為 <b>普通 / 精英 / 聖 / 神</b> 四品階，<b>僅能透過野外怪物與鬥獸場 Boss 掉落取得</b>。使用品階足夠的覺醒石即可覺醒，品階不足則失敗並消耗覺醒石！<br>
+          • <b>天生技能華麗演出</b>：10 位角色天生 <kbd>E</kbd>/<kbd>Q</kbd> 技能搭配手中武器聯動動畫特效。<br>
+          • <b>法器／弓箭射程與拋物線</b>：射程圈限制＋弓箭拋物線彈道；武技同類互斥、異類共存替換重擊。
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -120,6 +121,21 @@
         <div class="option-grid" id="heroesGrid"></div>
         <div class="msg" id="heroesMsg"></div>
         <button id="closeHeroesBtn" class="btn btn-secondary">關閉角色殿堂 (Esc / H)</button>
+      </div>
+    </div>
+
+    <!-- ✨ 隱藏天賦與覺醒石祭壇 -->
+    <div id="talentOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>✨ 隱藏天賦覺醒（普通 / 精英 / 聖 / 神）</h2>
+        <div class="status-bar" id="talentStatusBox"></div>
+        <div class="option-grid" id="talentStoneGrid"></div>
+        <p style="font-size:11px;color:#94a3b8;text-align:center;line-height:1.5;margin-bottom:6px;">
+          ※ 覺醒石<b>無法以金幣購買</b>，僅能擊殺低級野外怪物、中級荒原怪物與鬥獸場 Boss 機率掉落。<br>
+          ※ 任意品階覺醒石皆可嘗試覺醒：若品階 ≥ 天賦品階則成功揭曉並啟用加成；若品階不足則失敗並消耗該顆石頭。
+        </p>
+        <div class="msg" id="talentMsg"></div>
+        <button id="closeTalentBtn" class="btn btn-secondary">關閉天賦介面 (Esc / T)</button>
       </div>
     </div>
 
@@ -340,9 +356,129 @@
       ]
     };
 
+    // ===== 四品階隱藏天賦與覺醒石系統（普通 / 精英 / 聖 / 神） =====
+    const TALENT_TIERS = {
+      common: { id: 'common', name: '普通', rank: 1, icon: '⚪', color: '#cbd5e1', weight: 45 },
+      elite:  { id: 'elite',  name: '精英', rank: 2, icon: '🔵', color: '#38bdf8', weight: 30 },
+      saint:  { id: 'saint',  name: '聖',   rank: 3, icon: '🟣', color: '#c084fc', weight: 17 },
+      god:    { id: 'god',    name: '神',   rank: 4, icon: '🟡', color: '#facc15', weight: 8 }
+    };
+
+    const AWAKENING_STONES = {
+      common: { id: 'common', name: '普通覺醒石', tier: 'common', rank: 1, icon: '⚪', color: '#cbd5e1', desc: '可嘗試覺醒普通級天賦（對更高品階會失敗碎裂）' },
+      elite:  { id: 'elite',  name: '精英覺醒石', tier: 'elite',  rank: 2, icon: '🔵', color: '#38bdf8', desc: '可覺醒普通／精英級天賦（對更高品階會失敗碎裂）' },
+      saint:  { id: 'saint',  name: '聖級覺醒石', tier: 'saint',  rank: 3, icon: '🟣', color: '#c084fc', desc: '可覺醒普通／精英／聖級天賦（對神級會失敗碎裂）' },
+      god:    { id: 'god',    name: '神級覺醒石', tier: 'god',    rank: 4, icon: '🟡', color: '#facc15', desc: '至高無上，必定成功覺醒所有品階（含神級）天賦' }
+    };
+
+    const TALENT_POOL = [
+      // 普通 (Common)
+      { id: 'iron_skin',     tier: 'common', name: '鐵壁體質',   atkBonus: 0.06, hpBonus: 45,  defBonus: 5,  spdBonus: 0.2, desc: '攻擊 +6% ｜ HP +45 ｜ 防禦 +5 ｜ 移速 +0.2' },
+      { id: 'swift_step',    tier: 'common', name: '輕靈步伐',   atkBonus: 0.08, hpBonus: 30,  defBonus: 2,  spdBonus: 0.5, desc: '攻擊 +8% ｜ HP +30 ｜ 防禦 +2 ｜ 移速 +0.5' },
+      // 精英 (Elite)
+      { id: 'battle_focus',  tier: 'elite',  name: '百戰之心',   atkBonus: 0.16, hpBonus: 95,  defBonus: 10, spdBonus: 0.5, desc: '攻擊 +16% ｜ HP +95 ｜ 防禦 +10 ｜ 移速 +0.5' },
+      { id: 'gale_spirit',   tier: 'elite',  name: '疾風靈脈',   atkBonus: 0.14, hpBonus: 80,  defBonus: 8,  spdBonus: 0.9, desc: '攻擊 +14% ｜ HP +80 ｜ 防禦 +8 ｜ 移速 +0.9' },
+      // 聖 (Saint)
+      { id: 'saint_body',    tier: 'saint',  name: '聖域不滅體', atkBonus: 0.28, hpBonus: 200, defBonus: 20, spdBonus: 0.8, desc: '攻擊 +28% ｜ HP +200 ｜ 防禦 +20 ｜ 移速 +0.8' },
+      { id: 'saint_edge',    tier: 'saint',  name: '聖光破軍魂', atkBonus: 0.34, hpBonus: 150, defBonus: 14, spdBonus: 1.0, desc: '攻擊 +34% ｜ HP +150 ｜ 防禦 +14 ｜ 移速 +1.0' },
+      // 神 (God)
+      { id: 'god_sovereign', tier: 'god',    name: '創世神王體', atkBonus: 0.50, hpBonus: 360, defBonus: 32, spdBonus: 1.3, desc: '攻擊 +50% ｜ HP +360 ｜ 防禦 +32 ｜ 移速 +1.3' },
+      { id: 'god_wrath',     tier: 'god',    name: '滅世神罰魂', atkBonus: 0.62, hpBonus: 260, defBonus: 22, spdBonus: 1.5, desc: '攻擊 +62% ｜ HP +260 ｜ 防禦 +22 ｜ 移速 +1.5' }
+    ];
+
+    function rollHiddenTalentId() {
+      const totalWeight = Object.values(TALENT_TIERS).reduce((s, t) => s + t.weight, 0);
+      let r = Math.random() * totalWeight;
+      let pickedTier = 'common';
+      for (const t of Object.values(TALENT_TIERS)) {
+        r -= t.weight;
+        if (r <= 0) { pickedTier = t.id; break; }
+      }
+      const candidates = TALENT_POOL.filter((x) => x.tier === pickedTier);
+      return candidates[Math.floor(Math.random() * candidates.length)].id;
+    }
+
+    function getHiddenTalentObj() {
+      return TALENT_POOL.find((t) => t.id === saveData.hiddenTalentId) || null;
+    }
+
+    function getActiveTalent() {
+      if (!saveData.talentAwakened) return null;
+      return getHiddenTalentObj();
+    }
+
+    function attemptAwakenTalent(stoneTier) {
+      const stone = AWAKENING_STONES[stoneTier];
+      if (!stone) return { ok: false, consumed: false, message: '無效的覺醒石。' };
+      if (!saveData.awakeningStones) saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+      if (saveData.talentAwakened) {
+        const cur = getActiveTalent();
+        return { ok: false, consumed: false, message: `你已覺醒天賦「${cur ? cur.name : ''}」，無需再次覺醒。` };
+      }
+      if ((saveData.awakeningStones[stoneTier] || 0) <= 0) {
+        return { ok: false, consumed: false, message: `${stone.icon} ${stone.name}數量不足！請擊殺野外怪物或鬥獸場 Boss 掉落取得。` };
+      }
+
+      const targetTalent = getHiddenTalentObj();
+      if (!targetTalent) return { ok: false, consumed: false, message: '未檢測到隱藏天賦。' };
+      const targetTier = TALENT_TIERS[targetTalent.tier];
+
+      // 無論成功或失敗都會消耗 1 顆覺醒石
+      saveData.awakeningStones[stoneTier]--;
+
+      if (stone.rank >= targetTier.rank) {
+        saveData.talentAwakened = true;
+        if (player) {
+          player.maxHp = getMaxHp();
+          player.hp = player.maxHp;
+          addText(player.x, player.z - 126, `✨ 天賦覺醒！【${targetTier.name}】${targetTalent.name}!`, targetTier.color);
+          spawnSparks(player.x, player.z - 55, targetTier.color, 26);
+        }
+        persistSave();
+        return {
+          ok: true,
+          consumed: true,
+          talent: targetTalent,
+          message: `🌟 覺醒成功！獲得【${targetTier.icon} ${targetTier.name}級天賦】「${targetTalent.name}」（${targetTalent.desc}）`
+        };
+      }
+
+      persistSave();
+      if (player) {
+        addText(player.x, player.z - 120, `💥 ${stone.name}碎裂！覺醒失敗...`, '#f87171');
+      }
+      // 失敗時絕不洩漏隱藏天賦的真實品階與名稱！
+      return {
+        ok: false,
+        consumed: true,
+        message: `💥 覺醒失敗！${stone.name}品階不足，石頭已碎裂消散（消耗 1 顆）。請改用更高品階的覺醒石再次嘗試。`
+      };
+    }
+
+    function rollAwakeningStoneDrop(enemy) {
+      const isBoss = !!(enemy && (enemy.isBoss || enemy.name === '鬥獸場冠軍'));
+      const isMidWild = currentZoneId === 'wild_mid';
+      const dropChance = isBoss ? 1.0 : (isMidWild ? 0.38 : 0.25);
+      if (Math.random() > dropChance) return null;
+
+      const r = Math.random();
+      let tier = 'common';
+      if (isBoss) {
+        tier = r >= 0.78 ? 'god' : (r >= 0.45 ? 'saint' : (r >= 0.18 ? 'elite' : 'common'));
+      } else if (isMidWild) {
+        tier = r >= 0.90 ? 'god' : (r >= 0.65 ? 'saint' : (r >= 0.30 ? 'elite' : 'common'));
+      } else {
+        tier = r >= 0.96 ? 'god' : (r >= 0.82 ? 'saint' : (r >= 0.52 ? 'elite' : 'common'));
+      }
+
+      if (!saveData.awakeningStones) saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+      saveData.awakeningStones[tier] = (saveData.awakeningStones[tier] || 0) + 1;
+      return tier;
+    }
+
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v60_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v61_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14,
@@ -351,7 +487,10 @@
         ownedWeapons: ['sword'],
         weaponMythic: {}, selectedWeapon: 'sword',
         ownedArmors: ['none'], selectedArmor: 'none', ownedBoots: ['none'], selectedBoots: 'none',
-        boughtArts: [], learnedArt: null, learnedArtsByCategory: {}, rescuedChars: []
+        boughtArts: [], learnedArt: null, learnedArtsByCategory: {}, rescuedChars: [],
+        hiddenTalentId: rollHiddenTalentId(),
+        talentAwakened: false,
+        awakeningStones: { common: 0, elite: 0, saint: 0, god: 0 }
       };
     }
     let saveData = defaultSave('Daniel');
@@ -359,11 +498,24 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v60_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v59_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v58_${currentAccount.toLowerCase()}`);
         saveData = raw ? { ...defaultSave(currentAccount), ...JSON.parse(raw) } : defaultSave(currentAccount);
       }
       catch { saveData = defaultSave(currentAccount); }
+      if (!saveData.hiddenTalentId || !TALENT_POOL.some((t) => t.id === saveData.hiddenTalentId)) {
+        saveData.hiddenTalentId = rollHiddenTalentId();
+        saveData.talentAwakened = false;
+      }
+      if (typeof saveData.talentAwakened !== 'boolean') saveData.talentAwakened = false;
+      if (!saveData.awakeningStones || typeof saveData.awakeningStones !== 'object') {
+        saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+      } else {
+        for (const k of Object.keys(AWAKENING_STONES)) {
+          saveData.awakeningStones[k] = Number(saveData.awakeningStones[k] || 0);
+        }
+      }
       if (!saveData.learnedArtsByCategory || typeof saveData.learnedArtsByCategory !== 'object') saveData.learnedArtsByCategory = {};
       if (saveData.learnedArt) {
         const legacyMeta = getMartialArtMeta(saveData.learnedArt);
@@ -443,9 +595,9 @@
     function getCurrentWeapon() { return WEAPONS[saveData.selectedWeapon] || WEAPONS.sword; }
     function getCurrentCategory() { return WEAPON_CATEGORIES[getCurrentWeapon().category] || WEAPON_CATEGORIES.sword; }
     function getCurrentModule() { return WEAPON_MODULES[getCurrentWeapon().category] || WEAPON_MODULES.sword; }
-    function getMaxHp() { return 240 + (saveData.level - 1) * 12 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0); }
-    function getSpeed() { return 3.8 + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0); }
-    function getDefense() { return 8 + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0); }
+    function getMaxHp() { const t = getActiveTalent(); return 240 + (saveData.level - 1) * 12 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0); }
+    function getSpeed() { const t = getActiveTalent(); return 3.8 + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0); }
+    function getDefense() { const t = getActiveTalent(); return 8 + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0); }
 
     function createPlayer() {
       const mhp = getMaxHp(), ch = getCurrentCharacter();
@@ -556,7 +708,7 @@
       player = createPlayer(); enemies = []; projectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; skillEffects = []; stuckArrows = []; cameraX = 0;
       resetCombatStates();
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
-      if (zid === 'arena') enemies.push({ name: '鬥獸場冠軍', x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: 900, maxHp: 900, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      if (zid === 'arena') enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: 900, maxHp: 900, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
       if (appMode !== 'login') appMode = 'playing';
     }
 
@@ -592,7 +744,8 @@
     function getBaseMult(wp) {
       const isMythic = !!saveData.weaponMythic[wp.id];
       const chMult = getCurrentCharacter().atkMult || 1.0;
-      return chMult * (isMythic ? 1.35 : 1);
+      const t = getActiveTalent();
+      return chMult * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0));
     }
 
     // ===== 武技階級與重擊替換查詢（1~5 階） =====
@@ -975,7 +1128,18 @@
       player.ult = Math.min(100, player.ult + 16);
     }
 
-    function handleKill(en) { saveData.gold += 45; saveData.materials += 1; saveData.exp += 50; while (saveData.exp >= 100) { saveData.exp -= 100; saveData.level++; } persistSave(); addText(en.x, en.z - 94, '+45G +1材料', '#fde047'); spawnSparks(en.x, en.z - 42, '#ef4444', 18); }
+    function handleKill(en) {
+      saveData.gold += 45; saveData.materials += 1; saveData.exp += 50;
+      while (saveData.exp >= 100) { saveData.exp -= 100; saveData.level++; }
+      const droppedTier = rollAwakeningStoneDrop(en);
+      persistSave();
+      addText(en.x, en.z - 94, '+45G +1材料', '#fde047');
+      if (droppedTier) {
+        const st = AWAKENING_STONES[droppedTier];
+        addText(en.x, en.z - 118, `掉落 ${st.icon} ${st.name}！`, st.color);
+      }
+      spawnSparks(en.x, en.z - 42, '#ef4444', 18);
+    }
     function triggerDash() { if (appMode !== 'playing' || learnTimer > 0 || player.dashCooldown > 0) return; player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0; }
     // ===== 天生技能（E / Q，不可修改）— 角色與手中武器聯動動畫 + 專屬華麗特效 =====
     function triggerSkill() {
@@ -1248,12 +1412,42 @@
       document.getElementById('npcOverlay').classList.remove('hidden');
     }
 
+    function openTalent() { if (appMode === 'login') return; appMode = 'talent'; document.getElementById('talentMsg').textContent = ''; renderTalent(); document.getElementById('talentOverlay').classList.remove('hidden'); }
+    function renderTalent() {
+      const box = document.getElementById('talentStatusBox');
+      const grid = document.getElementById('talentStoneGrid');
+      const active = getActiveTalent();
+      if (active) {
+        const tier = TALENT_TIERS[active.tier];
+        box.innerHTML = `<span>隱藏天賦：<b style="color:${tier.color};">${tier.icon} 【${tier.name}】${active.name}</b></span><span>狀態：<b style="color:#4ade80;">已覺醒</b></span><span>加成：${active.desc}</span>`;
+      } else {
+        box.innerHTML = `<span>隱藏天賦：<b style="color:#94a3b8;">??? 尚未覺醒</b></span><span>提示：使用覺醒石揭曉並啟用（品階不足將失敗並消耗石頭）</span>`;
+      }
+      grid.innerHTML = '';
+      Object.values(AWAKENING_STONES).forEach((st) => {
+        const count = (saveData.awakeningStones && saveData.awakeningStones[st.id]) || 0;
+        const c = document.createElement('div');
+        c.className = `option-card ${count <= 0 ? 'locked' : (st.id === 'god' ? 'mythic' : '')}`;
+        c.innerHTML = `<div class="option-title"><span style="color:${st.color};">${st.icon} ${st.name}</span><span>持有：${count} 顆</span></div><div class="option-desc">${st.desc}<br>${active ? '✅ 天賦已覺醒' : (count > 0 ? '👉 點擊消耗 1 顆嘗試覺醒' : '⚔️ 擊殺野外怪／鬥獸場 Boss 掉落')}</div>`;
+        c.onclick = () => {
+          const res = attemptAwakenTalent(st.id);
+          const msgEl = document.getElementById('talentMsg');
+          msgEl.style.color = res.ok ? '#4ade80' : '#f87171';
+          msgEl.textContent = res.message;
+          renderTalent();
+        };
+        grid.appendChild(c);
+      });
+    }
+
     function openProfile() { if (appMode === 'login') return; appMode = 'profile'; document.getElementById('profMsg').textContent = ''; renderProfile(); document.getElementById('profileOverlay').classList.remove('hidden'); }
     function renderProfile() {
       const ch = getCurrentCharacter(), cat = WEAPON_CATEGORIES[ch.weaponCategory];
       const activeArt = getActiveMartialArt();
       const learnedCount = Object.keys(saveData.learnedArtsByCategory || {}).length;
-      document.getElementById('profStatus').innerHTML = `<span>角色:${ch.icon}${ch.name}</span><span>適應:${cat.icon}${cat.name}</span><span>HP:${player.hp}/${getMaxHp()}</span><span>防禦:${getDefense()}</span><span>移速:${getSpeed().toFixed(1)}</span><span>本類武技:${activeArt ? activeArt.name : '無'} (共學${learnedCount}類)</span>`;
+      const activeTalent = getActiveTalent();
+      const talentText = activeTalent ? `${TALENT_TIERS[activeTalent.tier].icon}[${TALENT_TIERS[activeTalent.tier].name}]${activeTalent.name}` : '??? 未覺醒';
+      document.getElementById('profStatus').innerHTML = `<span>角色:${ch.icon}${ch.name}</span><span>適應:${cat.icon}${cat.name}</span><span>HP:${player.hp}/${getMaxHp()}</span><span>防禦:${getDefense()}</span><span>移速:${getSpeed().toFixed(1)}</span><span>天賦:${talentText}</span><span>本類武技:${activeArt ? activeArt.name : '無'} (共學${learnedCount}類)</span>`;
       const grid = document.getElementById('profGrid'); grid.innerHTML = '';
       saveData.ownedWeapons.forEach((wid) => {
         const wp = WEAPONS[wid]; if (!wp) return;
@@ -1308,6 +1502,8 @@
     document.getElementById('resultRetryBtn').onclick = () => enterZone(currentZoneId);
     document.getElementById('openHeroesBtn').onclick = openHeroes;
     document.getElementById('closeHeroesBtn').onclick = () => { document.getElementById('heroesOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('openTalentBtn').onclick = openTalent;
+    document.getElementById('closeTalentBtn').onclick = () => { document.getElementById('talentOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeCraftBtn').onclick = () => { document.getElementById('craftOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeNpcBtn').onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openMinigameBtn').onclick = () => { appMode = 'mg'; document.getElementById('minigameOverlay').classList.remove('hidden'); };
@@ -1320,8 +1516,8 @@
     window.addEventListener('keydown', (e) => {
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
-        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile')) {
-          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent')) {
+          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
@@ -1331,6 +1527,7 @@
       if (e.code === 'KeyR') tryInteractR();
       if (e.code === 'KeyC') openProfile();
       if (e.code === 'KeyH') openHeroes();
+      if (e.code === 'KeyT') openTalent();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
       if (e.code === 'Digit1') switchCategoryByHotkey('sword');
@@ -2091,8 +2288,10 @@
         ctx.fillStyle = activeArt ? '#fde047' : '#e2e8f0'; ctx.font = 'bold 11px sans-serif';
         ctx.fillText(`${player.lastActionLabel ? `動作：${player.lastActionLabel} ｜ ` : ''}${heavyHint} ｜ E:${ch.skillName} ｜ Q:${ch.ultName}`, 24, 86);
 
+        const activeTalentHud = getActiveTalent();
+        const talentHudTag = activeTalentHud ? `✨${TALENT_TIERS[activeTalentHud.tier].name}:${activeTalentHud.name}` : '✨天賦:???';
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText(`帳號:${saveData.name} ｜ 角色:${saveData.unlockedChars.length}/10 ｜ Lv.${saveData.level} ｜ 💰${saveData.gold}G ｜ 💎材料:${saveData.materials}`, canvas.width - 18, 28);
+        ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 角色:${saveData.unlockedChars.length}/10 ｜ Lv.${saveData.level} ｜ 💰${saveData.gold}G ｜ 💎材料:${saveData.materials}`, canvas.width - 18, 28);
         ctx.textAlign = 'left';
         if (learnTimer > 0) { ctx.fillStyle = '#facc15'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📖 研習武技「${learnArtName}」中... ${(learnTimer / 60).toFixed(1)}s (不可移動)`, canvas.width / 2, 110); ctx.textAlign = 'left'; }
       }
