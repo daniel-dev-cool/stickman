@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.4 — Thick Monsters, Realm Breakthrough Mats, Story & Ult Cutscene</title>
+  <title>Stickman World v6.5 — 10 Hero Half-Screen Ults, NPC Quests & 30s Ending</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.4 — Thick Monsters, Realm Breakthrough Mats, Story & Ult Cutscene</h1>
+    <h1>Stickman World v6.5 — 10 Hero Half-Screen Ults, NPC Quests & 30s Ending</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -205,8 +205,20 @@
         <div class="status-bar" id="storyStatusBar"></div>
         <div class="option-grid" id="storyGrid"></div>
         <div class="msg" id="storyMsg"></div>
-        <button id="storyTalkBtn" class="btn btn-gold" style="margin-bottom:6px;">與村長對話 / 推進當前劇情</button>
+        <button id="storyTalkBtn" class="btn btn-gold" style="margin-bottom:6px;">與指定 NPC 對話 / 接取任務</button>
         <button id="closeStoryBtn" class="btn btn-secondary">關閉主線介面 (Esc / J)</button>
+      </div>
+    </div>
+
+    <!-- 💬 NPC 主線任務接取確認對話框 -->
+    <div id="questDialogOverlay" class="overlay hidden">
+      <div class="panel" style="max-width:520px;text-align:center;">
+        <h2 id="questDialogTitle">👑 村長</h2>
+        <p id="questDialogText" style="font-size:14px;line-height:1.75;color:#e2e8f0;margin:14px 0;"></p>
+        <div style="display:flex;gap:10px;">
+          <button id="acceptQuestBtn" class="btn btn-gold">✅ 接受任務</button>
+          <button id="declineQuestBtn" class="btn btn-secondary" style="margin-top:0;">暫時拒絕</button>
+        </div>
       </div>
     </div>
 
@@ -316,13 +328,27 @@
       mat_sniper:       { id: 'mat_sniper',       name: '星雷狙鏡',   icon: '🎯', sellPrice: 180, usable: false, sourceRealm: 'realm_thunder', desc: '神射手專屬突破材料｜掉落：雷霆神殿' }
     };
 
-    // ===== 5 章節主線劇情 =====
+    // ===== 10 位角色專屬半螢幕大招過場動畫配置（角色高度 >= 全螢幕 1/2 = 340px） =====
+    const ULT_CUTSCENE_PROFILES = {
+      warrior:      { style: 'holy_sword_sky',   heroScale: 4.5, bgTop: '#082f49', bgBot: '#0284c7', accent: '#facc15', tagline: '聖劍裁決・破曉天降' },
+      assassin:     { style: 'shadow_eclipse',   heroScale: 4.6, bgTop: '#1e1b4b', bgBot: '#581c87', accent: '#e879f9', tagline: '暗影瞬滅・無影連刃' },
+      thundergod:   { style: 'thunder_emperor',  heroScale: 4.8, bgTop: '#1e1b4b', bgBot: '#713f12', accent: '#fde047', tagline: '萬雷俯首・雷神降臨' },
+      berserker:    { style: 'crimson_quake',    heroScale: 4.8, bgTop: '#450a0a', bgBot: '#9a3412', accent: '#fb923c', tagline: '血怒焚天・裂地狂嵐' },
+      dragonknight: { style: 'azure_dragon',     heroScale: 4.7, bgTop: '#0c4a6e', bgBot: '#1e3a8a', accent: '#7dd3fc', tagline: '蒼龍怒吼・長槍貫天' },
+      valkyrie:     { style: 'glacial_valkyrie', heroScale: 4.6, bgTop: '#083344', bgBot: '#155e75', accent: '#a5f3fc', tagline: '霜翼降臨・極冰槍陣' },
+      mage:         { style: 'arcane_starburst', heroScale: 4.5, bgTop: '#2e1065', bgBot: '#4c1d95', accent: '#c084fc', tagline: '星辰共鳴・奧術星爆' },
+      pyromancer:   { style: 'solar_meteor',     heroScale: 4.6, bgTop: '#450a0a', bgBot: '#b91c1c', accent: '#f97316', tagline: '烈焰主宰・天火隕石' },
+      ranger:       { style: 'emerald_tempest',  heroScale: 4.5, bgTop: '#052e16', bgBot: '#166534', accent: '#4ade80', tagline: '疾風矢海・萬箭齊發' },
+      sniper:       { style: 'starlight_rail',   heroScale: 4.7, bgTop: '#14532d', bgBot: '#365314', accent: '#fef08a', tagline: '鎖定蒼穹・星隕貫光' }
+    };
+
+    // ===== 5 章節主線劇情（須與指定 NPC 對話並按下「接受任務」後才會開始累計進度） =====
     const STORY_CHAPTERS = [
-      { id: 0, title: '第一章：暗潮湧動', goal: '於主城與村長對話（或點擊劇情按鈕）啟程', rewardText: '+200G +1秘境鑰匙', reward: () => { saveData.gold += 200; saveData.realmKeys = (saveData.realmKeys || 0) + 1; }, done: () => false },
-      { id: 1, title: '第二章：野外清剿', goal: '低級野外擊殺 2 隻怪並開啟 1 個寶箱', rewardText: '+300G +1破界核 +1經驗書', reward: () => { saveData.gold += 300; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1; }, done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1 },
-      { id: 2, title: '第三章：荒原試煉', goal: '前往中級荒原擊殺 1 隻荒原怪物', rewardText: '+400G +1秘境鑰匙', reward: () => { saveData.gold += 400; saveData.realmKeys = (saveData.realmKeys || 0) + 1; }, done: () => (saveData.storyMidKills || 0) >= 1 },
-      { id: 3, title: '第四章：鬥獸封王', goal: '於鬥獸場擊敗「鬥獸場冠軍」', rewardText: '+600G +2破界核', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; }, done: () => (saveData.storyArenaBossKills || 0) >= 1 },
-      { id: 4, title: '終章：封印秘境魔源', goal: '進入任意秘境並擊敗 1 位秘境 Boss', rewardText: '+1200G +3破界核 +2秘境鑰匙', reward: () => { saveData.gold += 1200; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 }
+      { id: 0, title: '第一章：暗潮湧動', npcId: 'elder', npcName: '👑 村長', dialogue: '勇者！魔潮即將吞噬大陸，你願意接受拯救世界的使命，啟程前往野外清剿魔物嗎？', goal: '向【村長】對話並接受任務', rewardText: '+200G +1秘境鑰匙', reward: () => { saveData.gold += 200; saveData.realmKeys = (saveData.realmKeys || 0) + 1; }, done: () => false },
+      { id: 1, title: '第二章：野外清剿', npcId: 'alchemist', npcName: '🔮 煉丹師 / 流浪商人', dialogue: '低級野外最近出現大批史萊姆與投石哥布林，你能幫我們清剿 2 隻怪並開啟 1 個寶箱嗎？', goal: '接取任務後於低級野外擊殺 2 隻怪並開 1 寶箱', rewardText: '+300G +1破界核 +1經驗書', reward: () => { saveData.gold += 300; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1; }, done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1 },
+      { id: 2, title: '第三章：荒原試煉', npcId: 'blacksmith', npcName: '🔨 鐵匠', dialogue: '想挑戰更強的秘境，得先在中級荒原證明你的鋒芒！是否接受討伐 1 隻荒原怪物的任務？', goal: '接取任務後於中級荒原擊殺 1 隻荒原怪物', rewardText: '+400G +1秘境鑰匙', reward: () => { saveData.gold += 400; saveData.realmKeys = (saveData.realmKeys || 0) + 1; }, done: () => (saveData.storyMidKills || 0) >= 1 },
+      { id: 3, title: '第四章：鬥獸封王', npcId: 'hero_hall', npcName: '🏛️ 英雄殿堂', dialogue: '鬥獸場冠軍是王國最強的守關者，你是否接受挑戰、贏得王者稱號與秘境情報？', goal: '接取任務後於鬥獸場擊敗「鬥獸場冠軍」', rewardText: '+600G +2破界核', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; }, done: () => (saveData.storyArenaBossKills || 0) >= 1 },
+      { id: 4, title: '終章：封印秘境魔源', npcId: 'elder', npcName: '👑 村長', dialogue: '最終的時刻到了！魔王化身就潛藏在三大秘境深處。勇者，你願意接受最後的討伐任務嗎？', goal: '接取任務後進入任意秘境並擊敗 1 位秘境 Boss', rewardText: '+1200G +3破界核 +2秘境鑰匙 + 30秒結局動畫', reward: () => { saveData.gold += 1200; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 }
     ];
 
     function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
@@ -584,11 +610,11 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v64_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v65_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
-        storyChapter: 0, storyWildKills: 0, storyChestsOpened: 0, storyMidKills: 0, storyArenaBossKills: 0, storyRealmBossKills: 0,
+        storyChapter: 0, storyAccepted: false, storyWildKills: 0, storyChestsOpened: 0, storyMidKills: 0, storyArenaBossKills: 0, storyRealmBossKills: 0,
         unlockedChars: ['warrior'], selectedChar: 'warrior',
         squad: ['warrior'],
         charProgress: { warrior: { level: 1, exp: 0, cap: 20 } },
@@ -608,6 +634,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v64_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v63_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v62_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v61_${currentAccount.toLowerCase()}`)
@@ -618,6 +645,7 @@
       }
       catch { saveData = defaultSave(currentAccount); }
       if (typeof saveData.storyChapter !== 'number') saveData.storyChapter = 0;
+      if (typeof saveData.storyAccepted !== 'boolean') saveData.storyAccepted = false;
       if (typeof saveData.realmKeys !== 'number' || Number.isNaN(saveData.realmKeys)) saveData.realmKeys = 1;
       if (!saveData.inventory || typeof saveData.inventory !== 'object') saveData.inventory = { herb: 2, stamina_dew: 1 };
       if (!saveData.charProgress || typeof saveData.charProgress !== 'object') saveData.charProgress = {};
@@ -727,12 +755,34 @@
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
     let player = null, enemies = [], hostages = [], projectiles = [], enemyProjectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
-    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [], ultCutscene = null;
+    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [], ultCutscene = null, endingCutscene = null;
     let learnTimer = 0, learnArtName = '';
 
-    // ===== 主線劇情推進 =====
+    // ===== 主線劇情推進（必須與指定 NPC 對話並接受任務才可推進；終章完成播放 30 秒不可跳過結局動畫） =====
     function getCurrentStoryChapter() {
       return STORY_CHAPTERS[saveData.storyChapter] || null;
+    }
+
+    function openQuestDialogue(ch) {
+      if (!ch) return false;
+      appMode = 'questDialog';
+      document.getElementById('questDialogTitle').textContent = `${ch.npcName} — ${ch.title}`;
+      document.getElementById('questDialogText').textContent = `${ch.dialogue}\n\n（目標：${ch.goal}｜獎勵：${ch.rewardText}）`;
+      document.getElementById('questDialogOverlay').classList.remove('hidden');
+      return true;
+    }
+
+    function acceptCurrentQuest() {
+      const ch = getCurrentStoryChapter();
+      if (!ch) return false;
+      if (ch.id === 0) {
+        saveData.storyAccepted = true;
+        return completeStoryChapter();
+      }
+      saveData.storyAccepted = true;
+      persistSave();
+      if (player) addText(player.x, player.z - 135, `✅ 已接受任務：${ch.title}！`, '#4ade80');
+      return true;
     }
 
     function completeStoryChapter() {
@@ -740,20 +790,27 @@
       if (!ch) return false;
       ch.reward();
       saveData.storyChapter++;
+      saveData.storyAccepted = false;
       persistSave();
       if (player) addText(player.x, player.z - 140, `📖 完成主線「${ch.title}」！(${ch.rewardText})`, '#fde047');
+      if (saveData.storyChapter >= STORY_CHAPTERS.length) {
+        // 觸發 30 秒（1800 幀）不可跳過通關結局動畫！
+        endingCutscene = { timer: 1800, maxTimer: 1800, heroName: getCurrentCharacter().name, heroColor: getCurrentCharacter().color, heroIcon: getCurrentCharacter().icon };
+      }
       return true;
     }
 
     function advanceStoryTalk() {
-      if (saveData.storyChapter === 0) return completeStoryChapter();
+      const ch = getCurrentStoryChapter();
+      if (!ch) return false;
+      if (!saveData.storyAccepted) return openQuestDialogue(ch);
       checkStoryProgress();
       return false;
     }
 
     function checkStoryProgress() {
       const ch = getCurrentStoryChapter();
-      if (ch && ch.done()) completeStoryChapter();
+      if (ch && saveData.storyAccepted && ch.done()) completeStoryChapter();
     }
     let isMouseDown = false, mouseHoldFrames = 0, heavyTriggeredOnHold = false;
     let mouseWorldX = 680, mouseWorldY = Z_MID - 40, hasMouseMoved = false;
@@ -1782,12 +1839,14 @@
           spawnLootDrop(en.x, en.z, { kind: 'item', itemId: picked.id, amount: isRealmBoss ? 2 : 1, icon: picked.icon, label: picked.name, color: '#f472b6' });
         }
       }
-      // 主線劇情擊殺進度統計
-      if (currentZoneId === 'wild') saveData.storyWildKills = (saveData.storyWildKills || 0) + 1;
-      if (currentZoneId === 'wild_mid') saveData.storyMidKills = (saveData.storyMidKills || 0) + 1;
-      if (en && en.name === '鬥獸場冠軍') saveData.storyArenaBossKills = (saveData.storyArenaBossKills || 0) + 1;
-      if (isRealmBoss) saveData.storyRealmBossKills = (saveData.storyRealmBossKills || 0) + 1;
-      checkStoryProgress();
+      // 主線劇情擊殺進度統計（必須先接受任務才計入！）
+      if (saveData.storyAccepted) {
+        if (currentZoneId === 'wild') saveData.storyWildKills = (saveData.storyWildKills || 0) + 1;
+        if (currentZoneId === 'wild_mid') saveData.storyMidKills = (saveData.storyMidKills || 0) + 1;
+        if (en && en.name === '鬥獸場冠軍') saveData.storyArenaBossKills = (saveData.storyArenaBossKills || 0) + 1;
+        if (isRealmBoss) saveData.storyRealmBossKills = (saveData.storyRealmBossKills || 0) + 1;
+        checkStoryProgress();
+      }
       // 秘境鑰匙掉落至地面
       const prevKeys = saveData.realmKeys || 0;
       const gotKey = rollRealmKeyDrop(en);
@@ -1888,9 +1947,10 @@
       const cat = ch.weaponCategory;
       player.ult = 0;
       player.lastActionLabel = `天生Q·${ch.ultName}`;
+      const ultProf = ULT_CUTSCENE_PROFILES[ch.id] || ULT_CUTSCENE_PROFILES.warrior;
       player.skillAnim = { kind: 'Q', style: `${cat}_q`, timer: 42, maxTimer: 42, charId: ch.id, color: ch.color };
-      ultCutscene = { timer: 90, maxTimer: 90, charId: ch.id, charName: ch.name, ultName: ch.ultName, color: ch.color, icon: ch.icon };
-      player.invincibleTimer = Math.max(player.invincibleTimer, 95);
+      ultCutscene = { timer: 95, maxTimer: 95, charId: ch.id, charName: ch.name, ultName: ch.ultName, color: ch.color, icon: ch.icon, cosmetic: ch.cosmetic, style: ultProf.style, heroScale: ultProf.heroScale, bgTop: ultProf.bgTop, bgBot: ultProf.bgBot, accent: ultProf.accent, tagline: ultProf.tagline };
+      player.invincibleTimer = Math.max(player.invincibleTimer, 100);
       shakeTimer = 24;
       shockwaves.push({ x: player.x, z: player.z, radius: 75, alpha: 1, color: '250,204,21' });
       skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 280, color: '#facc15', life: 44, maxLife: 44 });
@@ -1936,8 +1996,10 @@
         if (!ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 95) {
           ch.opened = true;
           addCharExp(saveData.selectedChar, 180);
-          saveData.storyChestsOpened = (saveData.storyChestsOpened || 0) + 1;
-          checkStoryProgress();
+          if (saveData.storyAccepted) {
+            saveData.storyChestsOpened = (saveData.storyChestsOpened || 0) + 1;
+            checkStoryProgress();
+          }
           if (!saveData.inventory) saveData.inventory = {};
           saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1;
           saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1;
@@ -1973,6 +2035,11 @@
       }
       for (const n of z.npcs) {
         if (Math.hypot(player.x - n.x, player.z - n.z) < 105) {
+          const curCh = getCurrentStoryChapter();
+          if (curCh && !saveData.storyAccepted && curCh.npcId === n.id) {
+            openQuestDialogue(curCh);
+            return;
+          }
           if (n.isHeroHall) openHeroes();
           else if (n.isBench) openCraft();
           else if (n.isReporter) openReporter();
@@ -2310,10 +2377,24 @@
     document.getElementById('openStoryBtn').onclick = openStory;
     document.getElementById('closeStoryBtn').onclick = () => { document.getElementById('storyOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('storyTalkBtn').onclick = () => {
-      const ok = advanceStoryTalk();
-      document.getElementById('storyMsg').style.color = ok ? '#4ade80' : '#fde047';
-      document.getElementById('storyMsg').textContent = ok ? '🎉 主線章節完成，已發放獎勵！' : '請前往對應地圖完成當前主線目標！';
-      renderStory();
+      const ch = getCurrentStoryChapter();
+      if (ch && !saveData.storyAccepted) {
+        document.getElementById('storyOverlay').classList.add('hidden');
+        openQuestDialogue(ch);
+      } else {
+        document.getElementById('storyMsg').style.color = '#fde047';
+        document.getElementById('storyMsg').textContent = ch ? '已接受此任務，請完成目標後自動推進！' : '🎉 全部主線已完成！';
+      }
+    };
+    document.getElementById('acceptQuestBtn').onclick = () => {
+      acceptCurrentQuest();
+      document.getElementById('questDialogOverlay').classList.add('hidden');
+      appMode = 'playing';
+    };
+    document.getElementById('declineQuestBtn').onclick = () => {
+      document.getElementById('questDialogOverlay').classList.add('hidden');
+      appMode = 'playing';
+      if (player) addText(player.x, player.z - 115, '已暫時拒絕任務，隨時可再找 NPC 接取', '#cbd5e1');
     };
     document.getElementById('openUpgradeBtn').onclick = openUpgrade;
     document.getElementById('closeUpgradeBtn').onclick = () => { document.getElementById('upgradeOverlay').classList.add('hidden'); appMode = 'playing'; };
@@ -2709,6 +2790,15 @@
 
     function update() {
       worldTime++;
+      if (endingCutscene) {
+        endingCutscene.timer--;
+        if (endingCutscene.timer <= 0) {
+          endingCutscene = null;
+          enterZone('village');
+          appMode = 'playing';
+        }
+        return;
+      }
       if (appMode !== 'playing' || !player) return;
       if (shakeTimer > 0) shakeTimer--;
 
@@ -3291,67 +3381,127 @@
         ctx.textAlign = 'left';
         const curStory = getCurrentStoryChapter();
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText(curStory ? `📖 ${curStory.title}：${curStory.goal}` : '📖 主線已完成！', canvas.width - 18, 48);
+        ctx.fillText(curStory ? `📖 ${curStory.title}${saveData.storyAccepted ? '(進行中)' : '(待找' + curStory.npcName + '接任務)'}` : '📖 主線已完成！', canvas.width - 18, 48);
         ctx.textAlign = 'left';
         if (learnTimer > 0) { ctx.fillStyle = '#facc15'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📖 研習武技「${learnArtName}」中... ${(learnTimer / 60).toFixed(1)}s (不可移動)`, canvas.width / 2, 110); ctx.textAlign = 'left'; }
       }
 
-      // ===== Q 大招全螢幕動態過場演出動畫（約 1.5 秒） =====
+      // ===== 10 角色專屬半螢幕大招過場動畫（角色高度 >= 全螢幕 1/2 = 340px） =====
       if (ultCutscene) {
         const u = ultCutscene;
         const prog = 1 - u.timer / u.maxTimer;
-        const fade = u.timer < 15 ? u.timer / 15 : (prog < 0.12 ? prog / 0.12 : 1);
+        const fade = u.timer < 14 ? u.timer / 14 : (prog < 0.1 ? prog / 0.1 : 1);
+        const cx = canvas.width / 2, cy = canvas.height / 2;
         ctx.save();
-        ctx.globalAlpha = fade * 0.88;
-        ctx.fillStyle = '#050814';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = fade * 0.94;
+        const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        bg.addColorStop(0, u.bgTop || '#050814'); bg.addColorStop(1, u.bgBot || '#1e293b');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         // 電影上下黑邊
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, canvas.width, 78);
-        ctx.fillRect(0, canvas.height - 78, canvas.width, 78);
+        ctx.globalAlpha = fade; ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, 52); ctx.fillRect(0, canvas.height - 52, canvas.width, 52);
 
-        // 輻射速度線
-        const cx = canvas.width / 2, cy = canvas.height / 2;
-        ctx.save(); ctx.strokeStyle = u.color; ctx.globalAlpha = fade * 0.45;
-        for (let i = 0; i < 24; i++) {
-          const ang = (i / 24) * Math.PI * 2 + prog * 1.4;
-          ctx.lineWidth = 1.5 + (i % 3);
-          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * 140, cy + Math.sin(ang) * 140);
-          ctx.lineTo(cx + Math.cos(ang) * 760, cy + Math.sin(ang) * 760); ctx.stroke();
+        // 專屬速度線與能量環
+        ctx.save(); ctx.strokeStyle = u.accent || u.color; ctx.globalAlpha = fade * 0.5;
+        for (let i = 0; i < 30; i++) {
+          const ang = (i / 30) * Math.PI * 2 + prog * 1.8;
+          ctx.lineWidth = 2 + (i % 3);
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * 180, cy + Math.sin(ang) * 180);
+          ctx.lineTo(cx + Math.cos(ang) * 820, cy + Math.sin(ang) * 820); ctx.stroke();
         }
         ctx.restore();
 
         // 旋轉法陣
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(prog * 3.8);
-        ctx.strokeStyle = u.color; ctx.lineWidth = 5; ctx.shadowColor = u.color; ctx.shadowBlur = 24;
-        ctx.beginPath(); ctx.arc(0, 0, 155, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 1.6); ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(prog * 4.2);
+        ctx.strokeStyle = u.accent || u.color; ctx.lineWidth = 6; ctx.shadowColor = u.color; ctx.shadowBlur = 28;
+        ctx.beginPath(); ctx.arc(0, 0, 235, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = u.color; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 185, 0, Math.PI * 1.5); ctx.stroke();
         ctx.restore();
 
-        // 角色特寫剪影
-        ctx.save(); ctx.translate(cx, cy + 52); ctx.scale(2.4, 2.4);
-        ctx.strokeStyle = u.color; ctx.lineWidth = 4; ctx.shadowColor = u.color; ctx.shadowBlur = 20;
-        ctx.beginPath(); ctx.arc(0, -48, 11, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(0, -8); ctx.moveTo(0, -28); ctx.lineTo(24, -44); ctx.moveTo(0, -28); ctx.lineTo(-22, -16); ctx.moveTo(0, -8); ctx.lineTo(-14, 18); ctx.moveTo(0, -8); ctx.lineTo(14, 18); ctx.stroke();
+        // 超大比例角色特寫（heroScale >= 4.5 -> 高度約 390px > 680px/2）
+        const s = u.heroScale || 4.6;
+        ctx.save(); ctx.translate(cx, cy + 165); ctx.scale(s, s);
+        ctx.strokeStyle = u.color; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.shadowColor = u.accent || u.color; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.arc(0, -68, 10.5, 0, Math.PI * 2); ctx.stroke(); // 頭
+        ctx.beginPath(); ctx.moveTo(0, -57); ctx.lineTo(0, -28); ctx.stroke(); // 軀幹
+        ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-14, 2); ctx.moveTo(0, -28); ctx.lineTo(14, 2); ctx.stroke(); // 雙腿
+        const raise = Math.sin(prog * Math.PI) * 10;
+        ctx.beginPath(); ctx.moveTo(0, -48); ctx.lineTo(18, -62 - raise); ctx.moveTo(0, -48); ctx.lineTo(-18, -42 + raise * 0.4); ctx.stroke(); // 雙臂
+        // 角色專屬頭飾
+        if (u.cosmetic === 'wizard_hat') { ctx.fillStyle = u.accent; ctx.beginPath(); ctx.moveTo(-14, -76); ctx.lineTo(14, -76); ctx.lineTo(0, -96); ctx.closePath(); ctx.fill(); }
+        else if (u.cosmetic === 'horns' || u.cosmetic === 'thunder_crown') { ctx.strokeStyle = u.accent; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-7, -77); ctx.lineTo(-14, -89); ctx.moveTo(7, -77); ctx.lineTo(14, -89); ctx.stroke(); }
+        else if (u.cosmetic === 'wings') { ctx.strokeStyle = u.accent; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-4, -50); ctx.lineTo(-26, -68); ctx.lineTo(-18, -42); ctx.stroke(); }
+        else if (u.cosmetic === 'flame_halo') { ctx.strokeStyle = u.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -84, 7, 0, Math.PI * 2); ctx.stroke(); }
+        // 高舉發光武器閃光
+        ctx.strokeStyle = u.accent || '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(18, -62 - raise); ctx.lineTo(44, -88 - raise); ctx.stroke();
         ctx.restore();
 
-        // 招式大字橫幅
+        // 橫幅大字
+        ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = u.accent || '#facc15'; ctx.shadowColor = u.color; ctx.shadowBlur = 26;
+        ctx.font = 'bold 58px sans-serif'; ctx.fillText(`${u.icon} ${u.ultName}`, cx, canvas.height - 86);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 22px sans-serif';
+        ctx.fillText(`${u.charName} · ${u.tagline || '終極爆發'}`, cx, 92);
+        ctx.restore();
+
+        if (prog > 0.72 && prog < 0.80) { ctx.fillStyle = 'rgba(255,255,255,0.68)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        ctx.restore();
+      }
+
+      // ===== 30 秒通關結局過場動畫（勇者終於打敗魔王，不可跳過！） =====
+      if (endingCutscene) {
+        const e = endingCutscene;
+        const elapsed = (e.maxTimer - e.timer) / 60; // 0 ~ 30 秒
+        const remain = Math.ceil(e.timer / 60);
+        const cx = canvas.width / 2, cy = canvas.height / 2;
+        const act = Math.min(5, Math.floor(elapsed / 5));
+        const actTitle = ['第一幕：暗影降臨', '第二幕：勇者集結', '第三幕：宿命激戰', '第四幕：終極一擊', '第五幕：破曉光明', '終幕：英雄凱旋'][act];
+        const actDesc = [
+          '無盡魔雲籠罩大地，魔王自秘境深淵甦醒…',
+          `${e.heroIcon} ${e.heroName} 高舉神器，召集十方英靈挺身而出！`,
+          '劍光與雷霆撕裂黑夜，勇者與魔王展開驚世對決！',
+          '「這是為了大陸的希望！」—— 勇者斬出毀天滅地的一擊！',
+          '魔王徹底消散，第一道晨光重新照亮火柴人大世界！',
+          '和平降臨，全城歡呼！恭喜你完成《Stickman World》主線傳奇！'
+        ][act];
+
         ctx.save();
-        ctx.fillStyle = '#facc15'; ctx.shadowColor = u.color; ctx.shadowBlur = 28;
-        ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`${u.icon} ${u.ultName}`, cx, canvas.height - 118);
-        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 20px sans-serif';
-        ctx.fillText(`${u.charName} · 終極爆發`, cx, 118);
+        const eg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        if (act < 4) { eg.addColorStop(0, '#090d1a'); eg.addColorStop(1, act === 2 ? '#450a0a' : '#1e1b4b'); }
+        else { eg.addColorStop(0, '#0ea5e9'); eg.addColorStop(1, '#f59e0b'); }
+        ctx.fillStyle = eg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 電影黑邊
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, 64); ctx.fillRect(0, canvas.height - 64, canvas.width, 64);
+
+        // 勇者剪影
+        const hx = act < 2 ? cx - 220 : (act === 3 ? cx - 30 : cx - 140);
+        ctx.save(); ctx.translate(hx, cy + 120); ctx.scale(3.4, 3.4);
+        ctx.strokeStyle = act >= 4 ? '#fef08a' : e.heroColor; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, -64, 10, 0, Math.PI * 2); ctx.moveTo(0, -54); ctx.lineTo(0, -24); ctx.moveTo(0, -24); ctx.lineTo(-12, 0); ctx.moveTo(0, -24); ctx.lineTo(12, 0); ctx.moveTo(0, -45); ctx.lineTo(22, -62); ctx.stroke();
         ctx.restore();
 
-        // 衝擊白閃幀
-        if (prog > 0.72 && prog < 0.80) {
-          ctx.fillStyle = 'rgba(255,255,255,0.65)';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // 魔王剪影（第 4 幕後消散）
+        if (act <= 3) {
+          ctx.save(); ctx.translate(cx + 210, cy + 130); ctx.scale(4.2, 4.2);
+          ctx.globalAlpha = act === 3 ? Math.max(0.2, 1 - (elapsed - 15) / 5) : 1;
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(0, -68, 12, 0, Math.PI * 2); ctx.moveTo(0, -56); ctx.lineTo(0, -24); ctx.moveTo(-8, -78); ctx.lineTo(-18, -94); ctx.moveTo(8, -78); ctx.lineTo(18, -94); ctx.moveTo(0, -24); ctx.lineTo(-14, 0); ctx.moveTo(0, -24); ctx.lineTo(14, 0); ctx.stroke();
+          ctx.restore();
         }
+
+        // 第四幕斬擊白閃
+        if (act === 3 && Math.sin(elapsed * 12) > 0.7) {
+          ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 字幕與倒數（無跳過按鈕）
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 38px sans-serif'; ctx.fillText(actTitle, cx, 126);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(actDesc, cx, canvas.height - 96);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(`結局過場演出（不可跳過）｜ 剩餘 ${remain} 秒返回主城`, cx, 38);
         ctx.restore();
       }
     }

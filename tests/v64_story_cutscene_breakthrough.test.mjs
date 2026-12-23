@@ -97,6 +97,7 @@ function loadGameHarness() {
       handleKill, tryInteractR, triggerUlt,
       getCurrentStoryChapter: typeof getCurrentStoryChapter !== 'undefined' ? getCurrentStoryChapter : undefined,
       advanceStoryTalk: typeof advanceStoryTalk !== 'undefined' ? advanceStoryTalk : undefined,
+      acceptCurrentQuest: typeof acceptCurrentQuest !== 'undefined' ? acceptCurrentQuest : undefined,
       update, draw,
       renderStory: typeof renderStory !== 'undefined' ? renderStory : undefined,
       renderUpgrade,
@@ -178,14 +179,15 @@ test('3. 5 章節主線劇情可正常推進並領取章節獎勵', () => {
   assert.ok(Array.isArray(G.STORY_CHAPTERS) && G.STORY_CHAPTERS.length === 5, '應定義 5 章節主線劇情');
   assert.equal(G.saveData.storyChapter, 0, '新帳號應從第 1 章（index 0）開始');
 
-  // 第 1 章：對話推進
+  // 第 1 章：接受村長任務推進
   const goldBefore = G.saveData.gold;
-  const ch1 = G.advanceStoryTalk();
-  assert.equal(ch1, true, '第 1 章應可透過與村長對話完成並推進');
+  const ch1 = G.acceptCurrentQuest();
+  assert.equal(ch1, true, '第 1 章應可透過接受村長任務完成並推進');
   assert.equal(G.saveData.storyChapter, 1);
   assert.ok(G.saveData.gold > goldBefore, '完成主線章節應獲得獎勵金幣');
 
-  // 第 2 章：低級野外擊殺 2 隻怪 + 開啟 1 個寶箱
+  // 第 2 章：接受任務後於低級野外擊殺 2 隻怪 + 開啟 1 個寶箱
+  G.acceptCurrentQuest();
   G.enterZone('wild');
   G.appMode = 'playing';
   G.handleKill({ name: '森林史萊姆', x: 600, z: 535 });
