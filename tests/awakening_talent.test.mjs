@@ -144,6 +144,7 @@ function loadGameHarness() {
       getBaseMult,
       getCurrentWeapon,
       handleKill,
+      pickupNearbyLoot,
       enterZone,
       loadAccount,
       renderProfile,
@@ -269,8 +270,10 @@ test('3. 覺醒石不可於任何 NPC 商店以金幣購買，僅能由野外怪
     G.enterZone('arena');
     const beforeTotal = Object.values(G.saveData.awakeningStones).reduce((a, b) => a + b, 0);
     G.handleKill({ name: '鬥獸場冠軍', x: 700, z: 535, isBoss: true });
+    G.player.x = 700; G.player.z = 535;
+    G.pickupNearbyLoot();
     const afterTotal = Object.values(G.saveData.awakeningStones).reduce((a, b) => a + b, 0);
-    assert.ok(afterTotal > beforeTotal, '擊殺鬥獸場 Boss 應掉落並增加覺醒石數量');
+    assert.ok(afterTotal > beforeTotal, '擊殺鬥獸場 Boss 應掉落並可手動拾取覺醒石');
   } finally {
     Math.random = origRandom;
   }

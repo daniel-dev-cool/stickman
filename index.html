@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.2 — Random Secret Realms, Realm Keys & 55 Unique Martial Arts</title>
+  <title>Stickman World v6.3 — Stamina, Terrain, Traps, 4-Hero Squad, Loot Bag & Lv.100 Breakthrough</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,16 +70,18 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.2 — Random Secret Realms, Realm Keys & 55 Unique Martial Arts</h1>
+    <h1>Stickman World v6.3 — Stamina, Terrain, Traps, 4-Hero Squad, Loot Bag & Lv.100 Breakthrough</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
       <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
-      <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 10位角色 (H)</button>
-      <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;" id="openTalentBtn">✨ 天賦覺醒 (T)</button>
+      <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
+      <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;" id="openTalentBtn">✨ 天賦 (T)</button>
+      <button class="zone-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;" id="openBagBtn">🎒 物資背包 (B)</button>
+      <button class="zone-btn" style="background:#4f46e5;border-color:#a5b4fc;color:#fff;" id="openUpgradeBtn">⬆️ 升級突破 (U)</button>
       <button class="zone-btn btn-green" id="openMinigameBtn">🎮 小遊戲</button>
-      <button class="zone-btn btn-purple" id="openProfileBtn">👤 背包/裝備/武技 (C)</button>
+      <button class="zone-btn btn-purple" id="openProfileBtn">👤 裝備/武技 (C)</button>
     </div>
   </div>
 
@@ -89,15 +91,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.2</h2>
+        <h2>🌍 火柴人修仙大世界 v6.3</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>3 座隨機秘境與鑰匙（新）</b>：<b>🔥炎魔熔窟</b>、<b>❄️極霜冰宮</b>、<b>⚡雷霆神殿</b>！除主城外，所有野外與鬥獸場皆會<b>隨機刷新秘境傳送門</b>；擊殺怪物掉落 <b>🗝️ 秘境鑰匙</b>，消耗 1 把進入挑戰超強 Boss，擊殺<b>必掉聖／神級覺醒石</b>！<br>
-          • <b>全部 55 個武技專屬特色動作（新）</b>：11 把武器 × 5 本秘籍皆有獨立特色（如<b>迴馬槍瞬間來回雙向突刺</b>、<b>連環斬三段瞬斬</b>、<b>霸體旋風聚怪吸附</b>、<b>追風箭自動追蹤</b>、<b>火海術爆裂灼燒</b>等）！<br>
-          • <b>隱藏天賦與覺醒石</b>：進場隨機發放隱藏天賦（覺醒前不可見），普通/精英/聖/神覺醒石僅打怪掉落。
+          • <b>體力條／地形／機關／新怪物（新）</b>：衝刺與重擊消耗體力；野外與秘境新增高低跳台、<b>尖刺陷阱</b>、<b>彈跳台</b>、<b>寶箱</b>、<b>投石哥布林</b>與<b>暗翼飛妖</b>（怪物上限 <b>8 隻</b>）！<br>
+          • <b>4 人小隊 &amp; 手動拾取（新）</b>：英雄殿堂（<kbd>H</kbd>）編入最多 4 人小隊，按 <kbd>1</kbd>~<kbd>4</kbd> 熱切；所有掉落物須<b>走到旁邊按 <kbd>R</kbd> / <kbd>F</kbd> 手動拾取</b>！<br>
+          • <b>物資背包 &amp; 100 級突破（新）</b>：<kbd>B</kbd> 打開物資背包（可使用／販賣），<kbd>U</kbd> 打開角色升級突破（最高 100 級，每 20 級需突破材料突破）！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -195,6 +197,28 @@
       </div>
     </div>
 
+    <!-- 🎒 獨立物資背包（可使用 / 販賣） -->
+    <div id="bagOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>🎒 物資背包（野怪與寶箱掉落物資 — 可使用或販賣換金幣）</h2>
+        <div class="status-bar" id="bagStatusBar"></div>
+        <div class="option-grid" id="bagGrid"></div>
+        <div class="msg" id="bagMsg"></div>
+        <button id="closeBagBtn" class="btn btn-secondary">關閉物資背包 (Esc / B)</button>
+      </div>
+    </div>
+
+    <!-- ⬆️ 角色升級與每 20 級突破介面（最高 100 級） -->
+    <div id="upgradeOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>⬆️ 角色升級與突破介面（最高 Lv.100 ｜ 每 20 級需突破）</h2>
+        <div class="status-bar" id="upgradeStatusBar"></div>
+        <div class="option-grid" id="upgradeGrid"></div>
+        <div class="msg" id="upgradeMsg"></div>
+        <button id="closeUpgradeBtn" class="btn btn-secondary">關閉升級介面 (Esc / U)</button>
+      </div>
+    </div>
+
     <!-- 👤 背包 / 武器裝備 / 防具 / 武技研習 -->
     <div id="profileOverlay" class="overlay hidden">
       <div class="panel panel-wide">
@@ -225,8 +249,8 @@
   </div>
 
   <div class="controls">
-    <b>移動：</b><kbd>A</kbd>/<kbd>D</kbd> 左右 ｜ <kbd>W</kbd>/<kbd>S</kbd> 前後 ｜ <kbd>Space</kbd> 跳 ｜ <kbd>右鍵</kbd> 衝刺 ｜
-    <b>戰鬥：</b><kbd>輕點左鍵</kbd> 1→2→3→4 連擊 ｜ <kbd>長按左鍵</kbd> 專屬重擊 ｜ <kbd>1</kbd>~<kbd>5</kbd> 切換五大類已解鎖角色 ｜ <kbd>H</kbd> 10位角色殿堂 ｜ <kbd>E</kbd>/<kbd>Q</kbd> 角色技能 ｜ <kbd>R</kbd> 互動 ｜ <kbd>C</kbd> 背包
+    <b>移動：</b><kbd>A</kbd>/<kbd>D</kbd> 左右 ｜ <kbd>W</kbd>/<kbd>S</kbd> 前後 ｜ <kbd>Space</kbd> 跳 ｜ <kbd>右鍵</kbd> 衝刺(耗體力) ｜
+    <b>戰鬥：</b><kbd>左鍵</kbd> 連擊/長按重擊(耗體力) ｜ <kbd>1</kbd>~<kbd>4</kbd> 小隊切人 ｜ <kbd>R</kbd>/<kbd>F</kbd> 拾取/開箱/互動 ｜ <kbd>H</kbd> 小隊角色 ｜ <kbd>B</kbd> 物資背包 ｜ <kbd>U</kbd> 升級突破 ｜ <kbd>T</kbd> 天賦 ｜ <kbd>C</kbd> 裝備
   </div>
 
   <script>
@@ -236,6 +260,20 @@
     const AGGRO_RANGE = 280;
     const HEAVY_HOLD_THRESHOLD = 18; // 約 0.3 秒長按觸發重擊
     const COMBO_RESET_FRAMES = 48;   // 約 0.8 秒未攻擊重置連擊
+    const MAX_ENEMIES_WILD = 8;      // 野外同場怪物上限提升至 8 隻
+    const MAX_CHAR_LEVEL = 100;      // 角色最高 100 級
+    const DASH_STAMINA_COST = 25;
+    const HEAVY_STAMINA_COST = 20;
+    const STAMINA_REGEN = 0.38;
+
+    // ===== 獨立物資背包物品表（野怪／寶箱掉落，可使用或販賣） =====
+    const ITEM_DEFS = {
+      herb:        { id: 'herb',        name: '止血草藥',   icon: '🌿', sellPrice: 25,  usable: true,  desc: '使用回復 +180 HP｜可販賣 25G' },
+      stamina_dew: { id: 'stamina_dew', name: '靈體甘露',   icon: '💧', sellPrice: 30,  usable: true,  desc: '使用回滿體力＋加速 4 秒｜可販賣 30G' },
+      exp_scroll:  { id: 'exp_scroll',  name: '靈力經驗書', icon: '📜', sellPrice: 60,  usable: true,  desc: '使用為當前角色 +120 經驗｜可販賣 60G' },
+      atk_elixir:  { id: 'atk_elixir',  name: '狂暴戰丹',   icon: '🧪', sellPrice: 80,  usable: true,  desc: '使用 8 秒內攻擊力 +35%｜可販賣 80G' },
+      break_core:  { id: 'break_core',  name: '破界突破核', icon: '💠', sellPrice: 150, usable: false, desc: '角色每 20 級突破必備核心材料｜可販賣 150G' }
+    };
 
     function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
 
@@ -496,11 +534,14 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v62_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v63_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
         unlockedChars: ['warrior'], selectedChar: 'warrior',
+        squad: ['warrior'],
+        charProgress: { warrior: { level: 1, exp: 0, cap: 20 } },
+        inventory: { herb: 2, stamina_dew: 1 },
         charWeapons: { warrior: 'sword' },
         ownedWeapons: ['sword'],
         weaponMythic: {}, selectedWeapon: 'sword',
@@ -516,6 +557,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v62_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v61_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v60_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v59_${currentAccount.toLowerCase()}`)
@@ -524,6 +566,9 @@
       }
       catch { saveData = defaultSave(currentAccount); }
       if (typeof saveData.realmKeys !== 'number' || Number.isNaN(saveData.realmKeys)) saveData.realmKeys = 1;
+      if (!saveData.inventory || typeof saveData.inventory !== 'object') saveData.inventory = { herb: 2, stamina_dew: 1 };
+      if (!saveData.charProgress || typeof saveData.charProgress !== 'object') saveData.charProgress = {};
+      if (!Array.isArray(saveData.squad)) saveData.squad = [];
       if (!saveData.hiddenTalentId || !TALENT_POOL.some((t) => t.id === saveData.hiddenTalentId)) {
         saveData.hiddenTalentId = rollHiddenTalentId();
         saveData.talentAwakened = false;
@@ -559,6 +604,8 @@
       saveData.charWeapons[saveData.selectedChar] = saveData.selectedWeapon;
       if (!Array.isArray(saveData.boughtArts)) saveData.boughtArts = [];
       if (!Array.isArray(saveData.rescuedChars)) saveData.rescuedChars = [];
+      saveData.squad = saveData.squad.filter((id) => saveData.unlockedChars.includes(id)).slice(0, 4);
+      if (saveData.squad.length === 0) saveData.squad = [saveData.selectedChar];
       persistSave();
     }
     function persistSave() { localStorage.setItem(dbKey(currentAccount), JSON.stringify(saveData)); }
@@ -626,24 +673,86 @@
     let activeRealmPortal = null;
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
-    let player = null, enemies = [], hostages = [], projectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
+    let player = null, enemies = [], hostages = [], projectiles = [], enemyProjectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
+    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [];
     let learnTimer = 0, learnArtName = '';
     let isMouseDown = false, mouseHoldFrames = 0, heavyTriggeredOnHold = false;
     let mouseWorldX = 680, mouseWorldY = Z_MID - 40, hasMouseMoved = false;
+
+    // ===== 角色獨立等級／經驗／每 20 級突破 =====
+    function getCharProgress(cid) {
+      if (!saveData.charProgress) saveData.charProgress = {};
+      if (!saveData.charProgress[cid]) {
+        saveData.charProgress[cid] = { level: 1, exp: 0, cap: 20 };
+      }
+      return saveData.charProgress[cid];
+    }
+
+    function getBreakthroughCost(cap) {
+      return Math.max(1, Math.floor(cap / 20)); // Lv.20→1, 40→2, 60→3, 80→4
+    }
+
+    function addCharExp(cid, amount) {
+      const p = getCharProgress(cid);
+      if (p.level >= MAX_CHAR_LEVEL) { p.exp = 0; return false; }
+      if (p.level >= p.cap) { p.exp = 0; return false; }
+      p.exp += amount;
+      let leveled = false;
+      while (p.exp >= 100 && p.level < p.cap && p.level < MAX_CHAR_LEVEL) {
+        p.exp -= 100;
+        p.level++;
+        leveled = true;
+      }
+      if (p.level >= p.cap && p.level < MAX_CHAR_LEVEL) p.exp = 0;
+      if (player && cid === saveData.selectedChar && leveled) {
+        player.maxHp = getMaxHp();
+        player.hp = player.maxHp;
+        addText(player.x, player.z - 125, `🎉 ${CHARACTERS[cid]?.name || ''} 升至 Lv.${p.level}！`, '#4ade80');
+      }
+      persistSave();
+      return leveled;
+    }
+
+    function breakthroughCharacter(cid) {
+      const p = getCharProgress(cid);
+      if (p.cap >= MAX_CHAR_LEVEL) return { ok: false, message: '已達最高 100 級上限！' };
+      if (p.level < p.cap) return { ok: false, message: `需先練至 Lv.${p.cap} 才可突破！` };
+      const cost = getBreakthroughCost(p.cap);
+      const have = (saveData.inventory && saveData.inventory.break_core) || 0;
+      if (have < cost) return { ok: false, message: `突破材料不足！需要 💠破界突破核 ×${cost}（目前 ${have}）` };
+      saveData.inventory.break_core -= cost;
+      p.cap = Math.min(MAX_CHAR_LEVEL, p.cap + 20);
+      persistSave();
+      if (player) addText(player.x, player.z - 130, `🌟 突破成功！等級上限提升至 Lv.${p.cap}！`, '#facc15');
+      return { ok: true, message: `🌟 ${CHARACTERS[cid]?.name || ''} 突破成功！等級上限提升至 Lv.${p.cap}！` };
+    }
 
     function getCurrentCharacter() { return CHARACTERS[saveData.selectedChar] || CHARACTERS.warrior; }
     function getCurrentWeapon() { return WEAPONS[saveData.selectedWeapon] || WEAPONS.sword; }
     function getCurrentCategory() { return WEAPON_CATEGORIES[getCurrentWeapon().category] || WEAPON_CATEGORIES.sword; }
     function getCurrentModule() { return WEAPON_MODULES[getCurrentWeapon().category] || WEAPON_MODULES.sword; }
-    function getMaxHp() { const t = getActiveTalent(); return 240 + (saveData.level - 1) * 12 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0); }
-    function getSpeed() { const t = getActiveTalent(); return 3.8 + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0); }
-    function getDefense() { const t = getActiveTalent(); return 8 + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0); }
+    function getMaxHp() {
+      const t = getActiveTalent();
+      const chLv = getCharProgress(saveData.selectedChar).level;
+      return 240 + (chLv - 1) * 14 + (saveData.level - 1) * 6 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0);
+    }
+    function getSpeed() {
+      const t = getActiveTalent();
+      const haste = player && player.hasteTimer > 0 ? 1.5 : 0;
+      return 3.8 + haste + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0);
+    }
+    function getDefense() {
+      const t = getActiveTalent();
+      const chLv = getCharProgress(saveData.selectedChar).level;
+      return 8 + Math.floor((chLv - 1) * 0.6) + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0);
+    }
 
     function createPlayer() {
       const mhp = getMaxHp(), ch = getCurrentCharacter();
       return {
         x: 520, z: Z_MID, h: 0, vx: 0, vz: 0, vh: 0, facing: 1, onGround: true,
-        hp: mhp, maxHp: mhp, color: ch.color, ult: 100,
+        hp: mhp, maxHp: mhp, stamina: 100, maxStamina: 100, shield: 0, hasteTimer: 0, atkBuffTimer: 0,
+        color: ch.color, ult: 100,
         attackTimer: 0, attackTimerMax: 14, attackCooldown: 0,
         dashTimer: 0, dashCooldown: 0, skCooldown: 0, invincibleTimer: 0, hurtTimer: 0, walkCycle: 0,
         comboStep: 0, lastComboStep: 0, comboResetTimer: 0,
@@ -651,6 +760,65 @@
         spinActive: false, spinAngle: 0, spinTimer: 0, spinTickTimer: 0,
         thrustActive: false, thrustTimer: 0, thrustVx: 0, thrustVz: 0, thrustAngle: 0, thrustDmg: 0, thrustColor: '#7dd3fc', thrustTrait: null, thrustHitSet: null
       };
+    }
+
+    // ===== 4 人小隊編隊與熱切 =====
+    function toggleSquadMember(cid) {
+      if (!CHARACTERS[cid] || !saveData.unlockedChars.includes(cid)) return false;
+      if (!Array.isArray(saveData.squad)) saveData.squad = [];
+      const idx = saveData.squad.indexOf(cid);
+      if (idx !== -1) {
+        if (saveData.squad.length > 1) saveData.squad.splice(idx, 1);
+        persistSave();
+        return true;
+      }
+      if (saveData.squad.length >= 4) return false;
+      saveData.squad.push(cid);
+      persistSave();
+      return true;
+    }
+
+    function switchSquadSlot(slotNum) {
+      if (!Array.isArray(saveData.squad) || slotNum < 1 || slotNum > saveData.squad.length) {
+        if (player) addText(player.x, player.z - 110, `小隊第 ${slotNum} 號位為空，請按 H 編隊！`, '#f87171');
+        return false;
+      }
+      const cid = saveData.squad[slotNum - 1];
+      return selectCharacter(cid);
+    }
+
+    // ===== 物資背包使用與販賣 =====
+    function useInventoryItem(itemId) {
+      const def = ITEM_DEFS[itemId];
+      if (!def || !def.usable) return false;
+      if (!saveData.inventory || (saveData.inventory[itemId] || 0) <= 0) return false;
+      saveData.inventory[itemId]--;
+      if (itemId === 'herb' && player) {
+        player.hp = Math.min(player.maxHp, player.hp + 180);
+        addText(player.x, player.z - 115, '🌿 使用止血草藥 +180 HP', '#4ade80');
+      } else if (itemId === 'stamina_dew' && player) {
+        player.stamina = player.maxStamina;
+        player.hasteTimer = 240;
+        addText(player.x, player.z - 115, '💧 體力回滿＋加速 4 秒！', '#38bdf8');
+      } else if (itemId === 'exp_scroll') {
+        addCharExp(saveData.selectedChar, 120);
+        if (player) addText(player.x, player.z - 115, '📜 當前角色經驗 +120！', '#facc15');
+      } else if (itemId === 'atk_elixir' && player) {
+        player.atkBuffTimer = 480;
+        addText(player.x, player.z - 115, '🧪 狂暴狀態：攻擊力 +35%（8秒）！', '#fb923c');
+      }
+      persistSave();
+      return true;
+    }
+
+    function sellInventoryItem(itemId) {
+      const def = ITEM_DEFS[itemId];
+      if (!def) return false;
+      if (!saveData.inventory || (saveData.inventory[itemId] || 0) <= 0) return false;
+      saveData.inventory[itemId]--;
+      saveData.gold += def.sellPrice;
+      persistSave();
+      return true;
     }
 
     function resetCombatStates() {
@@ -755,9 +923,27 @@
       currentZoneId = zid;
       document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.classList.toggle('active', b.dataset.zone === zid));
       document.getElementById('resultOverlay').classList.add('hidden');
-      player = createPlayer(); enemies = []; projectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; skillEffects = []; stuckArrows = []; cameraX = 0;
+      player = createPlayer(); enemies = []; projectiles = []; enemyProjectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; skillEffects = []; stuckArrows = []; lootDrops = []; cameraX = 0;
+      terrainPlatforms = []; traps = []; chests = [];
       resetCombatStates();
       spawnRandomRealmPortal(zid);
+      if (zid !== 'village') {
+        terrainPlatforms = [
+          { x: 640,  w: 220, z: 510, h: 52, color: '#475569' },
+          { x: 1120, w: 240, z: 565, h: 78, color: '#334155' },
+          { x: 1620, w: 220, z: 495, h: 56, color: '#475569' }
+        ];
+        traps = [
+          { kind: 'spike',  x: 780,  z: 545, w: 68, cd: 0, dmg: 18 },
+          { kind: 'bounce', x: 1020, z: 525, w: 62, cd: 0 },
+          { kind: 'spike',  x: 1480, z: 530, w: 68, cd: 0, dmg: 22 }
+        ];
+        chests = [
+          { x: 750,  z: 510, h: 52, opened: false, label: '木寶箱' },
+          { x: 1240, z: 565, h: 78, opened: false, label: '黃金寶箱' },
+          { x: 1730, z: 495, h: 56, opened: false, label: '秘境寶箱' }
+        ];
+      }
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
       if (zid === 'arena') enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: 900, maxHp: 900, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
       const z = ZONES[zid];
@@ -803,7 +989,9 @@
       const isMythic = !!saveData.weaponMythic[wp.id];
       const chMult = getCurrentCharacter().atkMult || 1.0;
       const t = getActiveTalent();
-      return chMult * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0));
+      const chLv = getCharProgress(saveData.selectedChar).level;
+      const atkBuff = player && player.atkBuffTimer > 0 ? 1.35 : 1;
+      return chMult * (1 + (chLv - 1) * 0.03) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0));
     }
 
     // ===== 武技階級與重擊替換查詢（1~5 階） =====
@@ -1298,6 +1486,11 @@
     // ===== 其他四類武器專屬重擊（已學同類武技時替換為武技強化版） =====
     function executeHeavyAttack() {
       if (appMode !== 'playing' || learnTimer > 0 || player.spinActive || player.thrustActive) return;
+      if (player.stamina < HEAVY_STAMINA_COST) {
+        addText(player.x, player.z - 115, '⚠️ 體力不足！無法施放重擊', '#f87171');
+        return;
+      }
+      player.stamina = Math.max(0, player.stamina - HEAVY_STAMINA_COST);
       const wp = getCurrentWeapon(), mod = getCurrentModule(), heavy = mod.heavy;
       const art = getActiveMartialArt();
       const artMult = art ? art.dmgMult : 1;
@@ -1415,26 +1608,104 @@
       player.ult = Math.min(100, player.ult + 16);
     }
 
+    // ===== 地面掉落物（必須手動走過去按 R / F 拾取） =====
+    function spawnLootDrop(x, z, payload) {
+      lootDrops.push({
+        x: Math.max(50, Math.min(ZONES[currentZoneId].width - 50, x + (Math.random() - 0.5) * 44)),
+        z: Math.max(Z_MIN + 10, Math.min(Z_MAX - 10, z + (Math.random() - 0.5) * 24)),
+        life: 1800,
+        ...payload
+      });
+    }
+
+    function pickupNearbyLoot() {
+      if (!player) return 0;
+      let count = 0;
+      const remain = [];
+      for (const d of lootDrops) {
+        if (Math.hypot(player.x - d.x, player.z - d.z) <= 82) {
+          count++;
+          if (d.kind === 'gold') { saveData.gold += d.amount; addText(d.x, d.z - 60, `拾取 +${d.amount}G`, '#fde047'); }
+          else if (d.kind === 'material') { saveData.materials += d.amount; addText(d.x, d.z - 60, `拾取 +${d.amount} 鍛造材料`, '#38bdf8'); }
+          else if (d.kind === 'stone') {
+            if (!saveData.awakeningStones) saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+            saveData.awakeningStones[d.tier] = (saveData.awakeningStones[d.tier] || 0) + 1;
+            const st = AWAKENING_STONES[d.tier];
+            addText(d.x, d.z - 65, `拾取 ${st.icon} ${st.name}!`, st.color);
+          } else if (d.kind === 'key') {
+            saveData.realmKeys = (saveData.realmKeys || 0) + 1;
+            addText(d.x, d.z - 65, `拾取 🗝️ 秘境鑰匙 +1`, '#c084fc');
+          } else if (d.kind === 'item') {
+            if (!saveData.inventory) saveData.inventory = {};
+            saveData.inventory[d.itemId] = (saveData.inventory[d.itemId] || 0) + d.amount;
+            const def = ITEM_DEFS[d.itemId];
+            addText(d.x, d.z - 65, `拾取 ${def.icon} ${def.name} ×${d.amount}`, '#4ade80');
+          }
+        } else {
+          remain.push(d);
+        }
+      }
+      if (count > 0) { lootDrops = remain; persistSave(); }
+      return count;
+    }
+
     function handleKill(en) {
       const isRealmBoss = !!(en && en.isRealmBoss);
-      saveData.gold += isRealmBoss ? 320 : 45;
-      saveData.materials += isRealmBoss ? 6 : 1;
+      const isBoss = !!(en && (en.isBoss || en.name === '鬥獸場冠軍'));
+      // 擊殺直接給予帳號/角色基礎經驗（物資與獎勵全部掉在地上需手動走去按 R/F 拾取）
       saveData.exp += isRealmBoss ? 220 : 50;
       while (saveData.exp >= 100) { saveData.exp -= 100; saveData.level++; }
+      addCharExp(saveData.selectedChar, isRealmBoss ? 240 : (isBoss ? 140 : 42));
+
+      spawnLootDrop(en.x, en.z, { kind: 'gold', amount: isRealmBoss ? 320 : 45, icon: '💰', label: `${isRealmBoss ? 320 : 45}G`, color: '#fde047' });
+      spawnLootDrop(en.x, en.z, { kind: 'material', amount: isRealmBoss ? 6 : 1, icon: '💎', label: `材料×${isRealmBoss ? 6 : 1}`, color: '#38bdf8' });
+
+      // 掉落物資（草藥／甘露／經驗書／狂暴丹／突破核）
+      const rItem = Math.random();
+      if (isRealmBoss || isBoss) {
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'break_core', amount: isRealmBoss ? 2 : 1, icon: '💠', label: '破界突破核', color: '#a855f7' });
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'exp_scroll', amount: 1, icon: '📜', label: '靈力經驗書', color: '#facc15' });
+      } else if (rItem < 0.35) {
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'herb', amount: 1, icon: '🌿', label: '止血草藥', color: '#4ade80' });
+      } else if (rItem < 0.58) {
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'stamina_dew', amount: 1, icon: '💧', label: '靈體甘露', color: '#38bdf8' });
+      } else if (rItem < 0.74) {
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'exp_scroll', amount: 1, icon: '📜', label: '靈力經驗書', color: '#facc15' });
+      } else if (rItem < 0.86) {
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'break_core', amount: 1, icon: '💠', label: '破界突破核', color: '#a855f7' });
+      } else {
+        spawnLootDrop(en.x, en.z, { kind: 'item', itemId: 'atk_elixir', amount: 1, icon: '🧪', label: '狂暴戰丹', color: '#fb923c' });
+      }
+
+      // 覺醒石掉落至地面
+      const prevStones = { ...(saveData.awakeningStones || { common: 0, elite: 0, saint: 0, god: 0 }) };
       const droppedTier = rollAwakeningStoneDrop(en);
-      const gotKey = rollRealmKeyDrop(en);
-      persistSave();
-      addText(en.x, en.z - 94, isRealmBoss ? '+320G +6材料' : '+45G +1材料', '#fde047');
       if (droppedTier) {
+        saveData.awakeningStones[droppedTier] = prevStones[droppedTier] || 0;
         const st = AWAKENING_STONES[droppedTier];
-        addText(en.x, en.z - 118, `掉落 ${st.icon} ${st.name}！`, st.color);
+        spawnLootDrop(en.x, en.z, { kind: 'stone', tier: droppedTier, icon: st.icon, label: st.name, color: st.color });
       }
+      // 秘境鑰匙掉落至地面
+      const prevKeys = saveData.realmKeys || 0;
+      const gotKey = rollRealmKeyDrop(en);
       if (gotKey) {
-        addText(en.x, en.z - 140, `🗝️ 掉落 秘境鑰匙 +1！`, '#c084fc');
+        saveData.realmKeys = prevKeys;
+        spawnLootDrop(en.x, en.z, { kind: 'key', icon: '🗝️', label: '秘境鑰匙', color: '#c084fc' });
       }
+      persistSave();
+      addText(en.x, en.z - 94, '掉落物已掉在地面 [R/F 拾取]', '#fde047');
       spawnSparks(en.x, en.z - 42, isRealmBoss ? '#facc15' : '#ef4444', isRealmBoss ? 32 : 18);
     }
-    function triggerDash() { if (appMode !== 'playing' || learnTimer > 0 || player.dashCooldown > 0) return; player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0; }
+
+    function triggerDash() {
+      if (appMode !== 'playing' || learnTimer > 0 || player.dashCooldown > 0) return;
+      if (player.stamina < DASH_STAMINA_COST) {
+        addText(player.x, player.z - 108, '⚠️ 體力不足！無法衝刺', '#f87171');
+        return;
+      }
+      player.stamina = Math.max(0, player.stamina - DASH_STAMINA_COST);
+      player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0;
+    }
     // ===== 天生技能（E / Q，不可修改）— 角色與手中武器聯動動畫 + 專屬華麗特效 =====
     function triggerSkill() {
       if (appMode !== 'playing' || learnTimer > 0 || player.skCooldown > 0) return;
@@ -1487,6 +1758,18 @@
         }
         skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 110, color: ch.color, life: 22, maxLife: 22 });
       }
+
+      // 每個角色自身獨立技能效果（不侷限於武器！）
+      if (ch.id === 'warrior') { player.shield = Math.max(player.shield, 110); addText(player.x, player.z - 138, '🛡️ 戰士護盾 +110', '#38bdf8'); }
+      else if (ch.id === 'assassin') { player.hasteTimer = 240; player.invincibleTimer = 30; addText(player.x, player.z - 138, '💨 影步隱匿加速', '#c084fc'); }
+      else if (ch.id === 'thundergod') { player.shield = Math.max(player.shield, 140); player.atkBuffTimer = 240; addText(player.x, player.z - 138, '⚡ 雷霆霸體＋增傷', '#facc15'); }
+      else if (ch.id === 'berserker') { player.atkBuffTimer = 360; addText(player.x, player.z - 138, '🔥 血怒狂暴 +35%', '#f97316'); }
+      else if (ch.id === 'dragonknight') { player.stamina = player.maxStamina; addText(player.x, player.z - 138, '🐉 龍息回滿體力', '#7dd3fc'); }
+      else if (ch.id === 'valkyrie') { player.shield = Math.max(player.shield, 95); player.hp = Math.min(player.maxHp, player.hp + 75); addText(player.x, player.z - 138, '❄️ 霜翼療愈 +75HP', '#67e8f9'); }
+      else if (ch.id === 'mage') { player.hp = Math.min(player.maxHp, player.hp + 95); player.stamina = player.maxStamina; addText(player.x, player.z - 138, '🔮 奧術復甦 +95HP', '#a855f7'); }
+      else if (ch.id === 'pyromancer') { player.atkBuffTimer = 300; addText(player.x, player.z - 138, '🔥 烈焰領域 +35%傷', '#ef4444'); }
+      else if (ch.id === 'ranger') { player.hasteTimer = 300; player.stamina = player.maxStamina; addText(player.x, player.z - 138, '🍃 疾風祝福加速回體', '#4ade80'); }
+      else if (ch.id === 'sniper') { player.atkBuffTimer = 300; addText(player.x, player.z - 138, '🎯 鷹眼鎖定增傷', '#86efac'); }
 
       for (const en of enemies) {
         if (Math.hypot(en.x - player.x, en.z - player.z) < 270) {
@@ -1542,6 +1825,23 @@
 
     function tryInteractR() {
       const z = ZONES[currentZoneId];
+      // 1) 手動拾取地面掉落物
+      if (pickupNearbyLoot() > 0) return;
+      // 2) 開啟野外寶箱（獲得角色經驗、突破材料與物資）
+      for (const ch of chests) {
+        if (!ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 95) {
+          ch.opened = true;
+          addCharExp(saveData.selectedChar, 180);
+          if (!saveData.inventory) saveData.inventory = {};
+          saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1;
+          saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1;
+          saveData.gold += 120;
+          persistSave();
+          addText(ch.x, ch.z - 95, `📦 開啟${ch.label}！+180經驗 +120G +破界核`, '#facc15');
+          spawnSparks(ch.x, ch.z - 25, '#facc15', 20);
+          return;
+        }
+      }
       for (const h of hostages) {
         if (!h.rescued && Math.hypot(player.x - h.x, player.z - h.z) < 100) {
           h.rescued = true;
@@ -1579,32 +1879,98 @@
     function openHeroes() { if (appMode === 'login') return; appMode = 'heroes'; document.getElementById('heroesMsg').textContent = ''; renderHeroes(); document.getElementById('heroesOverlay').classList.remove('hidden'); }
     function renderHeroes() {
       const curCh = getCurrentCharacter(), curCat = WEAPON_CATEGORIES[curCh.weaponCategory];
-      document.getElementById('heroesStatusBar').innerHTML = `<span>目前出戰：<b>${curCh.icon} ${curCh.name}</b>（適應 ${curCat.icon}${curCat.name}）</span><span>已解鎖：${saveData.unlockedChars.length} / 10</span><span>💰 ${saveData.gold}G</span>`;
+      const squadList = (saveData.squad || []).map((id, i) => `${i + 1}:${CHARACTERS[id]?.name || ''}`).join(' ｜ ');
+      document.getElementById('heroesStatusBar').innerHTML = `<span>出戰：<b>${curCh.icon}${curCh.name}</b></span><span>4人小隊(${(saveData.squad || []).length}/4)：${squadList || '無'}</span><span>💰 ${saveData.gold}G</span>`;
       const grid = document.getElementById('heroesGrid'); grid.innerHTML = '';
       Object.values(CHARACTERS).forEach((ch) => {
         const cat = WEAPON_CATEGORIES[ch.weaponCategory];
         const unlocked = saveData.unlockedChars.includes(ch.id);
         const active = saveData.selectedChar === ch.id;
+        const squadIdx = (saveData.squad || []).indexOf(ch.id);
+        const prog = getCharProgress(ch.id);
         const c = document.createElement('div');
         c.className = `option-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
         const traitHtml = ch.trait ? `<span class="trait-badge trait-${ch.trait}">${ch.trait === 'freeze' ? '❄️ 冰封' : (ch.trait === 'burn' ? '🔥 燃燒' : '⚡ 感電')}</span>` : '';
-        c.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name}</span><span>${active ? '出戰中' : (unlocked ? '點擊切換' : `🔒 ${ch.price}G`)}</span></div><div class="badge-row"><span class="cat-badge">限用 ${cat.icon} ${cat.name} [${cat.hotkey}]</span>${traitHtml}</div><div class="option-desc">天生技能(不可改)：E:${ch.skillName} ｜ Q:${ch.ultName}<br>${unlocked ? ch.desc : ch.unlockHint}</div>`;
+        const sqBadge = squadIdx !== -1 ? `<span class="trait-badge trait-shock">小隊 ${squadIdx + 1}號</span>` : '';
+        c.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name} Lv.${prog.level}</span><span>${active ? '出戰中' : (unlocked ? '點擊出戰/編隊' : `🔒 ${ch.price}G`)}</span></div><div class="badge-row"><span class="cat-badge">限用 ${cat.icon}${cat.name}</span>${sqBadge}${traitHtml}</div><div class="option-desc">天生技能(不可改)：E:${ch.skillName} ｜ Q:${ch.ultName}<br>${unlocked ? ch.desc : ch.unlockHint}</div>`;
         c.onclick = () => {
           if (unlocked) {
+            if (squadIdx === -1 && (saveData.squad || []).length < 4) toggleSquadMember(ch.id);
             selectCharacter(ch.id);
             document.getElementById('heroesMsg').style.color = '#4ade80';
-            document.getElementById('heroesMsg').textContent = `✅ 已切換為「${ch.name}」（適應 ${cat.name}）`;
+            document.getElementById('heroesMsg').textContent = `✅ 已切換為「${ch.name}」（小隊 ${(saveData.squad || []).length}/4）`;
             renderHeroes();
           } else if (unlockCharacter(ch.id, false)) {
+            if ((saveData.squad || []).length < 4) toggleSquadMember(ch.id);
             selectCharacter(ch.id);
             document.getElementById('heroesMsg').style.color = '#facc15';
-            document.getElementById('heroesMsg').textContent = `🎉 解鎖並切換至「${ch.name}」（附贈起始${cat.name}）！`;
+            document.getElementById('heroesMsg').textContent = `🎉 解鎖並編入小隊「${ch.name}」！`;
             renderHeroes();
           } else {
             document.getElementById('heroesMsg').style.color = '#f87171';
             document.getElementById('heroesMsg').textContent = `💰 金幣不足（需 ${ch.price}G），或前往野外解救人質免費解鎖！`;
           }
         };
+        grid.appendChild(c);
+      });
+    }
+
+    // ===== 物資背包 (B) =====
+    function openBag() { if (appMode === 'login') return; appMode = 'bag'; document.getElementById('bagMsg').textContent = ''; renderBag(); document.getElementById('bagOverlay').classList.remove('hidden'); }
+    function renderBag() {
+      const bar = document.getElementById('bagStatusBar');
+      const grid = document.getElementById('bagGrid');
+      const totalItems = Object.values(saveData.inventory || {}).reduce((s, n) => s + Number(n || 0), 0);
+      bar.innerHTML = `<span>帳號：<b>${saveData.name}</b></span><span>💰 ${saveData.gold}G</span><span>物資總數：${totalItems}</span><span>點擊物資卡片可使用，右側可販賣</span>`;
+      grid.innerHTML = '';
+      Object.values(ITEM_DEFS).forEach((def) => {
+        const qty = (saveData.inventory && saveData.inventory[def.id]) || 0;
+        const c = document.createElement('div');
+        c.className = `option-card ${qty <= 0 ? 'locked' : ''}`;
+        c.innerHTML = `<div class="option-title"><span>${def.icon} ${def.name}</span><span>數量：${qty}</span></div><div class="option-desc">${def.desc}</div>`;
+        if (qty > 0) {
+          const btnRow = document.createElement('div');
+          btnRow.style.display = 'flex'; btnRow.style.gap = '6px'; btnRow.style.marginTop = '6px';
+          if (def.usable) {
+            const uBtn = document.createElement('button'); uBtn.className = 'btn'; uBtn.style.padding = '4px 8px'; uBtn.style.fontSize = '11px'; uBtn.textContent = '使用';
+            uBtn.onclick = (e) => { e.stopPropagation(); useInventoryItem(def.id); document.getElementById('bagMsg').textContent = `已使用「${def.name}」！`; renderBag(); };
+            btnRow.appendChild(uBtn);
+          }
+          const sBtn = document.createElement('button'); sBtn.className = 'btn btn-gold'; sBtn.style.padding = '4px 8px'; sBtn.style.fontSize = '11px'; sBtn.textContent = `販賣 (+${def.sellPrice}G)`;
+          sBtn.onclick = (e) => { e.stopPropagation(); sellInventoryItem(def.id); document.getElementById('bagMsg').textContent = `已販賣「${def.name}」獲得 +${def.sellPrice}G！`; renderBag(); };
+          btnRow.appendChild(sBtn);
+          c.appendChild(btnRow);
+        }
+        grid.appendChild(c);
+      });
+    }
+
+    // ===== 角色升級與每 20 級突破介面 (U) =====
+    function openUpgrade() { if (appMode === 'login') return; appMode = 'upgrade'; document.getElementById('upgradeMsg').textContent = ''; renderUpgrade(); document.getElementById('upgradeOverlay').classList.remove('hidden'); }
+    function renderUpgrade() {
+      const ch = getCurrentCharacter(), p = getCharProgress(ch.id);
+      const cores = (saveData.inventory && saveData.inventory.break_core) || 0;
+      const bar = document.getElementById('upgradeStatusBar');
+      const grid = document.getElementById('upgradeGrid');
+      bar.innerHTML = `<span>當前角色：<b>${ch.icon} ${ch.name}</b></span><span>等級：<b>Lv.${p.level} / ${p.cap}</b>（最高 100）</span><span>經驗：${p.exp}/100</span><span>💠 破界突破核：${cores}</span>`;
+      grid.innerHTML = '';
+      saveData.unlockedChars.forEach((cid) => {
+        const hero = CHARACTERS[cid], prog = getCharProgress(cid);
+        const needBreak = prog.level >= prog.cap && prog.cap < MAX_CHAR_LEVEL;
+        const cost = getBreakthroughCost(prog.cap);
+        const c = document.createElement('div');
+        c.className = `option-card ${needBreak ? 'mythic' : (cid === saveData.selectedChar ? 'active' : '')}`;
+        c.innerHTML = `<div class="option-title"><span>${hero.icon} ${hero.name}</span><span>Lv.${prog.level}/${prog.cap}</span></div><div class="option-desc">EXP: ${prog.exp}/100 ｜ ${needBreak ? `⚠️ 遇到瓶頸！需 💠突破核×${cost}` : (prog.cap >= MAX_CHAR_LEVEL ? '👑 已達最高 100 級' : '開寶箱／打怪可獲經驗')}</div>`;
+        if (needBreak) {
+          c.onclick = () => {
+            const res = breakthroughCharacter(cid);
+            document.getElementById('upgradeMsg').style.color = res.ok ? '#4ade80' : '#f87171';
+            document.getElementById('upgradeMsg').textContent = res.message;
+            renderUpgrade();
+          };
+        } else {
+          c.onclick = () => { selectCharacter(cid); renderUpgrade(); };
+        }
         grid.appendChild(c);
       });
     }
@@ -1811,6 +2177,10 @@
     document.getElementById('closeHeroesBtn').onclick = () => { document.getElementById('heroesOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openTalentBtn').onclick = openTalent;
     document.getElementById('closeTalentBtn').onclick = () => { document.getElementById('talentOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('openBagBtn').onclick = openBag;
+    document.getElementById('closeBagBtn').onclick = () => { document.getElementById('bagOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('openUpgradeBtn').onclick = openUpgrade;
+    document.getElementById('closeUpgradeBtn').onclick = () => { document.getElementById('upgradeOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeCraftBtn').onclick = () => { document.getElementById('craftOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeNpcBtn').onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openMinigameBtn').onclick = () => { appMode = 'mg'; document.getElementById('minigameOverlay').classList.remove('hidden'); };
@@ -1823,25 +2193,26 @@
     window.addEventListener('keydown', (e) => {
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
-        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent')) {
-          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade')) {
+          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
       }
       keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); if (learnTimer <= 0 && player.onGround) { player.vh = 14; player.onGround = false; } }
-      if (e.code === 'KeyR') tryInteractR();
+      if (e.code === 'KeyR' || e.code === 'KeyF') tryInteractR();
       if (e.code === 'KeyC') openProfile();
       if (e.code === 'KeyH') openHeroes();
       if (e.code === 'KeyT') openTalent();
+      if (e.code === 'KeyB') openBag();
+      if (e.code === 'KeyU') openUpgrade();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
-      if (e.code === 'Digit1') switchCategoryByHotkey('sword');
-      if (e.code === 'Digit2') switchCategoryByHotkey('claymore');
-      if (e.code === 'Digit3') switchCategoryByHotkey('polearm');
-      if (e.code === 'Digit4') switchCategoryByHotkey('catalyst');
-      if (e.code === 'Digit5') switchCategoryByHotkey('bow');
+      if (e.code === 'Digit1') switchSquadSlot(1);
+      if (e.code === 'Digit2') switchSquadSlot(2);
+      if (e.code === 'Digit3') switchSquadSlot(3);
+      if (e.code === 'Digit4') switchSquadSlot(4);
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -2204,6 +2575,13 @@
       if (appMode !== 'playing' || !player) return;
       if (shakeTimer > 0) shakeTimer--;
 
+      // 體力回復與 Buff 倒數
+      if (player.hasteTimer > 0) player.hasteTimer--;
+      if (player.atkBuffTimer > 0) player.atkBuffTimer--;
+      if (!player.spinActive && player.stamina < player.maxStamina) {
+        player.stamina = Math.min(player.maxStamina, player.stamina + STAMINA_REGEN);
+      }
+
       if (player.comboResetTimer > 0) {
         player.comboResetTimer--;
         if (player.comboResetTimer === 0) player.comboStep = 0;
@@ -2213,7 +2591,16 @@
         mouseHoldFrames++;
         const wp = getCurrentWeapon();
         if (mouseHoldFrames >= HEAVY_HOLD_THRESHOLD && !heavyTriggeredOnHold) {
-          if (wp.category === 'claymore') { heavyTriggeredOnHold = true; startClaymoreSpin(); }
+          if (wp.category === 'claymore') {
+            if (player.stamina >= HEAVY_STAMINA_COST) {
+              player.stamina = Math.max(0, player.stamina - HEAVY_STAMINA_COST);
+              heavyTriggeredOnHold = true;
+              startClaymoreSpin();
+            } else {
+              heavyTriggeredOnHold = true;
+              addText(player.x, player.z - 115, '⚠️ 體力不足！無法施放重擊', '#f87171');
+            }
+          }
           else if (wp.category !== 'bow') { heavyTriggeredOnHold = true; executeHeavyAttack(); }
         }
       }
@@ -2236,12 +2623,13 @@
       } else if (player.spinActive) {
         const heavy = WEAPON_MODULES.claymore.heavy;
         player.spinTimer++; player.spinAngle += 0.45;
+        player.stamina = Math.max(0, player.stamina - 0.25);
         const spd = getSpeed() * 0.65;
         player.vx = (keys['KeyA'] ? -spd : (keys['KeyD'] ? spd : 0));
         player.vz = (keys['KeyW'] ? -spd * 0.72 : (keys['KeyS'] ? spd * 0.72 : 0));
         if (player.spinTickTimer <= 0) { tickClaymoreSpin(); player.spinTickTimer = heavy.tickFrames; }
         else player.spinTickTimer--;
-        if (!isMouseDown || player.spinTimer >= heavy.maxFrames) finishClaymoreSpin();
+        if (!isMouseDown || player.spinTimer >= heavy.maxFrames || player.stamina <= 0) finishClaymoreSpin();
       } else {
         if (player.dashTimer > 0) player.dashTimer--;
         else {
@@ -2255,16 +2643,82 @@
 
       player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.vx));
       player.z = Math.max(Z_MIN, Math.min(Z_MAX, player.z + player.vz));
-      player.h += player.vh; player.vh -= GRAVITY; if (player.h <= 0) { player.h = 0; player.vh = 0; player.onGround = true; }
+      const prevH = player.h;
+      player.h += player.vh; player.vh -= GRAVITY;
+      let groundH = 0;
+      for (const pl of terrainPlatforms) {
+        if (player.x >= pl.x && player.x <= pl.x + pl.w && Math.abs(player.z - pl.z) < 42 && prevH >= pl.h - 6) {
+          groundH = Math.max(groundH, pl.h);
+        }
+      }
+      if (player.h <= groundH) { player.h = groundH; player.vh = 0; player.onGround = true; }
+
+      // 機關判定（尖刺陷阱 & 彈跳台）
+      for (const tr of traps) {
+        if (tr.cd > 0) tr.cd--;
+        const onTrap = Math.abs(player.x - tr.x) < tr.w * 0.55 && Math.abs(player.z - tr.z) < 34 && player.h <= 12;
+        if (onTrap && tr.cd <= 0) {
+          if (tr.kind === 'bounce') {
+            player.vh = 18; player.onGround = false; tr.cd = 32;
+            addText(player.x, player.z - 90, '🔼 彈跳台!', '#38bdf8');
+          } else if (tr.kind === 'spike' && player.invincibleTimer <= 0) {
+            tr.cd = 45;
+            if (player.shield > 0) {
+              const abs = Math.min(player.shield, tr.dmg); player.shield -= abs;
+              player.hp = Math.max(0, player.hp - (tr.dmg - abs));
+            } else {
+              player.hp = Math.max(0, player.hp - tr.dmg);
+            }
+            player.hurtTimer = 10;
+            addText(player.x, player.z - 90, `⚠️ 尖刺陷阱 -${tr.dmg}`, '#f87171');
+            if (player.hp <= 0) { triggerDeath(); return; }
+          }
+        }
+      }
+
       if (player.attackTimer > 0) player.attackTimer--; if (player.attackCooldown > 0) player.attackCooldown--;
       if (player.skillAnim) { player.skillAnim.timer--; if (player.skillAnim.timer <= 0) player.skillAnim = null; }
       if (player.dashCooldown > 0) player.dashCooldown--; if (player.skCooldown > 0) player.skCooldown--;
       if (player.invincibleTimer > 0) player.invincibleTimer--; if (player.hurtTimer > 0) player.hurtTimer--;
       cameraX += (Math.max(0, Math.min(ZONES[currentZoneId].width - canvas.width, player.x - canvas.width / 2)) - cameraX) * 0.12;
 
-      if ((currentZoneId === 'wild' || currentZoneId === 'wild_mid') && enemies.length < 4 && Math.random() < 0.015) {
-        enemies.push({ name: currentZoneId === 'wild_mid' ? '荒原重騎' : '森林史萊姆', x: player.x + (Math.random() < 0.5 ? -420 : 420), z: Z_MIN + 20 + Math.random() * 150, h: 0, vx: 0, vz: 0, hp: currentZoneId === 'wild_mid' ? 320 : 160, maxHp: currentZoneId === 'wild_mid' ? 320 : 160, dmg: 16, color: '#eab308', scale: 1.0, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      // 野外怪物上限提升至 8 隻，新增 投石哥布林 / 暗翼飛妖 / 重甲衛士
+      if ((currentZoneId === 'wild' || currentZoneId === 'wild_mid') && enemies.length < MAX_ENEMIES_WILD && Math.random() < 0.04) {
+        const isMid = currentZoneId === 'wild_mid';
+        const rType = Math.random();
+        const isThrower = rType < 0.28;
+        const isFlying = rType >= 0.28 && rType < 0.54;
+        const isArmored = rType >= 0.54 && rType < 0.78;
+        const eName = isThrower ? '投石哥布林' : (isFlying ? '暗翼飛妖' : (isArmored ? '重甲衛士' : (isMid ? '荒原重騎' : '森林史萊姆')));
+        const eColor = isThrower ? '#a3e635' : (isFlying ? '#c084fc' : (isArmored ? '#94a3b8' : '#eab308'));
+        const eHp = (isArmored ? 280 : (isFlying ? 150 : 180)) * (isMid ? 1.8 : 1);
+        enemies.push({
+          name: eName, enemyType: isThrower ? 'thrower' : (isFlying ? 'flying' : (isArmored ? 'armored' : 'melee')),
+          x: Math.max(80, Math.min(ZONES[currentZoneId].width - 80, player.x + (Math.random() < 0.5 ? -440 : 440))),
+          z: Z_MIN + 20 + Math.random() * 150, h: isFlying ? 82 : 0, vx: 0, vz: 0,
+          hp: Math.round(eHp), maxHp: Math.round(eHp), dmg: isMid ? 20 : 14, color: eColor, scale: isArmored ? 1.15 : 1.0,
+          cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+          walkCycle: 0, facing: -1, aggro: false
+        });
       }
+
+      // 敵人遠程拋物線石塊更新
+      for (const ep of enemyProjectiles) {
+        ep.life--; ep.x += ep.vx; ep.z += ep.vz; ep.h += ep.vh; ep.vh -= 0.28;
+        if (ep.h <= 0) { ep.life = 0; spawnSparks(ep.x, ep.z, '#94a3b8', 5); continue; }
+        if (player.invincibleTimer <= 0 && Math.abs(ep.x - player.x) < 28 && Math.abs(ep.z - player.z) < 34 && Math.abs(ep.h - (player.h + 36)) < 48) {
+          ep.life = 0;
+          const raw = Math.max(3, ep.dmg - Math.floor(getDefense() * 0.2));
+          if (player.shield > 0) { const abs = Math.min(player.shield, raw); player.shield -= abs; player.hp = Math.max(0, player.hp - (raw - abs)); }
+          else player.hp = Math.max(0, player.hp - raw);
+          player.hurtTimer = 10;
+          addText(player.x, player.z - 88, `🪨 -${raw}`, '#fca5a5');
+          if (player.hp <= 0) { triggerDeath(); return; }
+        }
+      }
+      enemyProjectiles = enemyProjectiles.filter((ep) => ep.life > 0);
+      for (const ld of lootDrops) ld.life--;
+      lootDrops = lootDrops.filter((ld) => ld.life > 0);
 
       for (const p of projectiles) {
         p.life--;
@@ -2363,9 +2817,17 @@
           en.vz = Math.abs(dz) > 20 ? Math.sign(dz) * 1.2 * slowFactor : 0;
           en.x += en.vx; en.z += en.vz; if (en.vx !== 0 || en.vz !== 0) en.walkCycle += 0.2;
           if (en.cd > 0) en.cd--;
-          else if (Math.abs(dx) < 55 && Math.abs(dz) < 30 && player.invincibleTimer <= 0) {
+          else if (en.enemyType === 'thrower' && dist < 440 && dist > 90) {
+            // 投石哥布林：拋物線扔石塊
+            en.cd = 95;
+            const rockSpd = 6.2;
+            const dir = dx >= 0 ? 1 : -1;
+            enemyProjectiles.push({ x: en.x, z: en.z, h: 42, vx: dir * rockSpd, vz: (dz / Math.max(1, dist)) * 2.4, vh: 6.4, dmg: en.dmg, life: 120 });
+          } else if (Math.abs(dx) < 55 && Math.abs(dz) < 30 && player.invincibleTimer <= 0) {
             en.cd = 55;
-            player.hp = Math.max(0, player.hp - Math.max(3, en.dmg - Math.floor(getDefense() * 0.25)));
+            const raw = Math.max(3, en.dmg - Math.floor(getDefense() * 0.25));
+            if (player.shield > 0) { const abs = Math.min(player.shield, raw); player.shield -= abs; player.hp = Math.max(0, player.hp - (raw - abs)); }
+            else player.hp = Math.max(0, player.hp - raw);
             player.hurtTimer = 12;
             if (saveData.selectedWeapon === 'firestaff' && saveData.weaponMythic.firestaff) { en.hp -= 28; applyStatusTrait(en, 'burn'); addText(en.x, en.z - 95, '🔥 火焰護體反傷 -28!', '#fb923c'); }
             if (player.hp <= 0) { triggerDeath(); return; }
@@ -2402,6 +2864,55 @@
       ctx.fillStyle = z.edgeColor; ctx.fillRect(cameraX, hy, canvas.width, 3);
 
       for (const pt of z.portals) { ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, pt.z - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, pt.z - 102); }
+
+      // 野外高低跳台、機關（尖刺/彈跳台）、寶箱與地面掉落物繪製
+      for (const pl of terrainPlatforms) {
+        ctx.save(); ctx.fillStyle = pl.color; ctx.fillRect(pl.x, pl.z - pl.h, pl.w, 16);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(pl.x, pl.z - pl.h, pl.w, 16);
+        ctx.fillStyle = 'rgba(15,23,42,0.45)'; ctx.fillRect(pl.x + 8, pl.z - pl.h + 16, pl.w - 16, pl.h - 16);
+        ctx.restore();
+      }
+      for (const tr of traps) {
+        ctx.save();
+        if (tr.kind === 'bounce') {
+          ctx.fillStyle = '#0ea5e9'; ctx.fillRect(tr.x - tr.w / 2, tr.z - 8, tr.w, 10);
+          ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🔼 彈跳台', tr.x, tr.z - 14);
+        } else {
+          ctx.fillStyle = '#ef4444';
+          for (let sx = -tr.w / 2; sx < tr.w / 2; sx += 14) {
+            ctx.beginPath(); ctx.moveTo(tr.x + sx, tr.z); ctx.lineTo(tr.x + sx + 7, tr.z - 16); ctx.lineTo(tr.x + sx + 14, tr.z); ctx.closePath(); ctx.fill();
+          }
+          ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('⚠️ 尖刺', tr.x, tr.z - 20);
+        }
+        ctx.restore();
+      }
+      for (const ch of chests) {
+        ctx.save();
+        ctx.fillStyle = ch.opened ? '#475569' : '#d97706';
+        ctx.fillRect(ch.x - 18, ch.z - ch.h - 24, 36, 24);
+        ctx.strokeStyle = ch.opened ? '#94a3b8' : '#facc15'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(ch.x - 18, ch.z - ch.h - 24, 36, 24);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(ch.opened ? '已開啟' : `📦 ${ch.label} [R]`, ch.x, ch.z - ch.h - 32);
+        ctx.restore();
+      }
+      for (const ld of lootDrops) {
+        const bobY = Math.sin(worldTime * 0.14 + ld.x) * 4;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(ld.x, ld.z + 2, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = ld.color; ctx.shadowBlur = 12;
+        ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(ld.icon, ld.x, ld.z - 14 + bobY);
+        ctx.shadowBlur = 0; ctx.fillStyle = ld.color; ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(`${ld.label} [R/F]`, ld.x, ld.z - 32 + bobY);
+        ctx.restore();
+      }
+      for (const ep of enemyProjectiles) {
+        ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ep.x, ep.z + 2, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(ep.x, ep.z - ep.h, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
       if (activeRealmPortal) {
         const rp = activeRealmPortal;
         ctx.save(); ctx.strokeStyle = rp.color; ctx.shadowColor = rp.color; ctx.shadowBlur = 18; ctx.lineWidth = 5;
@@ -2600,31 +3111,42 @@
 
       if (player) {
         const ch = getCurrentCharacter(), wp = getCurrentWeapon(), cat = getCurrentCategory();
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 14, 260, 22); ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444'; ctx.fillRect(20, 16, 256 * Math.max(0, player.hp / player.maxHp), 18);
-        ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(18, 14, 260, 22); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`HP: ${player.hp} / ${player.maxHp}  (${ch.icon}${ch.name})`, 28, 29);
+        const prog = getCharProgress(ch.id);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 14, 260, 20); ctx.fillStyle = player.hp / player.maxHp > 0.35 ? '#22c55e' : '#ef4444'; ctx.fillRect(20, 16, 256 * Math.max(0, player.hp / player.maxHp), 16);
+        ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(18, 14, 260, 20); ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(`HP: ${player.hp}/${player.maxHp}${player.shield > 0 ? ` (+盾${player.shield})` : ''}  ${ch.icon}${ch.name}`, 26, 28);
+
+        // 體力條 (Stamina) 與角色經驗條 (EXP)
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(18, 37, 175, 11); ctx.fillStyle = '#38bdf8'; ctx.fillRect(20, 39, 171 * Math.max(0, player.stamina / player.maxStamina), 7);
+        ctx.strokeStyle = '#475569'; ctx.strokeRect(18, 37, 175, 11);
+        ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(`體力 ${Math.round(player.stamina)}/${player.maxStamina}`, 24, 46);
+
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(200, 37, 130, 11); ctx.fillStyle = '#facc15'; ctx.fillRect(202, 39, 126 * Math.min(1, prog.exp / 100), 7);
+        ctx.strokeStyle = '#475569'; ctx.strokeRect(200, 37, 130, 11);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(`Lv.${prog.level}/${prog.cap} ${prog.exp}%`, 206, 46);
 
         // 當前角色、適配武器與 4 段連擊指示條
-        ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(18, 42, 410, 28);
-        ctx.strokeStyle = cat.color; ctx.strokeRect(18, 42, 410, 28);
-        ctx.fillStyle = cat.color; ctx.font = 'bold 12px sans-serif';
-        ctx.fillText(`${cat.icon} [${cat.name}] ${wp.name}${wp.traitLabel ? ' · ' + wp.traitLabel : ''}`, 26, 60);
+        ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(18, 52, 410, 24);
+        ctx.strokeStyle = cat.color; ctx.strokeRect(18, 52, 410, 24);
+        ctx.fillStyle = cat.color; ctx.font = 'bold 11.5px sans-serif';
+        ctx.fillText(`${cat.icon} [${cat.name}] ${wp.name}${wp.traitLabel ? ' · ' + wp.traitLabel : ''}`, 26, 68);
         for (let i = 1; i <= 4; i++) {
           ctx.fillStyle = player.comboStep >= i ? '#facc15' : '#334155';
-          ctx.fillRect(306 + (i - 1) * 28, 49, 22, 14);
+          ctx.fillRect(306 + (i - 1) * 28, 57, 22, 13);
           ctx.fillStyle = player.comboStep >= i ? '#0f172a' : '#94a3b8';
           ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(`${i}`, 317 + (i - 1) * 28, 60);
+          ctx.fillText(`${i}`, 317 + (i - 1) * 28, 67);
         }
         ctx.textAlign = 'left';
         const activeArt = getActiveMartialArt();
-        const heavyHint = activeArt ? `📘 重擊已替換：${activeArt.name}(第${activeArt.tier}階 ×${activeArt.dmgMult})` : `${getCurrentModule().heavy.name}`;
-        ctx.fillStyle = activeArt ? '#fde047' : '#e2e8f0'; ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(`${player.lastActionLabel ? `動作：${player.lastActionLabel} ｜ ` : ''}${heavyHint} ｜ E:${ch.skillName} ｜ Q:${ch.ultName}`, 24, 86);
+        const heavyHint = activeArt ? `📘 重擊已替換：${activeArt.name}(第${activeArt.tier}階)` : `${getCurrentModule().heavy.name}`;
+        const sqStr = (saveData.squad || []).map((id, i) => `${i + 1}:${CHARACTERS[id]?.icon || ''}`).join(' ');
+        ctx.fillStyle = activeArt ? '#fde047' : '#e2e8f0'; ctx.font = 'bold 10.5px sans-serif';
+        ctx.fillText(`${heavyHint} ｜ 小隊[${sqStr}] ｜ E:${ch.skillName} ｜ Q:${ch.ultName}`, 24, 90);
 
         const activeTalentHud = getActiveTalent();
         const talentHudTag = activeTalentHud ? `✨${TALENT_TIERS[activeTalentHud.tier].name}:${activeTalentHud.name}` : '✨天賦:???';
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 🗝️鑰匙:${saveData.realmKeys || 0} ｜ 角色:${saveData.unlockedChars.length}/10 ｜ Lv.${saveData.level} ｜ 💰${saveData.gold}G ｜ 💎${saveData.materials}`, canvas.width - 18, 28);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 🗝️:${saveData.realmKeys || 0} ｜ 💰${saveData.gold}G ｜ 💎${saveData.materials}`, canvas.width - 18, 26);
         ctx.textAlign = 'left';
         if (learnTimer > 0) { ctx.fillStyle = '#facc15'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📖 研習武技「${learnArtName}」中... ${(learnTimer / 60).toFixed(1)}s (不可移動)`, canvas.width / 2, 110); ctx.textAlign = 'left'; }
       }

@@ -152,6 +152,7 @@ function loadGameHarness() {
       selectWeapon,
       tryInteractR,
       handleKill,
+      pickupNearbyLoot,
       completeLearnMartialArt,
       update,
       draw,
@@ -220,6 +221,8 @@ test('1. 定義 3 座高難度秘境（Boss 強於鬥獸場冠軍），且除主
 
     const beforeHigh = (G.saveData.awakeningStones.saint || 0) + (G.saveData.awakeningStones.god || 0);
     G.handleKill(boss);
+    G.player.x = boss.x; G.player.z = boss.z;
+    G.pickupNearbyLoot();
     const afterHigh = (G.saveData.awakeningStones.saint || 0) + (G.saveData.awakeningStones.god || 0);
     assert.ok(afterHigh > beforeHigh, `擊殺秘境 Boss(${boss.name}) 應必定掉落聖級或神級覺醒石`);
   }
