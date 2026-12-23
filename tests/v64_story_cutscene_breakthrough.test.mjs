@@ -157,7 +157,8 @@ test('2. 10 位角色各有專屬秘境突破材料，突破須同時消耗破�
   G.saveData.inventory[matId] = 5;
   assert.equal(G.breakthroughCharacter(cid).ok, false, '缺少破界突破核時不可突破');
 
-  // 兩者皆備 → 成功並扣除兩者！
+  // 兩者皆備且達世界等級 WL2 → 成功並扣除兩者！
+  G.saveData.worldLevel = 2;
   G.saveData.inventory.break_core = 2;
   G.saveData.inventory[matId] = 2;
   const okRes = G.breakthroughCharacter(cid);
@@ -190,8 +191,8 @@ test('3. 5 章節主線劇情可正常推進並領取章節獎勵', () => {
   G.acceptCurrentQuest();
   G.enterZone('wild');
   G.appMode = 'playing';
-  G.handleKill({ name: '森林史萊姆', x: 600, z: 535 });
-  G.handleKill({ name: '投石哥布林', x: 620, z: 535 });
+  G.handleKill({ name: '森林史萊姆', x: 300, z: 535 });
+  G.handleKill({ name: '投石哥布林', x: 320, z: 535 });
   const chest = G.chests[0];
   G.player.x = chest.x; G.player.z = chest.z;
   G.tryInteractR();

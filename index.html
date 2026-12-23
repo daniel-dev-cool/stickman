@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.6 — Prosperous Street, 3x Maps & Minimap</title>
+  <title>Stickman World v6.7 — World Level, Shield Elites, Promotions & Daily Commissions</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,13 +70,15 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.6 — Prosperous Street, 3x Maps & Minimap</h1>
+    <h1>Stickman World v6.7 — World Level, Shield Elites, Promotions & Daily Commissions</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
       <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
       <button class="zone-btn" style="background:#b45309;border-color:#fde047;color:#fff;" id="openStoryBtn">📖 主線劇情 (J)</button>
+      <button class="zone-btn" style="background:#0f766e;border-color:#5eead4;color:#fff;" id="openWorldLevelBtn">🌍 世界/轉職 (L)</button>
+      <button class="zone-btn" style="background:#a21caf;border-color:#f0abfc;color:#fff;" id="openDailyBtn">📋 每日委託</button>
       <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
       <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;" id="openTalentBtn">✨ 天賦 (T)</button>
       <button class="zone-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;" id="openBagBtn">🎒 物資背包 (B)</button>
@@ -92,15 +94,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.6</h2>
+        <h2>🌍 火柴人修仙大世界 v6.7</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>繁華古風街道主城（新）</b>：紅燈籠長街、飛簷店鋪與木製招牌、市集攤位、青石板大道與動態漫步行人！<br>
-          • <b>全部 7 張地圖擴大 3 倍（新）</b>：主城 7500px、野外 7800px、鬥獸場 4200px、三大秘境 6000px，機關寶箱人質等比例分散！<br>
-          • <b>右上角簡易小地圖（新）</b>：即時標記玩家、視口範圍、NPC、傳送門、秘境入口、寶箱、人質與敵人／Boss！
+          • <b>世界等級（WL1～WL5，新）</b>：等級上限 20 / 40 / 60 / 80 / 100；每升一級怪物血量與攻擊嚴格翻倍（×2），按 <kbd>L</kbd> 升階！<br>
+          • <b>精英盾牌怪 &amp; 職業轉職（新）</b>：野外與秘境出沒高血量持盾精英怪（可破盾暈眩）；每次世界升階可自 3 個分支轉職！<br>
+          • <b>每日 4 委託（新）</b>：每日刷新 4 個委託任務，完成後找主城 <b>👑 村長</b> 依完成數結算獎勵（4/4 加碼）！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -219,6 +221,30 @@
           <button id="acceptQuestBtn" class="btn btn-gold">✅ 接受任務</button>
           <button id="declineQuestBtn" class="btn btn-secondary" style="margin-top:0;">暫時拒絕</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 🌍 世界等級 (WL1~5) 與職業轉職 (3分支) -->
+    <div id="worldLevelOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>🌍 世界等級（WL1～WL5）與職業轉職分支</h2>
+        <div class="status-bar" id="worldLevelStatusBar"></div>
+        <button id="ascendWorldBtn" class="btn btn-gold" style="margin-bottom:10px;">⬆️ 突破升階世界等級</button>
+        <div style="font-size:12px;color:#fde047;margin:6px 0 4px;">⚔️ 當前角色轉職分支（每次提升世界等級可轉職 1 次，需滿足特殊條件）：</div>
+        <div class="option-grid" id="promotionGrid"></div>
+        <div class="msg" id="worldLevelMsg"></div>
+        <button id="closeWorldLevelBtn" class="btn btn-secondary">關閉世界等級與轉職 (Esc / L)</button>
+      </div>
+    </div>
+
+    <!-- 📋 每日委託 (4 個任務) -->
+    <div id="dailyOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>📋 每日委託（每日 4 個 · 找村長結算獎勵）</h2>
+        <div class="status-bar" id="dailyStatusBar"></div>
+        <div class="option-grid" id="dailyGrid"></div>
+        <div class="msg" id="dailyMsg"></div>
+        <button id="closeDailyBtn" class="btn btn-secondary">關閉每日委託 (Esc)</button>
       </div>
     </div>
 
@@ -610,10 +636,12 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v66_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v67_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
+        worldLevel: 1, pendingPromotions: 0, charPromotions: {}, eliteKills: 0, bossKills: 0,
+        dailyDate: '', dailyProgress: { wild_kill: 0, elite_kill: 0, open_chest: 0, boss_kill: 0 }, dailyClaimed: false,
         storyChapter: 0, storyAccepted: false, storyWildKills: 0, storyChestsOpened: 0, storyMidKills: 0, storyArenaBossKills: 0, storyRealmBossKills: 0,
         unlockedChars: ['warrior'], selectedChar: 'warrior',
         squad: ['warrior'],
@@ -634,6 +662,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v66_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v65_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v64_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v63_${currentAccount.toLowerCase()}`)
@@ -647,6 +676,14 @@
       catch { saveData = defaultSave(currentAccount); }
       if (typeof saveData.storyChapter !== 'number') saveData.storyChapter = 0;
       if (typeof saveData.storyAccepted !== 'boolean') saveData.storyAccepted = false;
+      if (typeof saveData.worldLevel !== 'number' || saveData.worldLevel < 1) saveData.worldLevel = 1;
+      saveData.worldLevel = Math.min(5, Math.floor(saveData.worldLevel));
+      if (typeof saveData.pendingPromotions !== 'number') saveData.pendingPromotions = 0;
+      if (!saveData.charPromotions || typeof saveData.charPromotions !== 'object') saveData.charPromotions = {};
+      if (typeof saveData.eliteKills !== 'number') saveData.eliteKills = 0;
+      if (typeof saveData.bossKills !== 'number') saveData.bossKills = 0;
+      if (!saveData.dailyProgress || typeof saveData.dailyProgress !== 'object') saveData.dailyProgress = { wild_kill: 0, elite_kill: 0, open_chest: 0, boss_kill: 0 };
+      if (typeof saveData.dailyClaimed !== 'boolean') saveData.dailyClaimed = false;
       if (typeof saveData.realmKeys !== 'number' || Number.isNaN(saveData.realmKeys)) saveData.realmKeys = 1;
       if (!saveData.inventory || typeof saveData.inventory !== 'object') saveData.inventory = { herb: 2, stamina_dew: 1 };
       if (!saveData.charProgress || typeof saveData.charProgress !== 'object') saveData.charProgress = {};
@@ -848,6 +885,178 @@
     let isMouseDown = false, mouseHoldFrames = 0, heavyTriggeredOnHold = false;
     let mouseWorldX = 680, mouseWorldY = Z_MID - 40, hasMouseMoved = false;
 
+    // ===== 世界等級 (WL1~5)、職業轉職 (3分支) 與每日 4 委託 =====
+    const WORLD_LEVEL_MAX = 5;
+    function getWorldLevelCap(wl = saveData.worldLevel || 1) {
+      return Math.max(1, Math.min(WORLD_LEVEL_MAX, wl)) * 20;
+    }
+    function getWorldHpMult(wl = saveData.worldLevel || 1) {
+      return Math.pow(2, Math.max(0, Math.min(WORLD_LEVEL_MAX, wl) - 1));
+    }
+    function getWorldDmgMult(wl = saveData.worldLevel || 1) {
+      return Math.pow(2, Math.max(0, Math.min(WORLD_LEVEL_MAX, wl) - 1));
+    }
+    function getWorldSpdMult(wl = saveData.worldLevel || 1) {
+      return Math.min(2.2, 1 + Math.max(0, Math.min(WORLD_LEVEL_MAX, wl) - 1) * 0.25);
+    }
+    function attemptWorldLevelUp() {
+      const wl = saveData.worldLevel || 1;
+      if (wl >= WORLD_LEVEL_MAX) return { ok: false, message: '已達最高世界等級 WL5！' };
+      const cap = getWorldLevelCap(wl);
+      const anyAtCap = (saveData.unlockedChars || ['warrior']).some((cid) => getCharProgress(cid).level >= cap);
+      if (!anyAtCap) return { ok: false, message: `需至少有 1 位角色達到 Lv.${cap} 才可升階世界等級！` };
+      const reqElites = wl;
+      const reqCores = wl;
+      const haveCores = (saveData.inventory && saveData.inventory.break_core) || 0;
+      if ((saveData.eliteKills || 0) < reqElites) return { ok: false, message: `需擊敗至少 ${reqElites} 隻精英盾牌怪（目前 ${saveData.eliteKills || 0}）！` };
+      if (haveCores < reqCores) return { ok: false, message: `需消耗 💠破界突破核 ×${reqCores}（目前 ${haveCores}）！` };
+      saveData.inventory.break_core -= reqCores;
+      saveData.worldLevel = wl + 1;
+      saveData.pendingPromotions = (saveData.pendingPromotions || 0) + 1;
+      persistSave();
+      if (player) addText(player.x, player.z - 135, `🌍 世界等級升至 WL${saveData.worldLevel}！等級上限 Lv.${getWorldLevelCap()}`, '#5eead4');
+      return { ok: true, message: `🌍 世界等級已升至 WL${saveData.worldLevel}！等級上限開放至 Lv.${getWorldLevelCap()}，獲得 1 次職業轉職機會！` };
+    }
+
+    const PROMOTION_OPTIONS = {
+      sword: [
+        { id: 'sword_saint', name: '劍聖', icon: '⚔️', desc: '攻擊 +20% / 生命 +80', atkBonus: 0.20, hpBonus: 80, defBonus: 6, spdBonus: 0.2, condText: '金幣 300G + 精英擊殺 ≥ 1', gold: 300, eliteReq: 1, bossReq: 0, matReq: 0 },
+        { id: 'blade_shadow', name: '影斬宗師', icon: '🗡️', desc: '攻擊 +25% / 移速 +0.6', atkBonus: 0.25, hpBonus: 40, defBonus: 2, spdBonus: 0.6, condText: '金幣 320G + 鍛造材料 ≥ 4', gold: 320, eliteReq: 1, bossReq: 0, matReq: 4 },
+        { id: 'aegis_knight', name: '聖盾騎士', icon: '🛡️', desc: '生命 +180 / 防禦 +16', atkBonus: 0.10, hpBonus: 180, defBonus: 16, spdBonus: 0.1, condText: '金幣 280G + 破界核 ≥ 1', gold: 280, eliteReq: 1, bossReq: 0, coreReq: 1 }
+      ],
+      claymore: [
+        { id: 'warlord', name: '無雙霸主', icon: '🪓', desc: '攻擊 +26% / 生命 +120', atkBonus: 0.26, hpBonus: 120, defBonus: 6, spdBonus: 0.0, condText: '金幣 320G + 精英擊殺 ≥ 1', gold: 320, eliteReq: 1, bossReq: 0, matReq: 0 },
+        { id: 'storm_titan', name: '雷霆泰坦', icon: '⚡', desc: '攻擊 +18% / 防禦 +14 / 生命 +140', atkBonus: 0.18, hpBonus: 140, defBonus: 14, spdBonus: 0.1, condText: '金幣 300G + 破界核 ≥ 1', gold: 300, eliteReq: 1, bossReq: 0, coreReq: 1 },
+        { id: 'berserk_king', name: '血戰狂王', icon: '🔥', desc: '攻擊 +32% / 移速 +0.4', atkBonus: 0.32, hpBonus: 50, defBonus: 0, spdBonus: 0.4, condText: '金幣 340G + Boss擊殺 ≥ 1', gold: 340, eliteReq: 0, bossReq: 1, matReq: 0 }
+      ],
+      polearm: [
+        { id: 'dragon_general', name: '龍威統帥', icon: '🐉', desc: '攻擊 +22% / 生命 +100', atkBonus: 0.22, hpBonus: 100, defBonus: 8, spdBonus: 0.2, condText: '金幣 300G + 精英擊殺 ≥ 1', gold: 300, eliteReq: 1, bossReq: 0, matReq: 0 },
+        { id: 'frost_valkyrie', name: '極霜神將', icon: '❄️', desc: '攻擊 +18% / 防禦 +14 / 生命 +130', atkBonus: 0.18, hpBonus: 130, defBonus: 14, spdBonus: 0.2, condText: '金幣 300G + 鍛造材料 ≥ 4', gold: 300, eliteReq: 1, bossReq: 0, matReq: 4 },
+        { id: 'sky_lancer', name: '穿雲槍聖', icon: '🔱', desc: '攻擊 +28% / 移速 +0.5', atkBonus: 0.28, hpBonus: 40, defBonus: 2, spdBonus: 0.5, condText: '金幣 320G + Boss擊殺 ≥ 1', gold: 320, eliteReq: 0, bossReq: 1, matReq: 0 }
+      ],
+      catalyst: [
+        { id: 'archmage', name: '大奧術師', icon: '🔮', desc: '攻擊 +28% / 生命 +60', atkBonus: 0.28, hpBonus: 60, defBonus: 4, spdBonus: 0.2, condText: '金幣 300G + 精英擊殺 ≥ 1', gold: 300, eliteReq: 1, bossReq: 0, matReq: 0 },
+        { id: 'pyro_lord', name: '烈焰賢者', icon: '🔥', desc: '攻擊 +32% / 防禦 +4', atkBonus: 0.32, hpBonus: 40, defBonus: 4, spdBonus: 0.1, condText: '金幣 340G + Boss擊殺 ≥ 1', gold: 340, eliteReq: 0, bossReq: 1, matReq: 0 },
+        { id: 'star_oracle', name: '星界先知', icon: '✨', desc: '攻擊 +18% / 生命 +150 / 防禦 +12', atkBonus: 0.18, hpBonus: 150, defBonus: 12, spdBonus: 0.3, condText: '金幣 280G + 破界核 ≥ 1', gold: 280, eliteReq: 1, bossReq: 0, coreReq: 1 }
+      ],
+      bow: [
+        { id: 'wind_archer', name: '疾風神射', icon: '🏹', desc: '攻擊 +24% / 移速 +0.7', atkBonus: 0.24, hpBonus: 40, defBonus: 2, spdBonus: 0.7, condText: '金幣 300G + 精英擊殺 ≥ 1', gold: 300, eliteReq: 1, bossReq: 0, matReq: 0 },
+        { id: 'star_sniper', name: '星辰狙擊', icon: '🎯', desc: '攻擊 +32% / 生命 +50', atkBonus: 0.32, hpBonus: 50, defBonus: 2, spdBonus: 0.2, condText: '金幣 340G + Boss擊殺 ≥ 1', gold: 340, eliteReq: 0, bossReq: 1, matReq: 0 },
+        { id: 'ranger_warden', name: '森羅守衛', icon: '🌿', desc: '生命 +140 / 防禦 +12 / 移速 +0.4', atkBonus: 0.16, hpBonus: 140, defBonus: 12, spdBonus: 0.4, condText: '金幣 280G + 鍛造材料 ≥ 4', gold: 280, eliteReq: 1, bossReq: 0, matReq: 4 }
+      ]
+    };
+    function getPromotionOptionsForChar(cid) {
+      const cat = CHARACTERS[cid]?.weaponCategory || 'sword';
+      return PROMOTION_OPTIONS[cat] || PROMOTION_OPTIONS.sword;
+    }
+    function getPromotionBonus(cid) {
+      const list = (saveData.charPromotions && saveData.charPromotions[cid]) || [];
+      const opts = getPromotionOptionsForChar(cid);
+      const res = { atkBonus: 0, hpBonus: 0, defBonus: 0, spdBonus: 0 };
+      for (const pid of list) {
+        const found = opts.find((o) => o.id === pid);
+        if (found) {
+          res.atkBonus += found.atkBonus || 0;
+          res.hpBonus += found.hpBonus || 0;
+          res.defBonus += found.defBonus || 0;
+          res.spdBonus += found.spdBonus || 0;
+        }
+      }
+      return res;
+    }
+    function promoteCharacter(cid, promoId) {
+      if ((saveData.pendingPromotions || 0) <= 0) return { ok: false, message: '尚無可用轉職次數！請先提升世界等級。' };
+      const opts = getPromotionOptionsForChar(cid);
+      const opt = opts.find((o) => o.id === promoId);
+      if (!opt) return { ok: false, message: '找不到該轉職選項！' };
+      if (!saveData.charPromotions) saveData.charPromotions = {};
+      if (!Array.isArray(saveData.charPromotions[cid])) saveData.charPromotions[cid] = [];
+      if (saveData.charPromotions[cid].includes(promoId)) return { ok: false, message: '已轉職過該分支，請選擇其他分支！' };
+      if (saveData.gold < opt.gold) return { ok: false, message: `金幣不足！需要 ${opt.gold}G` };
+      if ((saveData.eliteKills || 0) < (opt.eliteReq || 0)) return { ok: false, message: `需擊敗精英盾牌怪 ≥ ${opt.eliteReq}` };
+      if ((saveData.bossKills || 0) < (opt.bossReq || 0)) return { ok: false, message: `需擊敗 Boss ≥ ${opt.bossReq}` };
+      if (saveData.materials < (opt.matReq || 0)) return { ok: false, message: `鍛造材料不足！需要 ${opt.matReq}` };
+      if (opt.coreReq && ((saveData.inventory && saveData.inventory.break_core) || 0) < opt.coreReq) return { ok: false, message: `破界突破核不足！需要 ${opt.coreReq}` };
+      saveData.gold -= opt.gold;
+      if (opt.matReq) saveData.materials -= opt.matReq;
+      if (opt.coreReq) saveData.inventory.break_core -= opt.coreReq;
+      saveData.pendingPromotions--;
+      saveData.charPromotions[cid].push(promoId);
+      persistSave();
+      if (player && cid === saveData.selectedChar) { player.maxHp = getMaxHp(); player.hp = player.maxHp; addText(player.x, player.z - 130, `${opt.icon} 轉職成功：${opt.name}！`, '#facc15'); }
+      return { ok: true, message: `${opt.icon} 轉職成功！${CHARACTERS[cid]?.name || ''} 已獲得「${opt.name}」永久加成！` };
+    }
+
+    const DAILY_COMMISSIONS = [
+      { id: 'wild_kill',  title: '野外清剿', icon: '🌲', desc: '擊敗 5 隻野外怪物', target: 5 },
+      { id: 'elite_kill', title: '破盾行動', icon: '🛡️', desc: '擊敗 1 隻精英盾牌怪', target: 1 },
+      { id: 'open_chest', title: '尋寶探索', icon: '📦', desc: '開啟 2 個野外寶箱', target: 2 },
+      { id: 'boss_kill',  title: '討伐強敵', icon: '👑', desc: '擊敗 1 隻鬥獸場或秘境 Boss', target: 1 }
+    ];
+    function getTodayKey() { return new Date().toISOString().slice(0, 10); }
+    function ensureDailyCommissions() {
+      const today = getTodayKey();
+      if (saveData.dailyDate !== today) {
+        saveData.dailyDate = today;
+        saveData.dailyProgress = { wild_kill: 0, elite_kill: 0, open_chest: 0, boss_kill: 0 };
+        saveData.dailyClaimed = false;
+        persistSave();
+      }
+    }
+    function trackDailyCommission(type, amount = 1) {
+      ensureDailyCommissions();
+      if (!saveData.dailyProgress) saveData.dailyProgress = {};
+      saveData.dailyProgress[type] = (saveData.dailyProgress[type] || 0) + amount;
+      persistSave();
+    }
+    function getCompletedCommissionsCount() {
+      ensureDailyCommissions();
+      return DAILY_COMMISSIONS.filter((c) => (saveData.dailyProgress[c.id] || 0) >= c.target).length;
+    }
+    function claimDailyCommissions() {
+      ensureDailyCommissions();
+      if (saveData.dailyClaimed) return { ok: false, message: '今日委託獎勵已領取，請明日再來！' };
+      const count = getCompletedCommissionsCount();
+      if (count <= 0) return { ok: false, message: '尚未完成任何每日委託（至少完成 1/4 才可向村長結算）！' };
+      const goldReward = count * 180 + (count === 4 ? 400 : 0);
+      const matReward = count * 2 + (count === 4 ? 4 : 0);
+      saveData.gold += goldReward;
+      saveData.materials += matReward;
+      let allBonus = false;
+      if (count === 4) {
+        allBonus = true;
+        saveData.realmKeys = (saveData.realmKeys || 0) + 1;
+        if (!saveData.awakeningStones) saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+        saveData.awakeningStones.elite = (saveData.awakeningStones.elite || 0) + 1;
+        saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1;
+      }
+      saveData.dailyClaimed = true;
+      persistSave();
+      return {
+        ok: true, completedCount: count, allBonus,
+        message: allBonus
+          ? `🎉 每日委託 4/4 全數完成！村長頒發：+${goldReward}G、+${matReward}材料、🗝️+1秘境鑰匙、🔵+1精英覺醒石、💠+1破界核！`
+          : `👑 村長已結算每日委託（${count}/4）：+${goldReward}G、+${matReward}材料！`
+      };
+    }
+
+    function spawnEliteShieldEnemy(x, z) {
+      const wl = saveData.worldLevel || 1;
+      const hp = Math.round(520 * MONSTER_HP_MULT * getWorldHpMult(wl));
+      const dmg = Math.round(24 * getWorldDmgMult(wl));
+      const shieldHp = Math.round(240 * getWorldHpMult(wl));
+      const elite = {
+        name: '盾甲精英騎士', isElite: true, hasShield: true, shieldHp, maxShieldHp: shieldHp,
+        x: Math.max(80, Math.min((ZONES[currentZoneId]?.width || 2000) - 80, x)),
+        z: Math.max(Z_MIN + 15, Math.min(Z_MAX - 15, z)), h: 0, vx: 0, vz: 0,
+        hp, maxHp: hp, dmg, color: '#38bdf8', scale: 1.24,
+        cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+        walkCycle: 0, facing: -1, aggro: false
+      };
+      enemies.push(elite);
+      return elite;
+    }
+
     // ===== 角色獨立等級／經驗／每 20 級突破 =====
     function getCharProgress(cid) {
       if (!saveData.charProgress) saveData.charProgress = {};
@@ -863,16 +1072,16 @@
 
     function addCharExp(cid, amount) {
       const p = getCharProgress(cid);
-      if (p.level >= MAX_CHAR_LEVEL) { p.exp = 0; return false; }
-      if (p.level >= p.cap) { p.exp = 0; return false; }
+      const wlCap = getWorldLevelCap();
+      if (p.level >= MAX_CHAR_LEVEL || p.level >= p.cap || p.level >= wlCap) { p.exp = 0; return false; }
       p.exp += amount;
       let leveled = false;
-      while (p.exp >= 100 && p.level < p.cap && p.level < MAX_CHAR_LEVEL) {
+      while (p.exp >= 100 && p.level < p.cap && p.level < wlCap && p.level < MAX_CHAR_LEVEL) {
         p.exp -= 100;
         p.level++;
         leveled = true;
       }
-      if (p.level >= p.cap && p.level < MAX_CHAR_LEVEL) p.exp = 0;
+      if (p.level >= p.cap || p.level >= wlCap) p.exp = 0;
       if (player && cid === saveData.selectedChar && leveled) {
         player.maxHp = getMaxHp();
         player.hp = player.maxHp;
@@ -881,10 +1090,13 @@
       persistSave();
       return leveled;
     }
+    function gainCharacterExp(cid, amount) { return addCharExp(cid, amount); }
 
     function breakthroughCharacter(cid) {
       const p = getCharProgress(cid);
+      const wlCap = getWorldLevelCap();
       if (p.cap >= MAX_CHAR_LEVEL) return { ok: false, message: '已達最高 100 級上限！' };
+      if (p.cap >= wlCap) return { ok: false, message: `目前世界等級 WL${saveData.worldLevel || 1} 上限為 Lv.${wlCap}，請先按 [L] 升階世界等級！` };
       if (p.level < p.cap) return { ok: false, message: `需先練至 Lv.${p.cap} 才可突破！` };
       const cost = getBreakthroughCost(p.cap);
       const haveCore = (saveData.inventory && saveData.inventory.break_core) || 0;
@@ -908,17 +1120,20 @@
     function getMaxHp() {
       const t = getActiveTalent();
       const chLv = getCharProgress(saveData.selectedChar).level;
-      return 240 + (chLv - 1) * 14 + (saveData.level - 1) * 6 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0);
+      const pb = getPromotionBonus(saveData.selectedChar);
+      return 240 + (chLv - 1) * 14 + (saveData.level - 1) * 6 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0) + pb.hpBonus;
     }
     function getSpeed() {
       const t = getActiveTalent();
       const haste = player && player.hasteTimer > 0 ? 1.5 : 0;
-      return 3.8 + haste + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0);
+      const pb = getPromotionBonus(saveData.selectedChar);
+      return 3.8 + haste + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0) + pb.spdBonus;
     }
     function getDefense() {
       const t = getActiveTalent();
       const chLv = getCharProgress(saveData.selectedChar).level;
-      return 8 + Math.floor((chLv - 1) * 0.6) + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0);
+      const pb = getPromotionBonus(saveData.selectedChar);
+      return 8 + Math.floor((chLv - 1) * 0.6) + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0) + pb.defBonus;
     }
 
     function createPlayer() {
@@ -1122,16 +1337,24 @@
       }
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
       if (zid === 'arena') {
-        const chHp = Math.round(900 * MONSTER_HP_MULT);
-        enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 2880, z: Z_MID, h: 0, vx: 0, vz: 0, hp: chHp, maxHp: chHp, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        const chHp = Math.round(900 * MONSTER_HP_MULT * getWorldHpMult());
+        const chDmg = Math.round(22 * getWorldDmgMult());
+        enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 2880, z: Z_MID, h: 0, vx: 0, vz: 0, hp: chHp, maxHp: chHp, dmg: chDmg, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      }
+      if (zid === 'wild' || zid === 'wild_mid') {
+        spawnEliteShieldEnemy(zid === 'wild' ? 2100 : 2500, Z_MID + 25);
+        spawnEliteShieldEnemy(zid === 'wild' ? 5100 : 5400, Z_MID - 30);
       }
       if (z && z.isRealm && z.boss) {
-        const bHp = Math.round(z.boss.hp * MONSTER_HP_MULT);
-        const mHp = Math.round(z.mobHp * MONSTER_HP_MULT);
-        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 4140, z: Z_MID, h: 0, vx: 0, vz: 0, hp: bHp, maxHp: bHp, dmg: z.boss.dmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        const bHp = Math.round(z.boss.hp * MONSTER_HP_MULT * getWorldHpMult());
+        const bDmg = Math.round(z.boss.dmg * getWorldDmgMult());
+        const mHp = Math.round(z.mobHp * MONSTER_HP_MULT * getWorldHpMult());
+        const mDmg = Math.round(z.mobDmg * getWorldDmgMult());
+        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 4140, z: Z_MID, h: 0, vx: 0, vz: 0, hp: bHp, maxHp: bHp, dmg: bDmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         for (let i = 0; i < 4; i++) {
-          enemies.push({ name: z.mobName, x: 1600 + i * 620, z: Z_MIN + 45 + (i % 3) * 58, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: z.mobDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+          enemies.push({ name: z.mobName, x: 1600 + i * 620, z: Z_MIN + 45 + (i % 3) * 58, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: mDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         }
+        spawnEliteShieldEnemy(3100, Z_MID + 20);
       }
       if (appMode !== 'login') appMode = 'playing';
     }
@@ -1171,7 +1394,8 @@
       const t = getActiveTalent();
       const chLv = getCharProgress(saveData.selectedChar).level;
       const atkBuff = player && player.atkBuffTimer > 0 ? 1.35 : 1;
-      return chMult * (1 + (chLv - 1) * 0.03) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0));
+      const pb = getPromotionBonus(saveData.selectedChar);
+      return chMult * (1 + (chLv - 1) * 0.03) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0) + pb.atkBonus);
     }
 
     // ===== 武技階級與重擊替換查詢（1~5 階） =====
@@ -1286,14 +1510,26 @@
     }
 
     function damageEnemy(en, dmg, color, label = '', opts = {}) {
-      en.hp -= dmg; en.hurtTimer = 10; en.aggro = true;
+      let finalDmg = dmg;
+      if (en.hasShield && en.shieldHp > 0) {
+        const hitFromFront = !player || (Math.sign(player.x - en.x) === en.facing);
+        const shieldMult = opts.isHeavy ? 1.65 : (hitFromFront ? 1.0 : 1.5);
+        en.shieldHp = Math.max(0, en.shieldHp - Math.round(dmg * shieldMult));
+        finalDmg = hitFromFront ? Math.max(1, Math.round(dmg * 0.45)) : Math.max(1, Math.round(dmg * 0.8));
+        if (en.shieldHp <= 0) {
+          en.hasShield = false;
+          en.stunTimer = Math.max(en.stunTimer || 0, 90);
+          addText(en.x, en.z - 110, '🛡️ 破盾暈眩!', '#fde047');
+        }
+      }
+      en.hp -= finalDmg; en.hurtTimer = 10; en.aggro = true;
       if (opts.slow) en.slowTimer = Math.max(en.slowTimer || 0, 90);
       if (opts.trait) applyStatusTrait(en, opts.trait);
       if (opts.knockback && !(en.freezeTimer > 0)) {
         const dir = en.x >= player.x ? 1 : -1;
         en.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, en.x + dir * opts.knockback));
       }
-      addText(en.x, en.z - 86, `-${dmg}${label ? ' ' + label : ''}`, color);
+      addText(en.x, en.z - 86, `-${finalDmg}${label ? ' ' + label : ''}`, color);
       spawnSparks(en.x, en.z - 42, color, opts.sparks || 8);
       if (en.hp <= 0) handleKill(en);
     }
@@ -1832,6 +2068,9 @@
     function handleKill(en) {
       const isRealmBoss = !!(en && en.isRealmBoss);
       const isBoss = !!(en && (en.isBoss || en.name === '鬥獸場冠軍'));
+      if (en && en.isElite) { saveData.eliteKills = (saveData.eliteKills || 0) + 1; trackDailyCommission('elite_kill', 1); }
+      if (isBoss || isRealmBoss) { saveData.bossKills = (saveData.bossKills || 0) + 1; trackDailyCommission('boss_kill', 1); }
+      if (currentZoneId === 'wild' || currentZoneId === 'wild_mid') trackDailyCommission('wild_kill', 1);
       // 擊殺直接給予帳號/角色基礎經驗（物資與獎勵全部掉在地上需手動走去按 R/F 拾取）
       saveData.exp += isRealmBoss ? 220 : 50;
       while (saveData.exp >= 100) { saveData.exp -= 100; saveData.level++; }
@@ -2030,6 +2269,7 @@
         if (!ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 95) {
           ch.opened = true;
           addCharExp(saveData.selectedChar, 180);
+          trackDailyCommission('open_chest', 1);
           if (saveData.storyAccepted) {
             saveData.storyChestsOpened = (saveData.storyChestsOpened || 0) + 1;
             checkStoryProgress();
@@ -2309,7 +2549,29 @@
         c.innerHTML = `<div class="option-title"><span>🧪 回血靈丹</span><span>35G</span></div><div class="option-desc">立刻回復 +150 HP</div>`;
         c.onclick = () => { if (saveData.gold < 35) return; saveData.gold -= 35; player.hp = Math.min(player.maxHp, player.hp + 150); persistSave(); openNpcMenu(npc); document.getElementById('npcMsg').textContent = '已回復 +150 HP！'; };
         grid.appendChild(c);
-      } else { player.hp = player.maxHp; document.getElementById('npcMsg').textContent = '👑 村長已為你回復滿血！'; }
+      } else {
+        player.hp = player.maxHp;
+        ensureDailyCommissions();
+        const cnt = getCompletedCommissionsCount();
+        document.getElementById('npcMsg').textContent = `👑 村長已為你回復滿血！今日每日委託進度：${cnt}/4`;
+        const cDaily = document.createElement('div');
+        cDaily.className = 'option-card';
+        cDaily.innerHTML = `<div class="option-title"><span>📋 結算每日委託</span><span>${saveData.dailyClaimed ? '今日已領' : `${cnt}/4`}</span></div><div class="option-desc">依今日完成數量（1～4）領取獎勵，4/4 全數完成加碼秘境鑰匙、精英覺醒石與破界核！</div>`;
+        cDaily.onclick = () => {
+          const res = claimDailyCommissions();
+          document.getElementById('npcMsg').style.color = res.ok ? '#4ade80' : '#f87171';
+          document.getElementById('npcMsg').textContent = res.message;
+          openNpcMenu(npc);
+          document.getElementById('npcMsg').style.color = res.ok ? '#4ade80' : '#f87171';
+          document.getElementById('npcMsg').textContent = res.message;
+        };
+        grid.appendChild(cDaily);
+        const cView = document.createElement('div');
+        cView.className = 'option-card';
+        cView.innerHTML = `<div class="option-title"><span>📖 查看委託詳情</span><span>4 項</span></div><div class="option-desc">開啟每日委託面板追蹤各項目標進度</div>`;
+        cView.onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); openDaily(); };
+        grid.appendChild(cView);
+      }
       document.getElementById('npcOverlay').classList.remove('hidden');
     }
 
@@ -2430,6 +2692,57 @@
       appMode = 'playing';
       if (player) addText(player.x, player.z - 115, '已暫時拒絕任務，隨時可再找 NPC 接取', '#cbd5e1');
     };
+    function openWorldLevel() { if (appMode === 'login') return; appMode = 'worldlevel'; document.getElementById('worldLevelMsg').textContent = ''; renderWorldLevel(); document.getElementById('worldLevelOverlay').classList.remove('hidden'); }
+    function renderWorldLevel() {
+      const wl = saveData.worldLevel || 1;
+      const cap = getWorldLevelCap(wl);
+      const cid = saveData.selectedChar;
+      const ch = getCurrentCharacter();
+      document.getElementById('worldLevelStatusBar').innerHTML = `<span>世界等級：<b style="color:#5eead4;">WL${wl}/${WORLD_LEVEL_MAX}</b></span><span>等級上限：<b>Lv.${cap}</b></span><span>怪物倍率：<b>血/攻 ×${getWorldHpMult(wl)} · 速 ×${getWorldSpdMult(wl).toFixed(2)}</b></span><span>精英擊殺：<b>${saveData.eliteKills || 0}</b></span><span>可用轉職：<b>${saveData.pendingPromotions || 0} 次</b></span>`;
+      const btn = document.getElementById('ascendWorldBtn');
+      btn.textContent = wl >= WORLD_LEVEL_MAX ? '已達最高世界等級 WL5' : `⬆️ 升階至 WL${wl + 1}（需達 Lv.${cap} + 精英擊殺≥${wl} + 破界核×${wl}）`;
+      btn.disabled = wl >= WORLD_LEVEL_MAX;
+      const grid = document.getElementById('promotionGrid'); grid.innerHTML = '';
+      const chosen = (saveData.charPromotions && saveData.charPromotions[cid]) || [];
+      getPromotionOptionsForChar(cid).forEach((opt) => {
+        const done = chosen.includes(opt.id);
+        const card = document.createElement('div');
+        card.className = `option-card ${done ? 'active' : ''}`;
+        card.innerHTML = `<div class="option-title"><span>${opt.icon} ${opt.name}</span><span>${done ? '已轉職' : `${ch.name}`}</span></div><div class="option-desc">加成：<b>${opt.desc}</b><br>條件：${opt.condText}</div>`;
+        card.onclick = () => {
+          const res = promoteCharacter(cid, opt.id);
+          document.getElementById('worldLevelMsg').style.color = res.ok ? '#4ade80' : '#f87171';
+          document.getElementById('worldLevelMsg').textContent = res.message;
+          renderWorldLevel();
+        };
+        grid.appendChild(card);
+      });
+    }
+    function openDaily() { if (appMode === 'login') return; ensureDailyCommissions(); appMode = 'daily'; document.getElementById('dailyMsg').textContent = ''; renderDaily(); document.getElementById('dailyOverlay').classList.remove('hidden'); }
+    function renderDaily() {
+      ensureDailyCommissions();
+      const cnt = getCompletedCommissionsCount();
+      document.getElementById('dailyStatusBar').innerHTML = `<span>日期：<b>${saveData.dailyDate}</b></span><span>進度：<b>${cnt} / 4</b></span><span>狀態：<b>${saveData.dailyClaimed ? '今日已領獎' : '待找主城村長結算'}</b></span>`;
+      const grid = document.getElementById('dailyGrid'); grid.innerHTML = '';
+      DAILY_COMMISSIONS.forEach((c) => {
+        const cur = Math.min(c.target, saveData.dailyProgress[c.id] || 0);
+        const done = cur >= c.target;
+        const card = document.createElement('div');
+        card.className = `option-card ${done ? 'active' : ''}`;
+        card.innerHTML = `<div class="option-title"><span>${c.icon} ${c.title}</span><span>${cur}/${c.target} ${done ? '✅' : ''}</span></div><div class="option-desc">${c.desc}</div>`;
+        grid.appendChild(card);
+      });
+    }
+    document.getElementById('openWorldLevelBtn').onclick = openWorldLevel;
+    document.getElementById('closeWorldLevelBtn').onclick = () => { document.getElementById('worldLevelOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('ascendWorldBtn').onclick = () => {
+      const res = attemptWorldLevelUp();
+      document.getElementById('worldLevelMsg').style.color = res.ok ? '#4ade80' : '#f87171';
+      document.getElementById('worldLevelMsg').textContent = res.message;
+      renderWorldLevel();
+    };
+    document.getElementById('openDailyBtn').onclick = openDaily;
+    document.getElementById('closeDailyBtn').onclick = () => { document.getElementById('dailyOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openUpgradeBtn').onclick = openUpgrade;
     document.getElementById('closeUpgradeBtn').onclick = () => { document.getElementById('upgradeOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeCraftBtn').onclick = () => { document.getElementById('craftOverlay').classList.add('hidden'); appMode = 'playing'; };
@@ -2444,8 +2757,8 @@
     window.addEventListener('keydown', (e) => {
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
-        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story')) {
-          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story') || (e.code === 'KeyL' && appMode === 'worldlevel')) {
+          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
@@ -2459,6 +2772,7 @@
       if (e.code === 'KeyB') openBag();
       if (e.code === 'KeyU') openUpgrade();
       if (e.code === 'KeyJ') openStory();
+      if (e.code === 'KeyL') openWorldLevel();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
       if (e.code === 'Digit1') switchSquadSlot(1);
@@ -2813,12 +3127,32 @@
       }
 
       if (!isPlayer && ent.name) {
+        if (ent.hasShield && ent.shieldHp > 0) {
+          ctx.save();
+          const sx = x + (ent.facing || -1) * 18 * scale;
+          ctx.fillStyle = '#0284c7';
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(sx - 10, drawY - 62 * scale);
+          ctx.lineTo(sx + 10, drawY - 62 * scale);
+          ctx.lineTo(sx + 10, drawY - 40 * scale);
+          ctx.lineTo(sx, drawY - 28 * scale);
+          ctx.lineTo(sx - 10, drawY - 40 * scale);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
         const w = 64, topY = drawY - 96 * scale;
         ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(x - w / 2, topY, w, 7);
         ctx.fillStyle = isFrozen ? '#67e8f9' : color; ctx.fillRect(x - w / 2 + 1, topY + 1, (w - 2) * Math.max(0, ent.hp / ent.maxHp), 5);
-        const statusTags = `${ent.freezeTimer > 0 ? '🧊' : ''}${ent.burnTimer > 0 ? '🔥' : ''}${ent.shockTimer > 0 ? '⚡' : ''}`;
+        if (ent.hasShield && ent.maxShieldHp > 0) {
+          ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(x - w / 2, topY - 6, w, 5);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(x - w / 2 + 1, topY - 5, (w - 2) * Math.max(0, ent.shieldHp / ent.maxShieldHp), 3);
+        }
+        const statusTags = `${ent.freezeTimer > 0 ? '🧊' : ''}${ent.burnTimer > 0 ? '🔥' : ''}${ent.shockTimer > 0 ? '⚡' : ''}${ent.hasShield ? '🛡️' : ''}`;
         ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`${statusTags || (ent.aggro ? '❗ ' : '💤 ')}${ent.name}`, x, topY - 5); ctx.textAlign = 'left';
+        ctx.fillText(`${statusTags || (ent.aggro ? '❗ ' : '💤 ')}${ent.name}`, x, topY - (ent.hasShield ? 10 : 5)); ctx.textAlign = 'left';
       }
     }
 
@@ -2966,12 +3300,12 @@
         const isArmored = rType >= 0.54 && rType < 0.78;
         const eName = isThrower ? '投石哥布林' : (isFlying ? '暗翼飛妖' : (isArmored ? '重甲衛士' : (isMid ? '荒原重騎' : '森林史萊姆')));
         const eColor = isThrower ? '#a3e635' : (isFlying ? '#c084fc' : (isArmored ? '#94a3b8' : '#eab308'));
-        const eHp = Math.round((isArmored ? 280 : (isFlying ? 150 : 180)) * (isMid ? 1.8 : 1) * MONSTER_HP_MULT);
+        const eHp = Math.round((isArmored ? 280 : (isFlying ? 150 : 180)) * (isMid ? 1.8 : 1) * MONSTER_HP_MULT * getWorldHpMult());
         enemies.push({
           name: eName, enemyType: isThrower ? 'thrower' : (isFlying ? 'flying' : (isArmored ? 'armored' : 'melee')),
           x: Math.max(80, Math.min(ZONES[currentZoneId].width - 80, player.x + (Math.random() < 0.5 ? -440 : 440))),
           z: Z_MIN + 20 + Math.random() * 150, h: isFlying ? 82 : 0, vx: 0, vz: 0,
-          hp: Math.round(eHp), maxHp: Math.round(eHp), dmg: isMid ? 20 : 14, color: eColor, scale: isArmored ? 1.15 : 1.0,
+          hp: Math.round(eHp), maxHp: Math.round(eHp), dmg: Math.round((isMid ? 20 : 14) * getWorldDmgMult()), color: eColor, scale: isArmored ? 1.15 : 1.0,
           cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
           walkCycle: 0, facing: -1, aggro: false
         });
@@ -3087,9 +3421,10 @@
         if (dist <= AGGRO_RANGE) en.aggro = true;
         if (en.aggro) {
           const slowFactor = en.slowTimer > 0 ? 0.5 : 1;
+          const wlSpd = getWorldSpdMult();
           en.facing = dx >= 0 ? 1 : -1;
-          en.vx = Math.abs(dx) > 48 ? Math.sign(dx) * 1.9 * slowFactor : 0;
-          en.vz = Math.abs(dz) > 20 ? Math.sign(dz) * 1.2 * slowFactor : 0;
+          en.vx = Math.abs(dx) > 48 ? Math.sign(dx) * 1.9 * wlSpd * slowFactor : 0;
+          en.vz = Math.abs(dz) > 20 ? Math.sign(dz) * 1.2 * wlSpd * slowFactor : 0;
           en.x += en.vx; en.z += en.vz; if (en.vx !== 0 || en.vz !== 0) en.walkCycle += 0.2;
           if (en.cd > 0) en.cd--;
           else if (en.enemyType === 'thrower' && dist < 440 && dist > 90) {
@@ -3423,7 +3758,7 @@
         const activeTalentHud = getActiveTalent();
         const talentHudTag = activeTalentHud ? `✨${TALENT_TIERS[activeTalentHud.tier].name}:${activeTalentHud.name}` : '✨天賦:???';
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 🗝️:${saveData.realmKeys || 0} ｜ 💰${saveData.gold}G ｜ 💎${saveData.materials}`, canvas.width - 18, 26);
+        ctx.fillText(`帳號:${saveData.name} ｜ WL${saveData.worldLevel || 1}(上限${getWorldLevelCap()}) ｜ ${talentHudTag} ｜ 🗝️:${saveData.realmKeys || 0} ｜ 💰${saveData.gold}G ｜ 💎${saveData.materials}`, canvas.width - 18, 26);
         ctx.textAlign = 'left';
         const curStory = getCurrentStoryChapter();
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';

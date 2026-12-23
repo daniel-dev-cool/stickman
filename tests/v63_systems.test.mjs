@@ -258,7 +258,8 @@ test('5. 獨立物資背包可使用與販賣；角色獨立 100 級經驗條與
   G.saveData.inventory.break_core = 0;
   assert.equal(G.breakthroughCharacter(cid).ok, false, '無突破材料時不可突破');
 
-  // 取得破界突破核與戰士專屬秘境材料後成功突破，上限解除至 40 級
+  // 取得破界突破核與戰士專屬秘境材料並升至世界等級 WL2 後成功突破，上限解除至 40 級
+  G.saveData.worldLevel = 2;
   G.saveData.inventory.break_core = 2;
   G.saveData.inventory.mat_warrior = 2;
   const bt = G.breakthroughCharacter(cid);
