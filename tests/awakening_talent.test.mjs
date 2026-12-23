@@ -261,6 +261,7 @@ test('3. 覺醒石不可於任何 NPC 商店以金幣購買，僅能由野外怪
       return call % 2 === 1 ? 0.01 : 0.99; // 第 1 次決定觸發掉落(極低值=必掉)，第 2 次決定品階(高值=高階)
     };
     G.enterZone('wild');
+    call = 0;
     const dropWild = G.rollAwakeningStoneDrop({ name: '森林史萊姆' });
     assert.ok(dropWild && Object.keys(G.AWAKENING_STONES).includes(dropWild), '低級野外擊殺怪物應可掉落覺醒石');
 

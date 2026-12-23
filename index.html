@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.1 — Hidden Talent & Awakening Stones</title>
+  <title>Stickman World v6.2 — Random Secret Realms, Realm Keys & 55 Unique Martial Arts</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.1 — Hidden Talent & Awakening Stones</h1>
+    <h1>Stickman World v6.2 — Random Secret Realms, Realm Keys & 55 Unique Martial Arts</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -89,15 +89,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.1</h2>
+        <h2>🌍 火柴人修仙大世界 v6.2</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>隱藏天賦與覺醒石（新）</b>：進場隨機發放 <b>1 個隱藏天賦</b>（覺醒前完全不可見！）。天賦與覺醒石皆分為 <b>普通 / 精英 / 聖 / 神</b> 四品階，<b>僅能透過野外怪物與鬥獸場 Boss 掉落取得</b>。使用品階足夠的覺醒石即可覺醒，品階不足則失敗並消耗覺醒石！<br>
-          • <b>天生技能華麗演出</b>：10 位角色天生 <kbd>E</kbd>/<kbd>Q</kbd> 技能搭配手中武器聯動動畫特效。<br>
-          • <b>法器／弓箭射程與拋物線</b>：射程圈限制＋弓箭拋物線彈道；武技同類互斥、異類共存替換重擊。
+          • <b>3 座隨機秘境與鑰匙（新）</b>：<b>🔥炎魔熔窟</b>、<b>❄️極霜冰宮</b>、<b>⚡雷霆神殿</b>！除主城外，所有野外與鬥獸場皆會<b>隨機刷新秘境傳送門</b>；擊殺怪物掉落 <b>🗝️ 秘境鑰匙</b>，消耗 1 把進入挑戰超強 Boss，擊殺<b>必掉聖／神級覺醒石</b>！<br>
+          • <b>全部 55 個武技專屬特色動作（新）</b>：11 把武器 × 5 本秘籍皆有獨立特色（如<b>迴馬槍瞬間來回雙向突刺</b>、<b>連環斬三段瞬斬</b>、<b>霸體旋風聚怪吸附</b>、<b>追風箭自動追蹤</b>、<b>火海術爆裂灼燒</b>等）！<br>
+          • <b>隱藏天賦與覺醒石</b>：進場隨機發放隱藏天賦（覺醒前不可見），普通/精英/聖/神覺醒石僅打怪掉落。
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -456,14 +456,22 @@
     }
 
     function rollAwakeningStoneDrop(enemy) {
+      const isRealmBoss = !!(enemy && enemy.isRealmBoss);
       const isBoss = !!(enemy && (enemy.isBoss || enemy.name === '鬥獸場冠軍'));
+      if (isRealmBoss) {
+        const tier = Math.random() >= (enemy.godChance || 0.42) ? 'saint' : 'god';
+        if (!saveData.awakeningStones) saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+        saveData.awakeningStones[tier] = (saveData.awakeningStones[tier] || 0) + 1;
+        return tier;
+      }
       const isMidWild = currentZoneId === 'wild_mid';
-      const dropChance = isBoss ? 1.0 : (isMidWild ? 0.38 : 0.25);
+      const isInRealm = REALM_IDS.includes(currentZoneId);
+      const dropChance = isBoss ? 1.0 : (isInRealm ? 0.55 : (isMidWild ? 0.38 : 0.25));
       if (Math.random() > dropChance) return null;
 
       const r = Math.random();
       let tier = 'common';
-      if (isBoss) {
+      if (isBoss || isInRealm) {
         tier = r >= 0.78 ? 'god' : (r >= 0.45 ? 'saint' : (r >= 0.18 ? 'elite' : 'common'));
       } else if (isMidWild) {
         tier = r >= 0.90 ? 'god' : (r >= 0.65 ? 'saint' : (r >= 0.30 ? 'elite' : 'common'));
@@ -476,12 +484,22 @@
       return tier;
     }
 
+    function rollRealmKeyDrop(enemy) {
+      const isBoss = !!(enemy && (enemy.isBoss || enemy.name === '鬥獸場冠軍' || enemy.isRealmBoss));
+      const chance = isBoss ? 1.0 : (currentZoneId === 'wild_mid' ? 0.32 : 0.22);
+      if (Math.random() <= chance) {
+        saveData.realmKeys = (saveData.realmKeys || 0) + 1;
+        return true;
+      }
+      return false;
+    }
+
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v61_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v62_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
-        name, gold: 1000, level: 1, exp: 0, materials: 14,
+        name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
         unlockedChars: ['warrior'], selectedChar: 'warrior',
         charWeapons: { warrior: 'sword' },
         ownedWeapons: ['sword'],
@@ -498,12 +516,14 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v61_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v60_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v59_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v58_${currentAccount.toLowerCase()}`);
         saveData = raw ? { ...defaultSave(currentAccount), ...JSON.parse(raw) } : defaultSave(currentAccount);
       }
       catch { saveData = defaultSave(currentAccount); }
+      if (typeof saveData.realmKeys !== 'number' || Number.isNaN(saveData.realmKeys)) saveData.realmKeys = 1;
       if (!saveData.hiddenTalentId || !TALENT_POOL.some((t) => t.id === saveData.hiddenTalentId)) {
         saveData.hiddenTalentId = rollHiddenTalentId();
         saveData.talentAwakened = false;
@@ -582,8 +602,28 @@
       arena: {
         name: '⚔️ 鬥獸場', width: 1400, skyTop: '#2c1104', skyBottom: '#5c2608', groundColor: '#292524', edgeColor: '#facc15', ambient: 'rgba(248,113,113,0.65)', moon: '251,146,60',
         npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
+      },
+      realm_magma: {
+        name: '🔥 秘境·炎魔熔窟', width: 2000, skyTop: '#450a0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', ambient: 'rgba(251,146,60,0.75)', moon: '251,146,60', isRealm: true,
+        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        mobName: '熔岩魔僕', mobHp: 460, mobDmg: 26, mobColor: '#fb923c',
+        boss: { name: '炎魔領主', hp: 2200, dmg: 36, color: '#ef4444', scale: 1.4, godChance: 0.35 }
+      },
+      realm_frost: {
+        name: '❄️ 秘境·極霜冰宮', width: 2000, skyTop: '#082f49', skyBottom: '#164e63', groundColor: '#172554', edgeColor: '#67e8f9', ambient: 'rgba(103,232,249,0.75)', moon: '165,243,252', isRealm: true,
+        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        mobName: '冰霜衛士', mobHp: 560, mobDmg: 28, mobColor: '#67e8f9',
+        boss: { name: '寒霜女皇', hp: 2600, dmg: 40, color: '#38bdf8', scale: 1.42, godChance: 0.48 }
+      },
+      realm_thunder: {
+        name: '⚡ 秘境·雷霆神殿', width: 2000, skyTop: '#1e1b4b', skyBottom: '#3b0764', groundColor: '#1e1b4b', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71', isRealm: true,
+        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        mobName: '雷霆守衛', mobHp: 680, mobDmg: 32, mobColor: '#fde047',
+        boss: { name: '天罰雷帝', hp: 3200, dmg: 46, color: '#facc15', scale: 1.5, godChance: 0.62 }
       }
     };
+    const REALM_IDS = ['realm_magma', 'realm_frost', 'realm_thunder'];
+    let activeRealmPortal = null;
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
     let player = null, enemies = [], hostages = [], projectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
@@ -701,14 +741,32 @@
       selectCharacter(nextCid);
     }
 
+    function spawnRandomRealmPortal(zid) {
+      if (zid === 'village' || REALM_IDS.includes(zid)) { activeRealmPortal = null; return; }
+      const z = ZONES[zid];
+      const rid = REALM_IDS[Math.floor(Math.random() * REALM_IDS.length)];
+      const realm = ZONES[rid];
+      const px = Math.round(360 + Math.random() * Math.max(200, z.width - 720));
+      const pz = Math.round(Z_MIN + 40 + Math.random() * (Z_MAX - Z_MIN - 80));
+      activeRealmPortal = { x: px, z: pz, target: rid, label: `🌀 ${realm.name} [R 耗1鑰匙]`, color: realm.edgeColor };
+    }
+
     function enterZone(zid) {
       currentZoneId = zid;
       document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.classList.toggle('active', b.dataset.zone === zid));
       document.getElementById('resultOverlay').classList.add('hidden');
       player = createPlayer(); enemies = []; projectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; skillEffects = []; stuckArrows = []; cameraX = 0;
       resetCombatStates();
+      spawnRandomRealmPortal(zid);
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
       if (zid === 'arena') enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: 900, maxHp: 900, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      const z = ZONES[zid];
+      if (z && z.isRealm && z.boss) {
+        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 1380, z: Z_MID, h: 0, vx: 0, vz: 0, hp: z.boss.hp, maxHp: z.boss.hp, dmg: z.boss.dmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        for (let i = 0; i < 2; i++) {
+          enemies.push({ name: z.mobName, x: 880 + i * 240, z: Z_MIN + 50 + i * 95, h: 0, vx: 0, vz: 0, hp: z.mobHp, maxHp: z.mobHp, dmg: z.mobDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        }
+      }
       if (appMode !== 'login') appMode = 'playing';
     }
 
@@ -964,10 +1022,234 @@
       player.ult = Math.min(100, player.ult + 6 + nextStep * 2);
     }
 
+    // ===== 全部 55 個武技（11 把武器 × 5 本秘籍）專屬特色動作效果對照表 =====
+    const ART_EFFECTS = {
+      // 鐵劍 (5)
+      '基礎劍法': { kind: 'double_wave', desc: '雙重拔刀＋正前疾風劍氣' },
+      '連環斬':   { kind: 'triple_dash_slash', desc: '瞬間三連踏步閃斬' },
+      '破甲刺':   { kind: 'armor_break_thrust', desc: '高爆發破甲前衝直刺' },
+      '月牙波':   { kind: 'cross_crescent', desc: '交叉雙發大型月牙劍氣' },
+      '劍氣縱橫': { kind: 'omni_crescent', desc: '三方向扇形劍氣縱橫＋劍陣' },
+      // 雙刃影刀 (5)
+      '影襲':     { kind: 'shadow_blink_hit', desc: '閃現前襲＋殘影斬擊' },
+      '雙影斬':   { kind: 'twin_mirror_slash', desc: '前後鏡像雙影連斬' },
+      '交叉刃':   { kind: 'x_cross_slash', desc: '巨型 X 交叉雙刃裂斬' },
+      '暗夜舞':   { kind: 'shadow_blink_backstab', desc: '暗影閃現背刺＋環形刀光' },
+      '無影連斬': { kind: 'quad_phantom_slash', desc: '極速四連殘影狂斬' },
+      // 巨型大劍 (5)
+      '重劈術':   { kind: 'heavy_cleave_wave', desc: '旋風重劈＋地裂衝擊波' },
+      '裂地斬':   { kind: 'leap_quake_slam', desc: '躍起砸地＋震飛裂縫波' },
+      '霸體旋風': { kind: 'vortex_spin', desc: '旋轉吸附周圍敵人聚怪' },
+      '斷山擊':   { kind: 'giant_mountain_wave', desc: '旋風終結釋放巨型劍壓' },
+      '天崩地裂': { kind: 'apocalypse_spin', desc: '超大範圍旋風＋天雷地裂' },
+      // 雷霆戰鎚 (5)
+      '重鎚擊':   { kind: 'shock_hammer_slam', desc: '震盪重鎚必觸發感電' },
+      '震地波':   { kind: 'triple_quake_ring', desc: '三層擴散震地衝擊環' },
+      '雷霆轟':   { kind: 'thunder_bolt_drop', desc: '引動落雷轟擊周圍敵人' },
+      '碎甲破':   { kind: 'stun_burst_slam', desc: '大範圍破甲眩暈重擊' },
+      '天罰之鎚': { kind: 'sky_thunder_spin', desc: '旋轉召喚五道天罰落雷' },
+      // 亮銀長槍 (5)
+      '直刺術':   { kind: 'long_pierce_thrust', desc: '超遠距直線穿刺' },
+      '迴馬槍':   { kind: 'back_and_forth_thrust', desc: '瞬間來回雙向突刺（命中前後）' },
+      '百鳥朝鳳': { kind: 'rapid_multi_thrust', desc: '五連疾刺扇形槍芒' },
+      '龍破陣':   { kind: 'wide_sweep_lunge', desc: '舞槍聚怪接穿陣衝刺' },
+      '穿雲槍法': { kind: 'teleport_pierce', desc: '瞬移長距貫穿＋蒼龍氣柱' },
+      // 赤炎龍槍 (5)
+      '炎龍刺':   { kind: 'flame_pierce_thrust', desc: '火焰螺旋貫穿附燃燒' },
+      '火鳳掃':   { kind: 'back_and_forth_fire', desc: '火焰來回雙向突刺灼燒' },
+      '烈槍連突': { kind: 'fire_multi_thrust', desc: '烈焰三連疾刺槍波' },
+      '焚雲破':   { kind: 'fire_pillar_charge', desc: '衝刺路徑引爆連續火柱' },
+      '蒼龍貫日': { kind: 'dragon_meteor_thrust', desc: '炎龍貫日＋雙側火龍柱' },
+      // 奧術法球 (5)
+      '魔彈術':   { kind: 'homing_orb_burst', desc: '發射 2 顆追蹤奧術彈' },
+      '冰箭':     { kind: 'frost_fan_cast', desc: '準心周圍冰晶爆射減速' },
+      '奧術環':   { kind: 'radial_arcane_ring', desc: '準心引爆 8 方向奧術環彈' },
+      '星輝落':   { kind: 'star_pillar_rain', desc: '準心連續降下 3 道星輝柱' },
+      '奧術洪流': { kind: 'arcane_mega_storm', desc: '巨型法陣轟炸＋擴散法球' },
+      // 火焰法杖 (5)
+      '火球術':   { kind: 'explosive_fireball', desc: '準心投擲爆裂巨火球' },
+      '烈焰箭':   { kind: 'fire_homing_volley', desc: '3 發追蹤烈焰箭灼燒' },
+      '火海術':   { kind: 'flame_sea_aoe', desc: '準心展開三重灼燒火海' },
+      '炎龍波':   { kind: 'flame_dragon_wave', desc: '向前噴射穿透炎龍波' },
+      '天火燎原': { kind: 'meteor_apocalypse', desc: '天降五連烈焰隕石轟炸' },
+      // 寒冰法杖 (5)
+      '冰錐術':   { kind: 'ice_shard_fan', desc: '5 枚冰錐扇形齊射冰封' },
+      '霜凍環':   { kind: 'frost_nova_ring', desc: '大範圍冰霜新星凍結' },
+      '極冰刺':   { kind: 'ice_pillar_line', desc: '直線連續升起 3 座冰刺' },
+      '暴風雪':   { kind: 'blizzard_storm', desc: '準心召喚多重極冰風暴' },
+      '冰河世紀': { kind: 'ice_age_freeze', desc: '全場大範圍冰河世紀凍結' },
+      // 三連長弓 (5)
+      '連珠箭':   { kind: 'rapid_arrow_line', desc: '高速直線三連貫穿箭' },
+      '穿楊箭':   { kind: 'hyper_sniper_pierce', desc: '超遠超快低弧貫穿神箭' },
+      '扇形箭雨': { kind: 'fan_arrow_rain', desc: '5 發拋物線扇形箭雨' },
+      '追風箭':   { kind: 'homing_wind_arrow', desc: '發射 3 支自動追蹤風箭' },
+      '萬箭齊發': { kind: 'sky_arrow_storm', desc: '5 支貫穿箭＋天降箭雨' },
+      // 連發重弩 (5)
+      '速弩':     { kind: 'rapid_bolt_burst', desc: '極速 4 連重弩連發' },
+      '穿透矢':   { kind: 'heavy_bolt_pierce', desc: '超高傷害重型穿透矢' },
+      '三連矢':   { kind: 'triple_homing_bolt', desc: '3 發追蹤重弩齊射' },
+      '爆裂弩':   { kind: 'explosive_bolt', desc: '命中目標點引爆衝擊波' },
+      '箭雨風暴': { kind: 'crossbow_storm', desc: '7 發扇形貫穿弩箭風暴' }
+    };
+
+    function executeArtSpecialEffect(art, wp, aimAngle, dmg, startX, startY) {
+      const eff = ART_EFFECTS[art.name];
+      if (!eff) return false;
+      const k = eff.kind;
+      const targetPos = clampToWeaponRange(hasMouseMoved ? mouseWorldX : player.x + player.facing * 260, hasMouseMoved ? mouseWorldY : player.z, wp.range);
+
+      // —— 單手劍特色 ——
+      if (k === 'back_and_forth_thrust' || k === 'back_and_forth_fire') {
+        // 迴馬槍／火鳳掃：瞬間來回雙向突刺（命中前後兩側敵人！）
+        const isFire = k === 'back_and_forth_fire';
+        const reach = wp.range + 65;
+        player.attackTimer = 18; player.attackTimerMax = 18; player.attackCooldown = 20;
+        const c1 = isFire ? '#f97316' : '#7dd3fc', c2 = isFire ? '#facc15' : '#fff';
+        slashes.push({ x: player.x, y: startY, angle: 0, facing: 1, radius: reach, color: c1, style: 'mega_thrust', life: 18, maxLife: 18 });
+        slashes.push({ x: player.x, y: startY, angle: Math.PI, facing: -1, radius: reach, color: c2, style: 'mega_thrust', life: 18, maxLife: 18 });
+        for (const en of enemies) {
+          if (Math.abs(en.x - player.x) <= reach + 40 && Math.abs(en.z - player.z) < Z_HIT_TOL + 30) {
+            damageEnemy(en, Math.round(dmg * 0.65), c1, `${art.name}·去!`, { trait: isFire ? 'burn' : wp.trait, sparks: 10 });
+            if (en.hp > 0) damageEnemy(en, Math.round(dmg * 0.65), c2, `${art.name}·回!`, { trait: isFire ? 'burn' : wp.trait, knockback: 10, sparks: 10 });
+          }
+        }
+        enemies = enemies.filter((e) => e.hp > 0);
+        shockwaves.push({ x: player.x, z: player.z, radius: 48, alpha: 0.9, color: isFire ? '249,115,22' : '125,211,252' });
+        addText(player.x, player.z - 118, `📘 ${art.name}（來回雙向突刺）!`, c1);
+        shakeTimer = 11;
+        return true;
+      }
+
+      if (k === 'homing_wind_arrow' || k === 'fire_homing_volley' || k === 'triple_homing_bolt' || k === 'homing_orb_burst') {
+        const count = k === 'homing_orb_burst' ? 2 : 3;
+        const shape = wp.category === 'catalyst' ? 'orb' : 'heavy_arrow';
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) / 2) * 0.25;
+          const a = aimAngle + spread;
+          projectiles.push({
+            x: startX, z: player.z, h: player.h + 46, startX, startZ: player.z, maxRange: wp.range * 1.4,
+            vx: Math.cos(a) * 14.5, vz: Math.sin(a) * 9, vh: 0, gravity: 0,
+            dmg: Math.round(dmg * 0.55), color: wp.color, shape, angle: a, drawAngle: a,
+            radius: 12, life: 130, piercing: false, homing: true, trait: wp.trait, hitSet: new Set()
+          });
+        }
+        player.attackTimer = 16; player.attackTimerMax = 16; player.attackCooldown = 20;
+        addText(player.x, player.z - 118, `📘 ${art.name}（追蹤鎖敵）!`, '#fde047');
+        shakeTimer = 8;
+        return true;
+      }
+
+      if (k === 'triple_dash_slash' || k === 'quad_phantom_slash' || k === 'shadow_blink_hit' || k === 'shadow_blink_backstab' || k === 'teleport_pierce') {
+        const hits = k === 'quad_phantom_slash' ? 4 : (k === 'triple_dash_slash' ? 3 : 2);
+        const blinkDist = k === 'teleport_pierce' ? 190 : 120;
+        for (let i = 0; i < hits; i++) {
+          skillEffects.push({ type: 'afterimage', x: player.x + player.facing * i * 32, z: player.z, color: wp.color, life: 22, maxLife: 22 });
+        }
+        player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.facing * blinkDist));
+        slashes.push({ x: player.x, y: startY, angle: aimAngle, facing: player.facing, radius: Math.round((wp.range + 65) * art.scaleMult), color: '#facc15', style: k === 'teleport_pierce' ? 'spiral_thrust' : 'cross', life: 20, maxLife: 20 });
+        if (k === 'teleport_pierce') skillEffects.push({ type: 'dragon_pillar', x: player.x, z: player.z, color: wp.color, height: 240, life: 26, maxLife: 26 });
+        for (const en of enemies) {
+          if (Math.hypot(en.x - player.x, en.z - player.z) <= wp.range + 95) {
+            for (let h = 0; h < Math.min(3, hits); h++) {
+              if (en.hp > 0) damageEnemy(en, Math.round(dmg * 0.55), '#facc15', `${art.name}!`, { trait: wp.trait, sparks: 8 });
+            }
+          }
+        }
+        enemies = enemies.filter((e) => e.hp > 0);
+        player.invincibleTimer = Math.max(player.invincibleTimer, 16);
+        player.attackTimer = 18; player.attackTimerMax = 18; player.attackCooldown = 20;
+        addText(player.x, player.z - 118, `📘 ${art.name}!`, '#fde047');
+        shakeTimer = 12;
+        return true;
+      }
+
+      if (k === 'radial_arcane_ring' || k === 'frost_nova_ring' || k === 'ice_age_freeze' || k === 'blizzard_storm' || k === 'flame_sea_aoe' || k === 'meteor_apocalypse' || k === 'star_pillar_rain' || k === 'arcane_mega_storm') {
+        const radius = Math.round(165 * art.scaleMult);
+        aoeBursts.push({ x: targetPos.x, z: targetPos.z, radius, color: wp.color, life: 28, maxLife: 28 });
+        if (k === 'flame_sea_aoe' || k === 'blizzard_storm' || k === 'star_pillar_rain' || k === 'meteor_apocalypse') {
+          for (let i = -1; i <= 1; i++) {
+            skillEffects.push({ type: k === 'meteor_apocalypse' ? 'meteor' : 'dragon_pillar', x: targetPos.x + i * 85, z: targetPos.z, color: wp.color, height: 220, life: 28, maxLife: 28 });
+          }
+        }
+        if (k === 'radial_arcane_ring' || k === 'arcane_mega_storm') {
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            projectiles.push({ x: targetPos.x, z: targetPos.z, h: 46, startX: targetPos.x, startZ: targetPos.z, maxRange: 300, vx: Math.cos(a) * 11, vz: Math.sin(a) * 7, vh: 0, gravity: 0, dmg: Math.round(dmg * 0.45), color: wp.color, shape: 'orb', angle: a, radius: 11, life: 60, piercing: false, trait: wp.trait, hitSet: new Set() });
+          }
+        }
+        const forcedTrait = (k === 'ice_age_freeze' || k === 'frost_nova_ring' || k === 'blizzard_storm') ? 'freeze' : (k === 'flame_sea_aoe' || k === 'meteor_apocalypse' ? 'burn' : wp.trait);
+        for (const en of enemies) {
+          if (Math.hypot(en.x - targetPos.x, en.z - targetPos.z) <= radius + 40) {
+            damageEnemy(en, dmg, wp.color, `${art.name}!`, { trait: forcedTrait, sparks: 12 });
+          }
+        }
+        enemies = enemies.filter((e) => e.hp > 0);
+        shockwaves.push({ x: targetPos.x, z: targetPos.z, radius: 60, alpha: 1, color: '250,204,21' });
+        player.attackTimer = 20; player.attackTimerMax = 20; player.attackCooldown = 24;
+        addText(targetPos.x, targetPos.z - 118, `📘 ${art.name}!`, '#fde047');
+        shakeTimer = 14;
+        return true;
+      }
+
+      if (k === 'fan_arrow_rain' || k === 'sky_arrow_storm' || k === 'crossbow_storm' || k === 'rapid_arrow_line' || k === 'rapid_bolt_burst' || k === 'ice_shard_fan') {
+        const count = k === 'crossbow_storm' ? 7 : (k === 'rapid_arrow_line' ? 3 : 5);
+        for (let i = 0; i < count; i++) {
+          const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.14;
+          const a = aimAngle + spread;
+          projectiles.push({
+            x: startX, z: player.z, h: player.h + 46, startX, startZ: player.z, maxRange: wp.range * 1.3,
+            vx: Math.cos(a) * (wp.category === 'bow' ? 19 : 14), vz: Math.sin(a) * 9, vh: wp.category === 'bow' ? 3.2 : 0, gravity: wp.category === 'bow' ? 0.14 : 0,
+            dmg: Math.round(dmg * 0.48), color: wp.color, shape: wp.category === 'bow' ? 'heavy_arrow' : 'orb',
+            angle: a, drawAngle: a, radius: 11, life: 120, piercing: k === 'sky_arrow_storm' || k === 'crossbow_storm', trait: wp.trait, hitSet: new Set()
+          });
+        }
+        if (k === 'sky_arrow_storm') {
+          for (let i = -2; i <= 2; i++) skillEffects.push({ type: 'arrow_rain', x: player.x + player.facing * 120 + i * 70, z: player.z, color: '#facc15', life: 32, maxLife: 32 });
+        }
+        player.attackTimer = 16; player.attackTimerMax = 16; player.attackCooldown = 20;
+        addText(player.x, player.z - 118, `📘 ${art.name}!`, '#fde047');
+        shakeTimer = 10;
+        return true;
+      }
+
+      if (k === 'sky_thunder_spin' || k === 'thunder_bolt_drop' || k === 'apocalypse_spin' || k === 'vortex_spin' || k === 'leap_quake_slam') {
+        if (k === 'vortex_spin' || k === 'apocalypse_spin') {
+          for (const en of enemies) {
+            const dx = player.x - en.x;
+            if (Math.abs(dx) < 320) en.x += Math.sign(dx) * 48;
+          }
+        }
+        if (k === 'sky_thunder_spin' || k === 'thunder_bolt_drop' || k === 'apocalypse_spin') {
+          for (let i = -2; i <= 2; i++) {
+            skillEffects.push({ type: 'lightning_bolt', x: player.x + i * 80, z: player.z, color: '#facc15', life: 26, maxLife: 26 });
+          }
+        }
+        if (k === 'leap_quake_slam' && player.onGround) { player.vh = 9; player.onGround = false; }
+        return false; // 讓雙手劍繼續施放強化版大風車旋風！
+      }
+
+      if (k === 'rapid_multi_thrust' || k === 'fire_multi_thrust' || k === 'fire_pillar_charge' || k === 'dragon_meteor_thrust') {
+        for (let i = -1; i <= 1; i++) {
+          skillEffects.push({ type: 'dragon_pillar', x: player.x + player.facing * (110 + i * 75), z: player.z, color: wp.color, height: 220, life: 26, maxLife: 26 });
+        }
+        return false; // 繼續接長槍強化螺旋衝刺
+      }
+
+      if (k === 'explosive_bolt' || k === 'explosive_fireball') {
+        shockwaves.push({ x: targetPos.x, z: targetPos.z, radius: 52, alpha: 1, color: '249,115,22' });
+        aoeBursts.push({ x: targetPos.x, z: targetPos.z, radius: 130, color: '#f97316', life: 22, maxLife: 22 });
+        return false;
+      }
+
+      return false;
+    }
+
     // ===== 雙手劍重擊：持續轉圈旋風斬（已學同類武技時替換為武技強化版） =====
     function startClaymoreSpin() {
       const heavy = WEAPON_MODULES.claymore.heavy;
+      const wp = getCurrentWeapon();
       const art = getActiveMartialArt();
+      if (art) executeArtSpecialEffect(art, wp, getAimAngle(), Math.round(wp.dmg * getBaseMult(wp) * heavy.mult * art.dmgMult), player.x, player.z - player.h - 46);
       player.spinActive = true;
       player.spinTimer = 0; player.spinTickTimer = 0; player.spinAngle = 0;
       player.currentPose = heavy.pose;
@@ -1028,6 +1310,11 @@
       player.comboStep = 0; player.comboResetTimer = 0;
       const startX = player.x, startY = player.z - player.h - 46;
       const dmg = Math.round(wp.dmg * getBaseMult(wp) * heavy.mult * artMult);
+
+      if (art && executeArtSpecialEffect(art, wp, aimAngle, dmg, startX, startY)) {
+        player.ult = Math.min(100, player.ult + 16);
+        return;
+      }
 
       if (heavy.type === 'double_slash') {
         player.attackTimer = 18; player.attackTimerMax = 18; player.attackCooldown = heavy.cd;
@@ -1129,16 +1416,23 @@
     }
 
     function handleKill(en) {
-      saveData.gold += 45; saveData.materials += 1; saveData.exp += 50;
+      const isRealmBoss = !!(en && en.isRealmBoss);
+      saveData.gold += isRealmBoss ? 320 : 45;
+      saveData.materials += isRealmBoss ? 6 : 1;
+      saveData.exp += isRealmBoss ? 220 : 50;
       while (saveData.exp >= 100) { saveData.exp -= 100; saveData.level++; }
       const droppedTier = rollAwakeningStoneDrop(en);
+      const gotKey = rollRealmKeyDrop(en);
       persistSave();
-      addText(en.x, en.z - 94, '+45G +1材料', '#fde047');
+      addText(en.x, en.z - 94, isRealmBoss ? '+320G +6材料' : '+45G +1材料', '#fde047');
       if (droppedTier) {
         const st = AWAKENING_STONES[droppedTier];
         addText(en.x, en.z - 118, `掉落 ${st.icon} ${st.name}！`, st.color);
       }
-      spawnSparks(en.x, en.z - 42, '#ef4444', 18);
+      if (gotKey) {
+        addText(en.x, en.z - 140, `🗝️ 掉落 秘境鑰匙 +1！`, '#c084fc');
+      }
+      spawnSparks(en.x, en.z - 42, isRealmBoss ? '#facc15' : '#ef4444', isRealmBoss ? 32 : 18);
     }
     function triggerDash() { if (appMode !== 'playing' || learnTimer > 0 || player.dashCooldown > 0) return; player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0; }
     // ===== 天生技能（E / Q，不可修改）— 角色與手中武器聯動動畫 + 專屬華麗特效 =====
@@ -1260,6 +1554,17 @@
         }
       }
       for (const p of z.portals) { if (Math.hypot(player.x - p.x, player.z - p.z) < 95) { enterZone(p.target); return; } }
+      if (activeRealmPortal && Math.hypot(player.x - activeRealmPortal.x, player.z - activeRealmPortal.z) < 105) {
+        if ((saveData.realmKeys || 0) <= 0) {
+          addText(activeRealmPortal.x, activeRealmPortal.z - 115, '🔒 需要 1 把秘境鑰匙才能開啟！', '#f87171');
+          return;
+        }
+        saveData.realmKeys--;
+        persistSave();
+        const targetRealm = activeRealmPortal.target;
+        enterZone(targetRealm);
+        return;
+      }
       for (const n of z.npcs) {
         if (Math.hypot(player.x - n.x, player.z - n.z) < 105) {
           if (n.isHeroHall) openHeroes();
@@ -1398,8 +1703,9 @@
         wp.arts.forEach((artName, idx) => {
           const price = 80 + idx * 45, bought = saveData.boughtArts.includes(artName);
           const tierInfo = MARTIAL_ART_TIERS[Math.min(idx, MARTIAL_ART_TIERS.length - 1)];
+          const effDesc = ART_EFFECTS[artName] ? `特色：<b>${ART_EFFECTS[artName].desc}</b><br>` : '';
           const c = document.createElement('div'); c.className = `option-card ${bought ? 'active' : ''}`;
-          c.innerHTML = `<div class="option-title"><span>📘 ${artName} (第${tierInfo.tier}階)</span><span>${bought ? '已購秘籍' : `💰${price}G`}</span></div><div class="badge-row"><span class="cat-badge">${cat.icon} ${cat.name}</span><span class="trait-badge trait-shock">重擊倍率 ×${tierInfo.dmgMult}</span></div><div class="option-desc">去 [C] 背包研習 3 秒後，將替換【${cat.name}】長按重擊！</div>`;
+          c.innerHTML = `<div class="option-title"><span>📘 ${artName} (第${tierInfo.tier}階)</span><span>${bought ? '已購秘籍' : `💰${price}G`}</span></div><div class="badge-row"><span class="cat-badge">${cat.icon} ${cat.name}</span><span class="trait-badge trait-shock">倍率 ×${tierInfo.dmgMult}</span></div><div class="option-desc">${effDesc}去 [C] 背包研習 3 秒後替換【${cat.name}】長按重擊！</div>`;
           c.onclick = () => { if (bought || saveData.gold < price) return; saveData.gold -= price; saveData.boughtArts.push(artName); persistSave(); openNpcMenu(npc); document.getElementById('npcMsg').textContent = `購買秘籍「${artName}」成功！`; };
           grid.appendChild(c);
         });
@@ -1480,8 +1786,9 @@
         const meta = getMartialArtMeta(artName);
         const artCat = meta ? WEAPON_CATEGORIES[meta.category] : null;
         const isLearned = meta && getLearnedArtForCategory(meta.category) === artName;
+        const effDesc = ART_EFFECTS[artName] ? `${ART_EFFECTS[artName].desc}｜` : '';
         const c = document.createElement('div'); c.className = `option-card ${isLearned ? 'active' : ''}`;
-        c.innerHTML = `<div class="option-title"><span>📘 ${artName}${meta ? ` (第${meta.tier}階)` : ''}</span><span>${isLearned ? '已替換重擊' : '研習(3秒)'}</span></div><div class="option-desc">${artCat ? `適用【${artCat.name}】｜` : ''}同類互斥、異類共存｜學習期間不可移動</div>`;
+        c.innerHTML = `<div class="option-title"><span>📘 ${artName}${meta ? ` (第${meta.tier}階)` : ''}</span><span>${isLearned ? '已替換重擊' : '研習(3秒)'}</span></div><div class="option-desc">${artCat ? `【${artCat.name}】` : ''}${effDesc}同類互斥、異類共存</div>`;
         c.onclick = () => {
           const res = startLearnMartialArt(artName);
           if (!res.ok) { document.getElementById('profMsg').style.color = '#f87171'; document.getElementById('profMsg').textContent = `❌ ${res.reason}`; return; }
@@ -1960,7 +2267,23 @@
       }
 
       for (const p of projectiles) {
-        p.life--; p.x += p.vx; p.z += p.vz || 0;
+        p.life--;
+        if (p.homing && enemies.length > 0) {
+          let nearest = null, bestD = Infinity;
+          for (const en of enemies) {
+            if (en.hp <= 0) continue;
+            const d = Math.hypot(en.x - p.x, en.z - p.z);
+            if (d < bestD) { bestD = d; nearest = en; }
+          }
+          if (nearest) {
+            const desired = Math.atan2(nearest.z - p.z, nearest.x - p.x);
+            const spd = Math.hypot(p.vx, p.vz || 0) || 14;
+            p.vx += (Math.cos(desired) * spd - p.vx) * 0.22;
+            p.vz = (p.vz || 0) + (Math.sin(desired) * spd - (p.vz || 0)) * 0.22;
+            p.drawAngle = Math.atan2(p.vz, p.vx);
+          }
+        }
+        p.x += p.vx; p.z += p.vz || 0;
         if (p.gravity) {
           p.h += p.vh || 0;
           p.vh = (p.vh || 0) - p.gravity;
@@ -2079,6 +2402,16 @@
       ctx.fillStyle = z.edgeColor; ctx.fillRect(cameraX, hy, canvas.width, 3);
 
       for (const pt of z.portals) { ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, pt.z - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, pt.z - 102); }
+      if (activeRealmPortal) {
+        const rp = activeRealmPortal;
+        ctx.save(); ctx.strokeStyle = rp.color; ctx.shadowColor = rp.color; ctx.shadowBlur = 18; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(rp.x, rp.z - 52, 28 + Math.sin(worldTime * 0.12) * 3, 50, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(rp.x, rp.z - 52, 18, 34, 0, worldTime * 0.1, worldTime * 0.1 + 4.2); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(rp.label, rp.x, rp.z - 114);
+        ctx.restore();
+      }
 
       // 法器／弓箭射程範圍淡色提示圓環＋法器重擊夾邊準心
       if (player && appMode === 'playing') {
@@ -2291,7 +2624,7 @@
         const activeTalentHud = getActiveTalent();
         const talentHudTag = activeTalentHud ? `✨${TALENT_TIERS[activeTalentHud.tier].name}:${activeTalentHud.name}` : '✨天賦:???';
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 角色:${saveData.unlockedChars.length}/10 ｜ Lv.${saveData.level} ｜ 💰${saveData.gold}G ｜ 💎材料:${saveData.materials}`, canvas.width - 18, 28);
+        ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 🗝️鑰匙:${saveData.realmKeys || 0} ｜ 角色:${saveData.unlockedChars.length}/10 ｜ Lv.${saveData.level} ｜ 💰${saveData.gold}G ｜ 💎${saveData.materials}`, canvas.width - 18, 28);
         ctx.textAlign = 'left';
         if (learnTimer > 0) { ctx.fillStyle = '#facc15'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📖 研習武技「${learnArtName}」中... ${(learnTimer / 60).toFixed(1)}s (不可移動)`, canvas.width / 2, 110); ctx.textAlign = 'left'; }
       }
