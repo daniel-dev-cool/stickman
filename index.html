@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.5 — 10 Hero Half-Screen Ults, NPC Quests & 30s Ending</title>
+  <title>Stickman World v6.6 — Prosperous Street, 3x Maps & Minimap</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.5 — 10 Hero Half-Screen Ults, NPC Quests & 30s Ending</h1>
+    <h1>Stickman World v6.6 — Prosperous Street, 3x Maps & Minimap</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -92,15 +92,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.4</h2>
+        <h2>🌍 火柴人修仙大世界 v6.6</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>5 章節主線劇情（新）</b>：按 <kbd>J</kbd> 查看並推進主線（村長啟程 → 野外清剿開箱 → 荒原試煉 → 鬥獸場封王 → 封印秘境 Boss），領取豐厚獎勵！<br>
-          • <b>大招專屬過場演出動畫（新）</b>：按 <kbd>Q</kbd> 釋放大招播放 1.5 秒<b>全螢幕動畫過場</b>（黑邊、極速速度線、旋轉法陣、角色特寫＋衝擊幀）！<br>
-          • <b>怪物血量 ×2.5 &amp; 10 角色專屬秘境突破材料（新）</b>：每 20 級突破須同時消耗 <b>破界突破核</b> 與 <b>3 座秘境掉落的專屬角色材料</b>！
+          • <b>繁華古風街道主城（新）</b>：紅燈籠長街、飛簷店鋪與木製招牌、市集攤位、青石板大道與動態漫步行人！<br>
+          • <b>全部 7 張地圖擴大 3 倍（新）</b>：主城 7500px、野外 7800px、鬥獸場 4200px、三大秘境 6000px，機關寶箱人質等比例分散！<br>
+          • <b>右上角簡易小地圖（新）</b>：即時標記玩家、視口範圍、NPC、傳送門、秘境入口、寶箱、人質與敵人／Boss！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -459,14 +459,14 @@
     // 被困在野外／鬥獸場的人質角色（解救後免費解鎖對應角色！）
     const HOSTAGE_MAP = {
       wild:     [
-        { id: 'mage',   name: '🔮 元素法師 (法器)', x: 880,  z: 485, color: '#a855f7' },
-        { id: 'ranger', name: '🏹 疾風遊俠 (弓箭)', x: 1860, z: 545, color: '#4ade80' }
+        { id: 'mage',   name: '🔮 元素法師 (法器)', x: 2640, z: 485, color: '#a855f7' },
+        { id: 'ranger', name: '🏹 疾風遊俠 (弓箭)', x: 5580, z: 545, color: '#4ade80' }
       ],
       wild_mid: [
-        { id: 'dragonknight', name: '🐉 龍槍武者 (長槍)', x: 1580, z: 495, color: '#7dd3fc' }
+        { id: 'dragonknight', name: '🐉 龍槍武者 (長槍)', x: 4740, z: 495, color: '#7dd3fc' }
       ],
       arena:    [
-        { id: 'thundergod', name: '⚡ 雷神格鬥師 (雙手劍)', x: 1180, z: 485, color: '#facc15' }
+        { id: 'thundergod', name: '⚡ 雷神格鬥師 (雙手劍)', x: 3540, z: 485, color: '#facc15' }
       ]
     };
 
@@ -610,7 +610,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v65_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v66_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -634,6 +634,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v65_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v64_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v63_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v62_${currentAccount.toLowerCase()}`)
@@ -705,51 +706,83 @@
 
     const ZONES = {
       village: {
-        name: '🏰 主城村莊', width: 2500, skyTop: '#0f2544', skyBottom: '#1e3a5f', groundColor: '#2c3e50', edgeColor: '#38bdf8', ambient: 'rgba(253,224,71,0.7)', moon: '254,240,138',
+        name: '🏮 繁華長街·主城', width: 7500, skyTop: '#171128', skyBottom: '#3b1d36', groundColor: '#3f3632', edgeColor: '#f59e0b', ambient: 'rgba(253,186,116,0.72)', moon: '254,240,138',
         npcs: [
-          { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換10角色)', x: 260,  z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
-          { id: 'workbench',  name: '工作台 (打造五大武器)',       x: 600,  z: 480, color: '#eab308', icon: '🛠️', isBench: true },
-          { id: 'blacksmith', name: '鐵匠 (買五大武器/材料)',     x: 940,  z: 475, color: '#fb923c', icon: '🔨' },
-          { id: 'scroll_npc', name: '武技導師 (購買秘籍)',         x: 1280, z: 475, color: '#a855f7', icon: '📘' },
-          { id: 'alchemist',  name: '煉丹師 (買回血丹)',           x: 1600, z: 475, color: '#4ade80', icon: '🔮' },
-          { id: 'reporter',   name: '報告員 (上報Bug/建議)',       x: 1900, z: 475, color: '#facc15', icon: '📝', isReporter: true },
-          { id: 'elder',      name: '村長 (免費回滿血)',           x: 2180, z: 475, color: '#38bdf8', icon: '👑' }
+          { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換10角色)', x: 780,  z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
+          { id: 'workbench',  name: '工作台 (打造五大武器)',       x: 1800, z: 480, color: '#eab308', icon: '🛠️', isBench: true },
+          { id: 'blacksmith', name: '鐵匠 (買五大武器/材料)',     x: 2820, z: 475, color: '#fb923c', icon: '🔨' },
+          { id: 'scroll_npc', name: '武技導師 (購買秘籍)',         x: 3840, z: 475, color: '#a855f7', icon: '📘' },
+          { id: 'alchemist',  name: '煉丹師 (買回血丹)',           x: 4800, z: 475, color: '#4ade80', icon: '🔮' },
+          { id: 'reporter',   name: '報告員 (上報Bug/建議)',       x: 5700, z: 475, color: '#facc15', icon: '📝', isReporter: true },
+          { id: 'elder',      name: '村長 (免費回滿血)',           x: 6540, z: 475, color: '#38bdf8', icon: '👑' }
         ],
-        portals: [{ x: 100, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }, { x: 2380, z: Z_MID, target: 'arena', label: '鬥獸場 [R]', color: '#facc15' }]
+        portals: [{ x: 140, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }, { x: 7350, z: Z_MID, target: 'arena', label: '鬥獸場 [R]', color: '#facc15' }]
       },
       wild: {
-        name: '🌲 低級野外', width: 2600, skyTop: '#06332e', skyBottom: '#0f4c45', groundColor: '#1e293b', edgeColor: '#22c55e', ambient: 'rgba(74,222,128,0.65)', moon: '134,239,172',
-        npcs: [{ id: 'alchemist', name: '流浪商人 (交易補給)', x: 1320, z: 480, color: '#eab308', icon: '🎒' }],
-        portals: [{ x: 90, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 2480, z: Z_MID, target: 'wild_mid', label: '中級荒原 [R]', color: '#fbbf24' }]
+        name: '🌲 低級野外', width: 7800, skyTop: '#06332e', skyBottom: '#0f4c45', groundColor: '#1e293b', edgeColor: '#22c55e', ambient: 'rgba(74,222,128,0.65)', moon: '134,239,172',
+        npcs: [{ id: 'alchemist', name: '流浪商人 (交易補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 7640, z: Z_MID, target: 'wild_mid', label: '中級荒原 [R]', color: '#fbbf24' }]
       },
       wild_mid: {
-        name: '⛰️ 中級荒原', width: 2600, skyTop: '#3b2406', skyBottom: '#1c1917', groundColor: '#292524', edgeColor: '#fbbf24', ambient: 'rgba(251,191,36,0.6)', moon: '251,191,36',
-        npcs: [{ id: 'alchemist', name: '流浪商人 (交易補給)', x: 1320, z: 480, color: '#eab308', icon: '🎒' }],
-        portals: [{ x: 90, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }]
+        name: '⛰️ 中級荒原', width: 7800, skyTop: '#3b2406', skyBottom: '#1c1917', groundColor: '#292524', edgeColor: '#fbbf24', ambient: 'rgba(251,191,36,0.6)', moon: '251,191,36',
+        npcs: [{ id: 'alchemist', name: '流浪商人 (交易補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }]
       },
       arena: {
-        name: '⚔️ 鬥獸場', width: 1400, skyTop: '#2c1104', skyBottom: '#5c2608', groundColor: '#292524', edgeColor: '#facc15', ambient: 'rgba(248,113,113,0.65)', moon: '251,146,60',
-        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
+        name: '⚔️ 鬥獸場', width: 4200, skyTop: '#2c1104', skyBottom: '#5c2608', groundColor: '#292524', edgeColor: '#facc15', ambient: 'rgba(248,113,113,0.65)', moon: '251,146,60',
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
       },
       realm_magma: {
-        name: '🔥 秘境·炎魔熔窟', width: 2000, skyTop: '#450a0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', ambient: 'rgba(251,146,60,0.75)', moon: '251,146,60', isRealm: true,
-        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        name: '🔥 秘境·炎魔熔窟', width: 6000, skyTop: '#450a0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', ambient: 'rgba(251,146,60,0.75)', moon: '251,146,60', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
         mobName: '熔岩魔僕', mobHp: 460, mobDmg: 26, mobColor: '#fb923c',
         boss: { name: '炎魔領主', hp: 2200, dmg: 36, color: '#ef4444', scale: 1.4, godChance: 0.35 }
       },
       realm_frost: {
-        name: '❄️ 秘境·極霜冰宮', width: 2000, skyTop: '#082f49', skyBottom: '#164e63', groundColor: '#172554', edgeColor: '#67e8f9', ambient: 'rgba(103,232,249,0.75)', moon: '165,243,252', isRealm: true,
-        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        name: '❄️ 秘境·極霜冰宮', width: 6000, skyTop: '#082f49', skyBottom: '#164e63', groundColor: '#172554', edgeColor: '#67e8f9', ambient: 'rgba(103,232,249,0.75)', moon: '165,243,252', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
         mobName: '冰霜衛士', mobHp: 560, mobDmg: 28, mobColor: '#67e8f9',
         boss: { name: '寒霜女皇', hp: 2600, dmg: 40, color: '#38bdf8', scale: 1.42, godChance: 0.48 }
       },
       realm_thunder: {
-        name: '⚡ 秘境·雷霆神殿', width: 2000, skyTop: '#1e1b4b', skyBottom: '#3b0764', groundColor: '#1e1b4b', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71', isRealm: true,
-        npcs: [], portals: [{ x: 90, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        name: '⚡ 秘境·雷霆神殿', width: 6000, skyTop: '#1e1b4b', skyBottom: '#3b0764', groundColor: '#1e1b4b', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
         mobName: '雷霆守衛', mobHp: 680, mobDmg: 32, mobColor: '#fde047',
         boss: { name: '天罰雷帝', hp: 3200, dmg: 46, color: '#facc15', scale: 1.5, godChance: 0.62 }
       }
     };
+    const STREET_SHOPS = [
+      { x: 340,  w: 270, h: 175, sign: '聚寶茶樓', roof: '#991b1b', wall: '#5b3a29', lantern: '#ef4444' },
+      { x: 640,  w: 290, h: 205, sign: '英雄殿堂', roof: '#7c2d12', wall: '#4a3225', lantern: '#facc15' },
+      { x: 1220, w: 250, h: 168, sign: '悅來客棧', roof: '#881337', wall: '#543528', lantern: '#fb7185' },
+      { x: 1660, w: 290, h: 190, sign: '天工坊',   roof: '#78350f', wall: '#4b3629', lantern: '#f59e0b' },
+      { x: 2220, w: 260, h: 165, sign: '錦繡綢莊', roof: '#9a3412', wall: '#5c3c2e', lantern: '#fb923c' },
+      { x: 2680, w: 300, h: 195, sign: '神兵鐵鋪', roof: '#7f1d1d', wall: '#422c24', lantern: '#ef4444' },
+      { x: 3260, w: 260, h: 175, sign: '醉仙酒肆', roof: '#831843', wall: '#52342a', lantern: '#f43f5e' },
+      { x: 3700, w: 290, h: 200, sign: '武學閣',   roof: '#4c1d95', wall: '#3f2e42', lantern: '#c084fc' },
+      { x: 4220, w: 260, h: 168, sign: '奇珍雜貨', roof: '#92400e', wall: '#573a2a', lantern: '#fbbf24' },
+      { x: 4660, w: 290, h: 195, sign: '回春丹房', roof: '#14532d', wall: '#2e4034', lantern: '#4ade80' },
+      { x: 5160, w: 260, h: 170, sign: '翰林書坊', roof: '#1e3a8a', wall: '#31374d', lantern: '#38bdf8' },
+      { x: 5560, w: 280, h: 185, sign: '天機驛站', roof: '#854d0e', wall: '#4e3927', lantern: '#facc15' },
+      { x: 6040, w: 260, h: 168, sign: '祥瑞燈鋪', roof: '#991b1b', wall: '#5c362a', lantern: '#f97316' },
+      { x: 6400, w: 310, h: 225, sign: '長街府衙', roof: '#0c4a6e', wall: '#334155', lantern: '#38bdf8' },
+      { x: 6880, w: 270, h: 180, sign: '凱旋牌樓', roof: '#7c2d12', wall: '#4a3225', lantern: '#facc15' }
+    ];
+    let townspeople = [];
+    function initTownspeople() {
+      const palette = ['#f59e0b', '#38bdf8', '#f472b6', '#4ade80', '#c084fc', '#fb923c', '#fde047', '#cbd5e1'];
+      townspeople = [];
+      for (let i = 0; i < 16; i++) {
+        townspeople.push({
+          x: 320 + i * 430,
+          z: 492 + (i % 4) * 34,
+          vx: (i % 2 === 0 ? 1 : -1) * (0.55 + (i % 3) * 0.22),
+          color: palette[i % palette.length],
+          phase: i * 0.9,
+          hat: i % 3 === 0
+        });
+      }
+    }
     const REALM_IDS = ['realm_magma', 'realm_frost', 'realm_thunder'];
     let activeRealmPortal = null;
 
@@ -1068,35 +1101,36 @@
       terrainPlatforms = []; traps = []; chests = [];
       resetCombatStates();
       spawnRandomRealmPortal(zid);
-      if (zid !== 'village') {
-        terrainPlatforms = [
-          { x: 640,  w: 220, z: 510, h: 52, color: '#475569' },
-          { x: 1120, w: 240, z: 565, h: 78, color: '#334155' },
-          { x: 1620, w: 220, z: 495, h: 56, color: '#475569' }
-        ];
-        traps = [
-          { kind: 'spike',  x: 780,  z: 545, w: 68, cd: 0, dmg: 18 },
-          { kind: 'bounce', x: 1020, z: 525, w: 62, cd: 0 },
-          { kind: 'spike',  x: 1480, z: 530, w: 68, cd: 0, dmg: 22 }
-        ];
-        chests = [
-          { x: 750,  z: 510, h: 52, opened: false, label: '木寶箱' },
-          { x: 1240, z: 565, h: 78, opened: false, label: '黃金寶箱' },
-          { x: 1730, z: 495, h: 56, opened: false, label: '秘境寶箱' }
-        ];
+      const z = ZONES[zid];
+      if (zid === 'village') {
+        initTownspeople();
+      } else {
+        townspeople = [];
+        const span = Math.max(1200, z.width - 700);
+        const segCount = 6;
+        const labels = ['木寶箱', '黃金寶箱', '秘境寶箱', '青銅寶箱', '星耀寶箱', '王者寶箱'];
+        for (let i = 0; i < segCount; i++) {
+          const px = Math.round(480 + (span / segCount) * i + 120);
+          const pz = [510, 565, 495, 540, 520, 555][i % 6];
+          const ph = [52, 78, 56, 62, 70, 58][i % 6];
+          terrainPlatforms.push({ x: px, w: 220, z: pz, h: ph, color: i % 2 === 0 ? '#475569' : '#334155' });
+          chests.push({ x: px + 110, z: pz, h: ph, opened: false, label: labels[i % labels.length] });
+          traps.push(i % 2 === 0
+            ? { kind: 'spike', x: px - 60, z: Math.min(Z_MAX - 15, pz + 28), w: 68, cd: 0, dmg: 18 + i * 2 }
+            : { kind: 'bounce', x: px - 55, z: Math.min(Z_MAX - 20, pz + 12), w: 62, cd: 0 });
+        }
       }
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
       if (zid === 'arena') {
         const chHp = Math.round(900 * MONSTER_HP_MULT);
-        enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: chHp, maxHp: chHp, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 2880, z: Z_MID, h: 0, vx: 0, vz: 0, hp: chHp, maxHp: chHp, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
       }
-      const z = ZONES[zid];
       if (z && z.isRealm && z.boss) {
         const bHp = Math.round(z.boss.hp * MONSTER_HP_MULT);
         const mHp = Math.round(z.mobHp * MONSTER_HP_MULT);
-        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 1380, z: Z_MID, h: 0, vx: 0, vz: 0, hp: bHp, maxHp: bHp, dmg: z.boss.dmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
-        for (let i = 0; i < 2; i++) {
-          enemies.push({ name: z.mobName, x: 880 + i * 240, z: Z_MIN + 50 + i * 95, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: z.mobDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 4140, z: Z_MID, h: 0, vx: 0, vz: 0, hp: bHp, maxHp: bHp, dmg: z.boss.dmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        for (let i = 0; i < 4; i++) {
+          enemies.push({ name: z.mobName, x: 1600 + i * 620, z: Z_MIN + 45 + (i % 3) * 58, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: z.mobDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         }
       }
       if (appMode !== 'login') appMode = 'playing';
@@ -2802,6 +2836,16 @@
       if (appMode !== 'playing' || !player) return;
       if (shakeTimer > 0) shakeTimer--;
 
+      if (currentZoneId === 'village' && townspeople.length > 0) {
+        const vw = ZONES.village.width - 220;
+        for (const tp of townspeople) {
+          tp.x += tp.vx;
+          tp.phase += 0.1;
+          if (tp.x < 220) { tp.x = 220; tp.vx = Math.abs(tp.vx); }
+          if (tp.x > vw) { tp.x = vw; tp.vx = -Math.abs(tp.vx); }
+        }
+      }
+
       // 體力回復與 Buff 倒數
       if (player.hasteTimer > 0) player.hasteTimer--;
       if (player.atkBuffTimer > 0) player.atkBuffTimer--;
@@ -3094,6 +3138,8 @@
       for (let x = sx; x <= cameraX + canvas.width + 400; x += sp) { ctx.beginPath(); ctx.moveTo(x, hy); ctx.lineTo(x + (x - vx) * 0.55, canvas.height); ctx.stroke(); }
       ctx.fillStyle = z.edgeColor; ctx.fillRect(cameraX, hy, canvas.width, 3);
 
+      if (currentZoneId === 'village') drawVillageStreet();
+
       for (const pt of z.portals) { ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, pt.z - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, pt.z - 102); }
 
       // 野外高低跳台、機關（尖刺/彈跳台）、寶箱與地面掉落物繪製
@@ -3384,6 +3430,7 @@
         ctx.fillText(curStory ? `📖 ${curStory.title}${saveData.storyAccepted ? '(進行中)' : '(待找' + curStory.npcName + '接任務)'}` : '📖 主線已完成！', canvas.width - 18, 48);
         ctx.textAlign = 'left';
         if (learnTimer > 0) { ctx.fillStyle = '#facc15'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📖 研習武技「${learnArtName}」中... ${(learnTimer / 60).toFixed(1)}s (不可移動)`, canvas.width / 2, 110); ctx.textAlign = 'left'; }
+        drawMinimap();
       }
 
       // ===== 10 角色專屬半螢幕大招過場動畫（角色高度 >= 全螢幕 1/2 = 340px） =====
@@ -3504,6 +3551,184 @@
         ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(`結局過場演出（不可跳過）｜ 剩餘 ${remain} 秒返回主城`, cx, 38);
         ctx.restore();
       }
+    }
+
+    function drawVillageStreet() {
+      const hy = Z_MIN - 14;
+      const vw = ZONES.village.width;
+      const minVis = cameraX - 420, maxVis = cameraX + canvas.width + 420;
+
+      // 青石板大道與長街紅毯邊飾
+      ctx.save();
+      ctx.fillStyle = 'rgba(217,119,6,0.16)';
+      ctx.fillRect(cameraX, hy + 18, canvas.width, 10);
+      ctx.fillRect(cameraX, canvas.height - 26, canvas.width, 12);
+      ctx.fillStyle = 'rgba(245,158,11,0.11)';
+      const stoneStart = Math.max(0, Math.floor(cameraX / 76) * 76);
+      for (let sx = stoneStart; sx < Math.min(vw, cameraX + canvas.width + 76); sx += 76) {
+        ctx.fillRect(sx + 6, hy + 42, 58, 18);
+        ctx.fillRect(sx + 32, hy + 94, 58, 22);
+      }
+      ctx.restore();
+
+      // 成排古風飛簷店鋪與木製招牌
+      for (const sh of STREET_SHOPS) {
+        if (sh.x + sh.w < minVis || sh.x > maxVis) continue;
+        const baseY = hy + 6;
+        const topY = baseY - sh.h;
+        ctx.save();
+        // 建築牆面
+        ctx.fillStyle = sh.wall;
+        ctx.fillRect(sh.x, topY + 26, sh.w, sh.h - 26);
+        // 暖色燈火窗格
+        ctx.fillStyle = 'rgba(253,224,71,0.52)';
+        const cols = 3;
+        for (let c = 0; c < cols; c++) {
+          const wx = sh.x + 28 + c * ((sh.w - 76) / Math.max(1, cols - 1));
+          ctx.fillRect(wx, topY + 58, 34, 40);
+          ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 2;
+          ctx.strokeRect(wx, topY + 58, 34, 40);
+        }
+        // 店面門廊與木柱
+        ctx.fillStyle = '#291a12';
+        ctx.fillRect(sh.x + sh.w / 2 - 26, baseY - 58, 52, 58);
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(sh.x + 10, topY + 28, 10, sh.h - 28);
+        ctx.fillRect(sh.x + sh.w - 20, topY + 28, 10, sh.h - 28);
+        // 飛簷屋頂
+        ctx.fillStyle = sh.roof;
+        ctx.beginPath();
+        ctx.moveTo(sh.x - 24, topY + 30);
+        ctx.lineTo(sh.x + 22, topY);
+        ctx.lineTo(sh.x + sh.w - 22, topY);
+        ctx.lineTo(sh.x + sh.w + 24, topY + 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sh.x - 24, topY + 30); ctx.lineTo(sh.x + sh.w + 24, topY + 30); ctx.stroke();
+        // 木製招牌
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(sh.x + sh.w / 2 - 52, topY + 12, 104, 26);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.8;
+        ctx.strokeRect(sh.x + sh.w / 2 - 52, topY + 12, 104, 26);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(sh.sign, sh.x + sh.w / 2, topY + 30);
+        // 屋簷雙側燈籠
+        for (const lx of [sh.x + 18, sh.x + sh.w - 18]) {
+          ctx.fillStyle = sh.lantern;
+          ctx.shadowColor = sh.lantern; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.ellipse(lx, topY + 46, 8, 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        ctx.restore();
+      }
+
+      // 橫跨長街的紅燈籠串
+      const ropeStart = Math.max(100, Math.floor(minVis / 360) * 360);
+      ctx.save();
+      for (let rx = ropeStart; rx < Math.min(vw - 100, maxVis); rx += 360) {
+        const y0 = 266;
+        ctx.strokeStyle = 'rgba(180,83,9,0.75)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(rx, y0); ctx.quadraticCurveTo(rx + 180, y0 + 44, rx + 360, y0); ctx.stroke();
+        for (let k = 1; k <= 3; k++) {
+          const t = k / 4;
+          const lx = rx + 360 * t;
+          const ly = y0 + 44 * (4 * t * (1 - t)) * 0.5 + 8 + Math.sin(worldTime * 0.06 + lx * 0.02) * 2;
+          ctx.fillStyle = k === 2 ? '#facc15' : '#ef4444';
+          ctx.shadowColor = k === 2 ? '#facc15' : '#ef4444'; ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.ellipse(lx, ly, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+      ctx.restore();
+
+      // 動態漫步的繁華街景行人 NPC
+      for (const tp of townspeople) {
+        if (tp.x < minVis || tp.x > maxVis) continue;
+        const bob = Math.abs(Math.sin(tp.phase)) * 3;
+        const swing = Math.sin(tp.phase) * 7;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.ellipse(tp.x, tp.z + 2, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = tp.color; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.z - 46 - bob, 6, 0, Math.PI * 2);
+        ctx.moveTo(tp.x, tp.z - 40 - bob); ctx.lineTo(tp.x, tp.z - 18 - bob);
+        ctx.moveTo(tp.x, tp.z - 18 - bob); ctx.lineTo(tp.x - swing, tp.z);
+        ctx.moveTo(tp.x, tp.z - 18 - bob); ctx.lineTo(tp.x + swing, tp.z);
+        ctx.stroke();
+        if (tp.hat) {
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath(); ctx.moveTo(tp.x - 10, tp.z - 50 - bob); ctx.lineTo(tp.x + 10, tp.z - 50 - bob); ctx.lineTo(tp.x, tp.z - 58 - bob); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawMinimap() {
+      const z = ZONES[currentZoneId];
+      if (!z || !player) return;
+      const mw = 220, mh = 62;
+      const mx = canvas.width - mw - 18, my = 58;
+      const mapX = (wx) => mx + 6 + (Math.max(0, Math.min(z.width, wx)) / Math.max(1, z.width)) * (mw - 12);
+      const mapY = (wz) => my + 18 + ((Math.max(Z_MIN, Math.min(Z_MAX, wz)) - Z_MIN) / Math.max(1, Z_MAX - Z_MIN)) * (mh - 26);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(2,6,23,0.82)';
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = z.edgeColor || '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(mx, my, mw, mh);
+
+      // 攝影機視口框
+      const vx1 = mapX(cameraX);
+      const vw = Math.max(8, (canvas.width / Math.max(1, z.width)) * (mw - 12));
+      ctx.strokeStyle = 'rgba(248,250,252,0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(vx1, my + 16, Math.min(vw, mx + mw - 6 - vx1), mh - 20);
+
+      // NPC
+      for (const npc of z.npcs || []) {
+        ctx.fillStyle = npc.color || '#facc15';
+        ctx.beginPath(); ctx.arc(mapX(npc.x), mapY(npc.z), 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      // 一般傳送門
+      for (const pt of z.portals || []) {
+        ctx.fillStyle = pt.color || '#38bdf8';
+        ctx.fillRect(mapX(pt.x) - 2.5, mapY(pt.z) - 4, 5, 8);
+      }
+      // 隨機秘境傳送門
+      if (activeRealmPortal) {
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(mapX(activeRealmPortal.x), mapY(activeRealmPortal.z), 4.5, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 寶箱
+      for (const ch of chests) {
+        if (ch.opened) continue;
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(mapX(ch.x) - 2, mapY(ch.z) - 2, 4, 4);
+      }
+      // 人質
+      for (const h of hostages) {
+        if (h.rescued) continue;
+        ctx.fillStyle = '#e879f9';
+        ctx.beginPath(); ctx.arc(mapX(h.x), mapY(h.z), 3, 0, Math.PI * 2); ctx.fill();
+      }
+      // 敵人與 Boss
+      for (const en of enemies) {
+        if (en.hp <= 0) continue;
+        ctx.fillStyle = en.isBoss ? '#ef4444' : '#fb7185';
+        ctx.beginPath(); ctx.arc(mapX(en.x), mapY(en.z), en.isBoss ? 4 : 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+      // 玩家
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(mapX(player.x), mapY(player.z), 3.3, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`🗺️ 小地圖 · ${z.name} (${z.width}px)`, mx + 6, my + 12);
+      ctx.restore();
     }
 
     function loop() { update(); draw(); requestAnimationFrame(loop); }
