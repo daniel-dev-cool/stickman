@@ -204,8 +204,11 @@ test('3. 5 章節主線劇情可正常推進並領取章節獎勵', () => {
   G.draw();
 });
 
-test('4. 釋放大招 (Q) 觸發約 1.5 秒全螢幕大招過場演出動畫，期間無敵且渲染不拋錯', () => {
+test('4. 五星角色釋放大招 (Q) 觸發約 1.5 秒全螢幕大招過場演出動畫，期間無敵且渲染不拋錯', () => {
   const { G, stepFrames } = loadGameHarness();
+  const fiveStarId = Object.keys(G.CHARACTERS).find((id) => G.CHARACTERS[id].rarity === 5);
+  G.saveData.unlockedChars.push(fiveStarId);
+  G.saveData.selectedChar = fiveStarId;
   G.enterZone('wild');
   G.appMode = 'playing';
   G.player.ult = 100;

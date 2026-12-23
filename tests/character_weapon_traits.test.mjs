@@ -216,12 +216,12 @@ function loadGameHarness() {
   return { G, elements, sandbox, stepFrames, tapLeftClick, holdLeftClick, spawnDummy };
 }
 
-test('1. 定義 10 位專精角色，五大武器種類各 2 位，含戰士與雷神格鬥師', () => {
+test('1. 定義 50 位專精角色（五大武器種類各 10 位），含戰士與雷神格鬥師', () => {
   const { G } = loadGameHarness();
   assert.ok(G.CHARACTERS, '應定義 CHARACTERS 角色表');
 
   const chars = Object.values(G.CHARACTERS);
-  assert.equal(chars.length, 10, '應剛好有 10 位角色');
+  assert.equal(chars.length, 50, '應剛好有 50 位角色');
 
   const counts = { sword: 0, claymore: 0, polearm: 0, catalyst: 0, bow: 0 };
   for (const ch of chars) {
@@ -230,34 +230,30 @@ test('1. 定義 10 位專精角色，五大武器種類各 2 位，含戰士與�
     counts[ch.weaponCategory]++;
   }
   for (const [cat, cnt] of Object.entries(counts)) {
-    assert.equal(cnt, 2, `武器種類 ${cat} 應對應剛好 2 位角色`);
+    assert.equal(cnt, 10, `武器種類 ${cat} 應對應剛好 10 位角色`);
   }
 
   assert.equal(G.CHARACTERS.warrior.weaponCategory, 'sword', '戰士應適應單手劍');
   assert.equal(G.CHARACTERS.thundergod.weaponCategory, 'claymore', '雷神格鬥師應適應雙手劍');
 });
 
-test('2. 初始僅解鎖戰士，可透過野外解救人質或商店解鎖其餘角色並用 1~5 熱切', () => {
+test('2. 初始解鎖 5 位免費角，並可透過野外解救人質解鎖 4★ 角色且用 1~5 熱切', () => {
   const { G } = loadGameHarness();
-  assert.deepEqual([...G.saveData.unlockedChars], ['warrior'], '新帳號初始應僅解鎖戰士');
+  assert.deepEqual([...G.saveData.unlockedChars], ['warrior', 'thundergod', 'dragonknight', 'mage', 'ranger'], '新帳號初始應解鎖 5 位免費角色');
   assert.equal(G.saveData.selectedChar, 'warrior', '初始選中角色應為戰士');
 
-  // 尚未解鎖雙手劍角色時，按 2 切雙手劍類別不會切換過去
-  G.switchCategoryByHotkey('claymore');
-  assert.equal(G.saveData.selectedChar, 'warrior', '未解鎖雙手劍角色時不應切換');
-
-  // 模擬解救低級野外人質（元素法師）
-  const mageHostage = G.hostages.find((h) => h.id === 'mage');
-  assert.ok(mageHostage, '低級野外應有被困的元素法師人質');
-  G.player.x = mageHostage.x;
-  G.player.z = mageHostage.z;
+  // 模擬解救低級野外人質（4★ 影刃刺客）
+  const assassinHostage = G.hostages.find((h) => h.id === 'assassin');
+  assert.ok(assassinHostage, '低級野外應有被困的 4★ 影刃刺客人質');
+  G.player.x = assassinHostage.x;
+  G.player.z = assassinHostage.z;
   G.tryInteractR();
-  assert.ok(G.saveData.unlockedChars.includes('mage'), '解救人質後應免費解鎖元素法師');
+  assert.ok(G.saveData.unlockedChars.includes('assassin'), '解救人質後應免費解鎖影刃刺客');
 
-  // 透過金幣解鎖雷神格鬥師
+  // 透過 unlockCharacter 解鎖並切換
   assert.ok(typeof G.unlockCharacter === 'function', '應提供 unlockCharacter 解鎖函式');
   const unlocked = G.unlockCharacter('thundergod');
-  assert.equal(unlocked, true, '足夠金幣時應成功解鎖雷神格鬥師');
+  assert.equal(unlocked, true, '應成功切換/確認解鎖雷神格鬥師');
   assert.ok(G.saveData.unlockedChars.includes('thundergod'), '已解鎖列表應包含雷神格鬥師');
 
   // 按 2 切換至雙手劍角色（雷神格鬥師），並自動帶出雙手劍類武器

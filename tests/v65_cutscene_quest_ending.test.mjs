@@ -112,11 +112,11 @@ function loadGameHarness() {
   return { html, G, elements, stepFrames };
 }
 
-test('1. 全部 10 位角色皆定義專屬大招過場動畫，且特寫角色高度至少佔全螢幕 1/2 (>=340px / 680px)', () => {
+test('1. 全部 10 位五星角色皆定義專屬大招過場動畫，且特寫角色高度至少佔全螢幕 1/2 (>=340px / 680px)', () => {
   const { G } = loadGameHarness();
   assert.ok(G.ULT_CUTSCENE_PROFILES, '應定義 ULT_CUTSCENE_PROFILES');
 
-  const charIds = Object.keys(G.CHARACTERS);
+  const charIds = Object.keys(G.CHARACTERS).filter((id) => G.CHARACTERS[id].rarity === 5);
   assert.equal(charIds.length, 10);
   const styles = new Set();
 

@@ -193,6 +193,7 @@ test('2. 野外地形、機關與寶箱：具備高低跳台、尖刺/彈跳機�
 test('3. 4 人小隊編隊與 1~4 熱切：最多編入 4 名已解鎖角色並可即時切換', () => {
   const { G } = loadGameHarness();
   assert.ok(typeof G.toggleSquadMember === 'function', '應提供 toggleSquadMember');
+  G.saveData.squad = ['warrior'];
   for (const cid of ['assassin', 'thundergod', 'dragonknight', 'mage']) {
     G.unlockCharacter(cid);
     G.toggleSquadMember(cid);
