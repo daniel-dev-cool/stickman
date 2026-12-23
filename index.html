@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v5.9 — Martial Arts Replace Heavy Attacks</title>
+  <title>Stickman World v6.0 — Weapon-Coupled Skills, Ranged Limits & Bow Parabola</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v5.9 — Martial Arts Replace Heavy Attacks</h1>
+    <h1>Stickman World v6.0 — Weapon-Coupled Skills, Ranged Limits & Bow Parabola</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -88,15 +88,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v5.9</h2>
+        <h2>🌍 火柴人修仙大世界 v6.0</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>武技替換重擊（新）</b>：向主城<b>武技導師</b>購買秘籍並在背包完成 3 秒研習後，<b>長按左鍵的重擊將直接替換為已學武技</b>（依 1～5 階大幅強化倍率與特效；<b>同類武技互斥、不同類武器武技互不衝突</b>，遺忘後恢復原重擊）！<br>
-          • <b>10 位武器專精角色</b>：五大武器各 2 位，每位僅適應一類武器；初始解鎖戰士，其餘透過野外救人質或按 <kbd>H</kbd> 英雄殿堂解鎖。<br>
-          • <b>異常特性 &amp; 長槍雙手模組</b>：❄️ 冰封凍結、🔥 燃燒 DOT、⚡ 感電麻痺，以及長槍雙手舞槍花＋躍起跳刺動作模組。
+          • <b>天生技能華麗重製（新）</b>：10 位角色天生自帶不可更換的 <kbd>E</kbd>/<kbd>Q</kbd> 技能，施放時<b>手中武器隨動作揮舞／舉天／重砸</b>並觸發專屬視覺特效（聖劍天降、雷神天雷、蒼龍貫天、天火隕石、萬箭齊發等）！<br>
+          • <b>法器／弓箭射程與弓箭拋物線（新）</b>：法器與弓箭皆具真實攻擊距離（地面淡色射程圈）；<b>弓箭普攻走明顯拋物線軌跡</b>，長按蓄力狙擊箭則為高速低弧度遠距貫穿！<br>
+          • <b>武技替換重擊</b>：五大類武技同類互斥、異類共存，研習後替換對應類長按重擊。
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -342,7 +342,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v59_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v60_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14,
@@ -358,7 +358,9 @@
     function loadAccount(name) {
       currentAccount = name.trim() || 'Daniel';
       try {
-        const raw = localStorage.getItem(dbKey(currentAccount)) || localStorage.getItem(`stickman_db_v58_${currentAccount.toLowerCase()}`);
+        const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v59_${currentAccount.toLowerCase()}`)
+          || localStorage.getItem(`stickman_db_v58_${currentAccount.toLowerCase()}`);
         saveData = raw ? { ...defaultSave(currentAccount), ...JSON.parse(raw) } : defaultSave(currentAccount);
       }
       catch { saveData = defaultSave(currentAccount); }
@@ -432,7 +434,7 @@
     };
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
-    let player = null, enemies = [], hostages = [], projectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [];
+    let player = null, enemies = [], hostages = [], projectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
     let learnTimer = 0, learnArtName = '';
     let isMouseDown = false, mouseHoldFrames = 0, heavyTriggeredOnHold = false;
     let mouseWorldX = 680, mouseWorldY = Z_MID - 40, hasMouseMoved = false;
@@ -453,7 +455,7 @@
         attackTimer: 0, attackTimerMax: 14, attackCooldown: 0,
         dashTimer: 0, dashCooldown: 0, skCooldown: 0, invincibleTimer: 0, hurtTimer: 0, walkCycle: 0,
         comboStep: 0, lastComboStep: 0, comboResetTimer: 0,
-        currentPose: null, lastActionLabel: '',
+        currentPose: null, lastActionLabel: '', skillAnim: null,
         spinActive: false, spinAngle: 0, spinTimer: 0, spinTickTimer: 0,
         thrustActive: false, thrustTimer: 0, thrustVx: 0, thrustVz: 0, thrustAngle: 0, thrustDmg: 0, thrustColor: '#7dd3fc', thrustTrait: null, thrustHitSet: null
       };
@@ -551,7 +553,7 @@
       currentZoneId = zid;
       document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.classList.toggle('active', b.dataset.zone === zid));
       document.getElementById('resultOverlay').classList.add('hidden');
-      player = createPlayer(); enemies = []; projectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; cameraX = 0;
+      player = createPlayer(); enemies = []; projectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; skillEffects = []; stuckArrows = []; cameraX = 0;
       resetCombatStates();
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
       if (zid === 'arena') enemies.push({ name: '鬥獸場冠軍', x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: 900, maxHp: 900, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
@@ -572,6 +574,19 @@
     function getAimAngle() {
       const startX = player.x, startY = player.z - player.h - 46;
       return hasMouseMoved ? Math.atan2(mouseWorldY - startY, mouseWorldX - startX) : (player.facing === 1 ? 0 : Math.PI);
+    }
+
+    function clampToWeaponRange(rawX, rawZ, maxRange) {
+      const dx = rawX - player.x, dz = rawZ - player.z, dist = Math.hypot(dx, dz);
+      let x = rawX, z = rawZ;
+      if (dist > maxRange && dist > 0.001) {
+        const ratio = maxRange / dist;
+        x = player.x + dx * ratio;
+        z = player.z + dz * ratio;
+      }
+      x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, x));
+      z = Math.max(Z_MIN, Math.min(Z_MAX, z));
+      return { x, z, clamped: dist > maxRange };
     }
 
     function getBaseMult(wp) {
@@ -766,8 +781,8 @@
           const a = aimAngle + offset;
           const spd = move.bigOrb ? 10.5 : 12.5;
           projectiles.push({
-            x: startX, z: player.z, h: player.h + 46,
-            vx: Math.cos(a) * spd, vz: Math.sin(a) * spd * 0.65,
+            x: startX, z: player.z, h: player.h + 46, startX, startZ: player.z, maxRange: wp.range,
+            vx: Math.cos(a) * spd, vz: Math.sin(a) * spd * 0.65, vh: 0, gravity: 0,
             dmg, color: move.bigOrb ? '#f472b6' : fxColor,
             shape: move.bigOrb ? 'big_orb' : 'orb', angle: a,
             radius: move.bigOrb ? 22 : 10, life: 120,
@@ -776,15 +791,17 @@
         }
         if (move.bigOrb) shockwaves.push({ x: player.x, z: player.z, radius: 22, alpha: 0.75, color: '192,132,252' });
       } else if (wp.category === 'bow') {
-        const shots = move.shots || 1, spread = move.spread || 0, spd = move.speed || 15;
+        const shots = move.shots || 1, spread = move.spread || 0, spd = Math.min(move.speed || 14, 15.5);
         for (let i = 0; i < shots; i++) {
           const offset = shots === 1 ? 0 : (i - (shots - 1) / 2) * spread;
           const a = aimAngle + offset;
+          const arrowGravity = move.piercing ? 0.22 : 0.28;
+          const arrowVh = move.piercing ? 4.2 : 4.6;
           projectiles.push({
-            x: startX, z: player.z, h: player.h + 46,
-            vx: Math.cos(a) * spd, vz: Math.sin(a) * spd * 0.65,
+            x: startX, z: player.z, h: player.h + 46, startX, startZ: player.z, maxRange: wp.range,
+            vx: Math.cos(a) * spd, vz: Math.sin(a) * spd * 0.55, vh: arrowVh, gravity: arrowGravity,
             dmg, color: move.piercing ? '#facc15' : fxColor,
-            shape: move.piercing ? 'heavy_arrow' : 'arrow', angle: a,
+            shape: move.piercing ? 'heavy_arrow' : 'arrow', angle: a, drawAngle: a,
             radius: move.piercing ? 13 : 8, life: 130,
             piercing: !!move.piercing, trait: wp.trait, hitSet: new Set()
           });
@@ -906,8 +923,10 @@
         shakeTimer = art ? 14 : 10;
       } else if (heavy.type === 'aoe_bombard') {
         player.attackTimer = 20; player.attackTimerMax = 20; player.attackCooldown = heavy.cd;
-        const targetX = hasMouseMoved ? Math.max(40, Math.min(ZONES[currentZoneId].width - 40, mouseWorldX)) : player.x + player.facing * 240;
-        const targetZ = hasMouseMoved ? Math.max(Z_MIN, Math.min(Z_MAX, mouseWorldY)) : player.z;
+        const rawX = hasMouseMoved ? mouseWorldX : player.x + player.facing * 240;
+        const rawZ = hasMouseMoved ? mouseWorldY : player.z;
+        const clampedTarget = clampToWeaponRange(rawX, rawZ, wp.range);
+        const targetX = clampedTarget.x, targetZ = clampedTarget.z;
         const burstRadius = Math.round(heavy.radius * artScale);
         const burstColor = art ? '#facc15' : (wp.id === 'firestaff' ? '#f97316' : (wp.id === 'froststaff' ? '#67e8f9' : '#c084fc'));
         const rgb = art ? '250,204,21' : (wp.id === 'firestaff' ? '249,115,22' : (wp.id === 'froststaff' ? '103,232,249' : '192,132,252'));
@@ -928,19 +947,24 @@
         shakeTimer = art ? 16 : 12;
       } else if (heavy.type === 'charged_sniper') {
         player.attackTimer = 16; player.attackTimerMax = 16; player.attackCooldown = heavy.cd;
-        const chargeBonus = 1 + Math.min(0.6, Math.max(0, (mouseHoldFrames - HEAVY_HOLD_THRESHOLD) / 40));
+        const chargePct = Math.min(1, Math.max(0, (mouseHoldFrames - HEAVY_HOLD_THRESHOLD) / 40));
+        const chargeBonus = 1 + chargePct * 0.6;
         const finalDmg = Math.round(dmg * chargeBonus);
+        const sniperRange = Math.round(wp.range * (1.35 + chargePct * 0.45));
+        const sniperGravity = 0.08 - chargePct * 0.045;
+        const sniperVh = 1.65 - chargePct * 0.45;
         const arrowCount = art ? (art.tier >= 5 ? 5 : (art.tier >= 3 ? 3 : 1)) : 1;
         for (let i = 0; i < arrowCount; i++) {
           const offset = arrowCount === 1 ? 0 : (i - (arrowCount - 1) / 2) * 0.14;
           const a = aimAngle + offset;
           const isCenter = offset === 0;
           projectiles.push({
-            x: startX, z: player.z, h: player.h + 46,
-            vx: Math.cos(a) * heavy.speed, vz: Math.sin(a) * heavy.speed * 0.65,
+            x: startX, z: player.z, h: player.h + 46, startX, startZ: player.z, maxRange: sniperRange,
+            vx: Math.cos(a) * heavy.speed, vz: Math.sin(a) * heavy.speed * 0.55,
+            vh: isCenter ? sniperVh : sniperVh + 0.6, gravity: isCenter ? sniperGravity : sniperGravity + 0.03,
             dmg: isCenter ? finalDmg : Math.round(finalDmg * 0.65),
             color: isCenter ? '#facc15' : '#4ade80',
-            shape: isCenter ? 'sniper_beam' : 'heavy_arrow', angle: a,
+            shape: isCenter ? 'sniper_beam' : 'heavy_arrow', angle: a, drawAngle: a,
             radius: isCenter ? Math.round(16 * artScale) : 12, life: 140, piercing: true, trait: wp.trait, hitSet: new Set()
           });
         }
@@ -953,28 +977,108 @@
 
     function handleKill(en) { saveData.gold += 45; saveData.materials += 1; saveData.exp += 50; while (saveData.exp >= 100) { saveData.exp -= 100; saveData.level++; } persistSave(); addText(en.x, en.z - 94, '+45G +1材料', '#fde047'); spawnSparks(en.x, en.z - 42, '#ef4444', 18); }
     function triggerDash() { if (appMode !== 'playing' || learnTimer > 0 || player.dashCooldown > 0) return; player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0; }
+    // ===== 天生技能（E / Q，不可修改）— 角色與手中武器聯動動畫 + 專屬華麗特效 =====
     function triggerSkill() {
       if (appMode !== 'playing' || learnTimer > 0 || player.skCooldown > 0) return;
       const ch = getCurrentCharacter(), wp = getCurrentWeapon();
-      player.skCooldown = 90; shakeTimer = 10;
-      shockwaves.push({ x: player.x, z: player.z, radius: 32, alpha: 0.95, color: '56,189,248' });
-      addText(player.x, player.z - 112, `${ch.icon} ${ch.skillName}!`, ch.color);
-      const skDmg = Math.round(90 * (ch.atkMult || 1));
+      const cat = ch.weaponCategory;
+      const aimAngle = getAimAngle();
+      player.facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
+      player.skCooldown = 90;
+      player.lastActionLabel = `天生E·${ch.skillName}`;
+      player.skillAnim = { kind: 'E', style: `${cat}_e`, timer: 28, maxTimer: 28, charId: ch.id, color: ch.color };
+      player.invincibleTimer = Math.max(player.invincibleTimer, 14);
+      shakeTimer = 11;
+      addText(player.x, player.z - 118, `${ch.icon} ${ch.skillName}!`, ch.color);
+      const skDmg = Math.round(95 * (ch.atkMult || 1));
+
+      if (cat === 'sword') {
+        if (ch.id === 'assassin') {
+          for (let i = 0; i < 4; i++) skillEffects.push({ type: 'afterimage', x: player.x + player.facing * i * 34, z: player.z, color: ch.color, life: 18 + i * 3, maxLife: 30 });
+          player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x + player.facing * 125));
+        }
+        slashes.push({ x: player.x, y: player.z - player.h - 46, angle: 0, facing: player.facing, radius: 195, color: ch.color, style: 'spin_ring', life: 20, maxLife: 20 });
+        skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 185, color: ch.color, life: 26, maxLife: 26 });
+        for (let s = -1; s <= 1; s += 2) {
+          projectiles.push({ x: player.x, z: player.z, h: player.h + 46, startX: player.x, startZ: player.z, maxRange: 380, vx: s * 13, vz: 0, vh: 0, gravity: 0, dmg: Math.round(skDmg * 0.7), color: ch.color, shape: 'crescent', angle: s === 1 ? 0 : Math.PI, radius: 28, life: 60, piercing: true, trait: ch.trait || wp.trait, hitSet: new Set() });
+        }
+      } else if (cat === 'claymore') {
+        player.vh = Math.max(player.vh, 7); player.onGround = false;
+        shockwaves.push({ x: player.x + player.facing * 70, z: player.z, radius: 48, alpha: 1, color: ch.id === 'thundergod' ? '250,204,21' : '249,115,22' });
+        for (let i = -1; i <= 1; i++) {
+          skillEffects.push({ type: 'lightning_bolt', x: player.x + player.facing * 90 + i * 75, z: player.z + i * 18, color: ch.color, life: 24, maxLife: 24 });
+        }
+      } else if (cat === 'polearm') {
+        slashes.push({ x: player.x + player.facing * 45, y: player.z - player.h - 46, angle: player.facing === 1 ? 0 : Math.PI, facing: player.facing, radius: 220, color: ch.color, style: 'spear_wheel', life: 22, maxLife: 22 });
+        slashes.push({ x: player.x + player.facing * 45, y: player.z - player.h - 46, angle: player.facing === 1 ? 0 : Math.PI, facing: player.facing, radius: 245, color: '#fff', style: 'spiral_thrust', life: 20, maxLife: 20 });
+        skillEffects.push({ type: 'dragon_pillar', x: player.x + player.facing * 145, z: player.z, color: ch.color, height: 185, life: 26, maxLife: 26 });
+      } else if (cat === 'catalyst') {
+        skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 240, color: ch.color, life: 30, maxLife: 30 });
+        shockwaves.push({ x: player.x, z: player.z, radius: 40, alpha: 1, color: ch.id === 'pyromancer' ? '239,68,68' : '168,85,247' });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          projectiles.push({ x: player.x, z: player.z, h: player.h + 46, startX: player.x, startZ: player.z, maxRange: wp.range * 0.72, vx: Math.cos(a) * 11, vz: Math.sin(a) * 6.5, vh: 0, gravity: 0, dmg: Math.round(skDmg * 0.65), color: ch.color, shape: 'orb', angle: a, radius: 13, life: 70, piercing: false, trait: ch.trait || wp.trait, hitSet: new Set() });
+        }
+      } else if (cat === 'bow') {
+        player.vh = Math.max(player.vh, 6); player.onGround = false;
+        const count = ch.id === 'sniper' ? 3 : 5;
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) / 2) * 0.16;
+          const a = aimAngle + spread;
+          projectiles.push({ x: player.x, z: player.z, h: player.h + 50, startX: player.x, startZ: player.z, maxRange: wp.range * 1.15, vx: Math.cos(a) * (ch.id === 'sniper' ? 21 : 15), vz: Math.sin(a) * 8, vh: ch.id === 'sniper' ? 1.8 : 4.8, gravity: ch.id === 'sniper' ? 0.06 : 0.24, dmg: Math.round(skDmg * 0.75), color: ch.color, shape: ch.id === 'sniper' ? 'sniper_beam' : 'heavy_arrow', angle: a, drawAngle: a, radius: 12, life: 110, piercing: ch.id === 'sniper', trait: ch.trait || wp.trait, hitSet: new Set() });
+        }
+        skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 110, color: ch.color, life: 22, maxLife: 22 });
+      }
+
       for (const en of enemies) {
-        if (Math.hypot(en.x - player.x, en.z - player.z) < 260) {
+        if (Math.hypot(en.x - player.x, en.z - player.z) < 270) {
           damageEnemy(en, skDmg, ch.color, ch.skillName, { trait: ch.trait || wp.trait });
         }
       }
       enemies = enemies.filter((e) => e.hp > 0);
     }
+
     function triggerUlt() {
       if (appMode !== 'playing' || learnTimer > 0 || player.ult < 100) return;
       const ch = getCurrentCharacter(), wp = getCurrentWeapon();
-      player.ult = 0; shakeTimer = 22;
-      shockwaves.push({ x: player.x, z: player.z, radius: 64, alpha: 1, color: '250,204,21' });
-      addText(player.x, player.z - 124, `🌟 ${ch.ultName}!`, '#facc15');
-      const ultDmg = Math.round(220 * (ch.atkMult || 1));
-      for (const en of enemies) { damageEnemy(en, ultDmg, '#facc15', ch.ultName, { trait: ch.trait || wp.trait }); }
+      const cat = ch.weaponCategory;
+      player.ult = 0;
+      player.lastActionLabel = `天生Q·${ch.ultName}`;
+      player.skillAnim = { kind: 'Q', style: `${cat}_q`, timer: 42, maxTimer: 42, charId: ch.id, color: ch.color };
+      player.invincibleTimer = Math.max(player.invincibleTimer, 36);
+      shakeTimer = 24;
+      shockwaves.push({ x: player.x, z: player.z, radius: 75, alpha: 1, color: '250,204,21' });
+      skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 280, color: '#facc15', life: 44, maxLife: 44 });
+      addText(player.x, player.z - 128, `🌟 ${ch.ultName}!`, '#facc15');
+
+      if (cat === 'sword') {
+        player.vh = 11; player.onGround = false;
+        for (let i = -2; i <= 2; i++) {
+          skillEffects.push({ type: 'falling_blade', x: player.x + i * 110, z: player.z + (i % 2) * 24, color: i === 0 ? '#facc15' : ch.color, life: 36 + Math.abs(i) * 4, maxLife: 40 });
+        }
+      } else if (cat === 'claymore') {
+        player.vh = 10; player.onGround = false;
+        for (let i = -3; i <= 3; i++) {
+          skillEffects.push({ type: 'lightning_bolt', x: player.x + i * 95, z: player.z + (i % 2) * 28, color: ch.id === 'thundergod' ? '#facc15' : '#f97316', life: 34 + Math.abs(i) * 3, maxLife: 40 });
+        }
+      } else if (cat === 'polearm') {
+        player.vh = 10; player.onGround = false;
+        for (let i = -2; i <= 2; i++) {
+          skillEffects.push({ type: 'dragon_pillar', x: player.x + i * 115, z: player.z + (i % 2) * 22, color: ch.color, height: 290, life: 38 + Math.abs(i) * 3, maxLife: 42 });
+        }
+      } else if (cat === 'catalyst') {
+        player.vh = 7; player.onGround = false;
+        for (let i = -2; i <= 2; i++) {
+          skillEffects.push({ type: 'meteor', x: player.x + i * 120, z: player.z + (i % 2) * 26, color: ch.id === 'pyromancer' ? '#f97316' : '#c084fc', life: 36 + Math.abs(i) * 4, maxLife: 42 });
+        }
+      } else if (cat === 'bow') {
+        for (let i = -3; i <= 3; i++) {
+          skillEffects.push({ type: 'arrow_rain', x: player.x + player.facing * 120 + i * 75, z: player.z + (i % 2) * 24, color: ch.id === 'sniper' ? '#facc15' : '#4ade80', beam: ch.id === 'sniper', life: 36 + Math.abs(i) * 3, maxLife: 42 });
+        }
+      }
+
+      const ultDmg = Math.round(230 * (ch.atkMult || 1));
+      for (const en of enemies) { damageEnemy(en, ultDmg, '#facc15', ch.ultName, { trait: ch.trait || wp.trait, sparks: 16 }); }
       enemies = enemies.filter((e) => e.hp > 0);
     }
 
@@ -1015,7 +1119,7 @@
         const c = document.createElement('div');
         c.className = `option-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
         const traitHtml = ch.trait ? `<span class="trait-badge trait-${ch.trait}">${ch.trait === 'freeze' ? '❄️ 冰封' : (ch.trait === 'burn' ? '🔥 燃燒' : '⚡ 感電')}</span>` : '';
-        c.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name}</span><span>${active ? '出戰中' : (unlocked ? '點擊切換' : `🔒 ${ch.price}G`)}</span></div><div class="badge-row"><span class="cat-badge">限用 ${cat.icon} ${cat.name} [${cat.hotkey}]</span>${traitHtml}</div><div class="option-desc">E:${ch.skillName} ｜ Q:${ch.ultName}<br>${unlocked ? ch.desc : ch.unlockHint}</div>`;
+        c.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name}</span><span>${active ? '出戰中' : (unlocked ? '點擊切換' : `🔒 ${ch.price}G`)}</span></div><div class="badge-row"><span class="cat-badge">限用 ${cat.icon} ${cat.name} [${cat.hotkey}]</span>${traitHtml}</div><div class="option-desc">天生技能(不可改)：E:${ch.skillName} ｜ Q:${ch.ultName}<br>${unlocked ? ch.desc : ch.unlockHint}</div>`;
         c.onclick = () => {
           if (unlocked) {
             selectCharacter(ch.id);
@@ -1388,7 +1492,68 @@
       const isBowCharging = isPlayer && isMouseDown && wp && wp.category === 'bow' && mouseHoldFrames >= 8;
       const isPreHeavyHold = isPlayer && isMouseDown && !heavyTriggeredOnHold && mouseHoldFrames >= 8;
 
-      if (isPolearm) {
+      if (isPlayer && ent.skillAnim && ent.skillAnim.timer > 0) {
+        // 天生技能（E / Q）專屬角色＋手中武器聯動動作模組
+        const sa = ent.skillAnim;
+        const t = 1 - sa.timer / sa.maxTimer;
+        ctx.shadowColor = sa.color; ctx.shadowBlur = 24;
+        if (sa.style === 'sword_e') {
+          const ang = -2.0 + t * Math.PI * 4;
+          elbX = chestX + Math.cos(ang) * 16; elbY = chestY + Math.sin(ang) * 12;
+          handX = elbX + Math.cos(ang) * 18; handY = elbY + Math.sin(ang) * 14; wpAng = ang;
+          backHandX = chestX - Math.cos(ang) * 14; backHandY = chestY + 8;
+        } else if (sa.style === 'sword_q') {
+          const ang = t < 0.45 ? -Math.PI * 0.52 : -Math.PI * 0.52 + ((t - 0.45) / 0.55) * 2.35;
+          elbX = chestX + Math.cos(ang) * 16; elbY = chestY + Math.sin(ang) * 16;
+          handX = elbX + Math.cos(ang) * 18; handY = elbY + Math.sin(ang) * 18; wpAng = ang;
+          backHandX = handX - 4; backHandY = handY + 4;
+        } else if (sa.style === 'claymore_e') {
+          const ang = t < 0.38 ? -2.35 : -2.35 + ((t - 0.38) / 0.62) * 3.15;
+          elbX = chestX + Math.cos(ang) * 17; elbY = chestY + Math.sin(ang) * 17;
+          handX = elbX + Math.cos(ang) * 17; handY = elbY + Math.sin(ang) * 17; wpAng = ang;
+          backHandX = handX - Math.cos(ang) * 8; backHandY = handY - Math.sin(ang) * 8;
+        } else if (sa.style === 'claymore_q') {
+          const ang = t < 0.65 ? t * Math.PI * 6 : -2.2 + ((t - 0.65) / 0.35) * 3.1;
+          elbX = chestX + Math.cos(ang) * 16; elbY = chestY + Math.sin(ang) * 14 - 4;
+          handX = elbX + Math.cos(ang) * 18; handY = elbY + Math.sin(ang) * 14; wpAng = ang;
+          backHandX = handX - 6; backHandY = handY + 4;
+        } else if (sa.style === 'polearm_e') {
+          const thrust = Math.sin(t * Math.PI * 4) * 18;
+          elbX = chestX + 16; elbY = chestY + 2;
+          handX = chestX + 26 + thrust; handY = chestY + 2;
+          backHandX = handX - 24; backHandY = handY + 4;
+          wpAng = Math.sin(t * Math.PI * 4) * 0.45;
+        } else if (sa.style === 'polearm_q') {
+          if (t < 0.5) {
+            elbX = chestX + 6; elbY = chestY - 16;
+            handX = chestX + 10; handY = chestY - 26;
+            backHandX = chestX - 6; backHandY = chestY - 22;
+            wpAng = t * Math.PI * 6;
+          } else {
+            elbX = chestX + 14; elbY = chestY - 10;
+            handX = chestX + 24; handY = chestY - 20;
+            backHandX = chestX + 4; backHandY = chestY - 2;
+            wpAng = -1.1;
+          }
+        } else if (sa.style === 'catalyst_e' || sa.style === 'catalyst_q') {
+          const lift = sa.style === 'catalyst_q' ? -28 : -18;
+          elbX = chestX + 10; elbY = chestY + lift * 0.55;
+          handX = chestX + 14; handY = chestY + lift;
+          backHandX = chestX - 12; backHandY = chestY + lift * 0.65;
+          wpAng = -1.35 + Math.sin(t * Math.PI * 6) * 0.18;
+        } else if (sa.style === 'bow_e') {
+          elbX = chestX + 16; elbY = chestY - 4;
+          handX = elbX + 16; handY = elbY - 2;
+          backHandX = chestX - 4 + Math.sin(t * Math.PI * 3) * 8; backHandY = chestY - 2;
+          wpAng = -0.25;
+        } else if (sa.style === 'bow_q') {
+          // 弓箭大招：高舉長弓朝天齊射！
+          elbX = chestX + 6; elbY = chestY - 16;
+          handX = chestX + 8; handY = chestY - 28;
+          backHandX = chestX - 2; backHandY = chestY - 10;
+          wpAng = -1.42;
+        }
+      } else if (isPolearm) {
         // 長槍類專屬雙手動作模組（前後雙手同步握桿！）
         if (ent.thrustActive) {
           elbX = chestX + 18; elbY = chestY + 4; handX = elbX + 20; handY = elbY;
@@ -1588,6 +1753,7 @@
       player.z = Math.max(Z_MIN, Math.min(Z_MAX, player.z + player.vz));
       player.h += player.vh; player.vh -= GRAVITY; if (player.h <= 0) { player.h = 0; player.vh = 0; player.onGround = true; }
       if (player.attackTimer > 0) player.attackTimer--; if (player.attackCooldown > 0) player.attackCooldown--;
+      if (player.skillAnim) { player.skillAnim.timer--; if (player.skillAnim.timer <= 0) player.skillAnim = null; }
       if (player.dashCooldown > 0) player.dashCooldown--; if (player.skCooldown > 0) player.skCooldown--;
       if (player.invincibleTimer > 0) player.invincibleTimer--; if (player.hurtTimer > 0) player.hurtTimer--;
       cameraX += (Math.max(0, Math.min(ZONES[currentZoneId].width - canvas.width, player.x - canvas.width / 2)) - cameraX) * 0.12;
@@ -1598,9 +1764,27 @@
 
       for (const p of projectiles) {
         p.life--; p.x += p.vx; p.z += p.vz || 0;
+        if (p.gravity) {
+          p.h += p.vh || 0;
+          p.vh = (p.vh || 0) - p.gravity;
+          p.drawAngle = Math.atan2((p.vz || 0) - (p.vh || 0), p.vx);
+          if (p.h <= 0) {
+            p.h = 0; p.life = 0;
+            stuckArrows.push({ x: p.x, z: p.z, angle: p.drawAngle || p.angle || 0, color: p.color, life: 32, maxLife: 32 });
+            spawnSparks(p.x, p.z - 2, p.color, 4);
+            continue;
+          }
+        }
+        if (p.maxRange && p.startX !== undefined) {
+          if (Math.hypot(p.x - p.startX, p.z - (p.startZ ?? p.z)) >= p.maxRange) {
+            p.life = 0;
+            spawnSparks(p.x, p.z - p.h, p.color, 5);
+            continue;
+          }
+        }
         for (const en of enemies) {
           if (p.hitSet && p.hitSet.has(en)) continue;
-          if (Math.abs(en.x - p.x) < p.radius + 28 && Math.abs(en.z - p.z) < Z_HIT_TOL) {
+          if (Math.abs(en.x - p.x) < p.radius + 28 && Math.abs(en.z - p.z) < Z_HIT_TOL && p.h <= 125) {
             if (p.hitSet) p.hitSet.add(en);
             damageEnemy(en, p.dmg, p.color, p.shape === 'sniper_beam' ? '貫穿狙擊!' : '', { slow: !!p.slow, trait: p.trait });
             if (!p.piercing) { p.life = 0; break; }
@@ -1672,6 +1856,8 @@
 
       for (const sw of shockwaves) { sw.radius += 28; sw.alpha -= 0.04; } shockwaves = shockwaves.filter((s) => s.alpha > 0);
       for (const ab of aoeBursts) ab.life--; aoeBursts = aoeBursts.filter((a) => a.life > 0);
+      for (const se of skillEffects) se.life--; skillEffects = skillEffects.filter((s) => s.life > 0);
+      for (const sa of stuckArrows) sa.life--; stuckArrows = stuckArrows.filter((a) => a.life > 0);
       for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life--; } particles = particles.filter((p) => p.life > 0);
       for (const s of slashes) s.life--; slashes = slashes.filter((s) => s.life > 0);
       for (const ft of floatingTexts) { ft.y -= 1; ft.life--; } floatingTexts = floatingTexts.filter((ft) => ft.life > 0);
@@ -1696,7 +1882,90 @@
       ctx.fillStyle = z.edgeColor; ctx.fillRect(cameraX, hy, canvas.width, 3);
 
       for (const pt of z.portals) { ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, pt.z - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, pt.z - 102); }
+
+      // 法器／弓箭射程範圍淡色提示圓環＋法器重擊夾邊準心
+      if (player && appMode === 'playing') {
+        const curWp = getCurrentWeapon();
+        if (curWp.category === 'catalyst' || curWp.category === 'bow') {
+          ctx.save();
+          ctx.strokeStyle = curWp.category === 'catalyst' ? 'rgba(192,132,252,0.25)' : 'rgba(74,222,128,0.22)';
+          ctx.lineWidth = 1.8;
+          if (typeof ctx.setLineDash === 'function') ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.ellipse(player.x, player.z, curWp.range, curWp.range * 0.28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          if (curWp.category === 'catalyst' && hasMouseMoved) {
+            const aimSpot = clampToWeaponRange(mouseWorldX, mouseWorldY, curWp.range);
+            ctx.strokeStyle = aimSpot.clamped ? 'rgba(250,204,21,0.55)' : 'rgba(192,132,252,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(aimSpot.x, aimSpot.z, 26, 10, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
       for (const sw of shockwaves) { ctx.strokeStyle = `rgba(${sw.color},${sw.alpha})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.ellipse(sw.x, sw.z, sw.radius, sw.radius * 0.35, 0, 0, Math.PI * 2); ctx.stroke(); }
+
+      // 落地短暫插地箭矢
+      for (const sa of stuckArrows) {
+        ctx.save(); ctx.globalAlpha = (sa.life / sa.maxLife) * 0.85;
+        ctx.translate(sa.x, sa.z); ctx.rotate(sa.angle);
+        ctx.strokeStyle = sa.color; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(6, 0); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 天生技能專屬華麗視覺特效（聖劍、天雷、蒼龍柱、隕石、萬箭雨、法陣、殘影）
+      for (const se of skillEffects) {
+        const prog = 1 - se.life / se.maxLife;
+        const alpha = Math.min(1, (se.life / se.maxLife) * 1.4);
+        ctx.save(); ctx.globalAlpha = alpha; ctx.shadowColor = se.color; ctx.shadowBlur = 16;
+        if (se.type === 'rune_circle') {
+          ctx.strokeStyle = se.color; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.ellipse(se.x, se.z, se.radius * (0.4 + prog * 0.6), se.radius * 0.32 * (0.4 + prog * 0.6), 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(se.x, se.z, se.radius * 0.65, se.radius * 0.21, 0, worldTime * 0.12, worldTime * 0.12 + Math.PI * 1.4); ctx.stroke();
+        } else if (se.type === 'falling_blade') {
+          const dropY = se.z - Math.max(0, (1 - Math.min(1, prog * 2.2)) * 340);
+          ctx.strokeStyle = se.color; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(se.x, dropY - 120); ctx.lineTo(se.x, dropY); ctx.stroke();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(se.x - 24, dropY - 92); ctx.lineTo(se.x + 24, dropY - 92); ctx.stroke();
+          if (prog > 0.4) { ctx.strokeStyle = se.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(se.x, se.z, 52 * prog, 18 * prog, 0, 0, Math.PI * 2); ctx.stroke(); }
+        } else if (se.type === 'lightning_bolt') {
+          ctx.strokeStyle = se.color; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(se.x, se.z - 360);
+          for (let step = 1; step <= 6; step++) ctx.lineTo(se.x + (step % 2 === 0 ? -18 : 18), se.z - 360 + step * 60);
+          ctx.stroke();
+          ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(se.x, se.z, 36 + prog * 30, 14 + prog * 10, 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (se.type === 'dragon_pillar') {
+          const h = (se.height || 240) * Math.min(1, prog * 2.4);
+          ctx.strokeStyle = se.color; ctx.lineWidth = 12;
+          ctx.beginPath(); ctx.moveTo(se.x, se.z); ctx.lineTo(se.x, se.z - h); ctx.stroke();
+          ctx.lineWidth = 4;
+          for (let y = 20; y < h; y += 34) {
+            ctx.beginPath(); ctx.ellipse(se.x, se.z - y, 28, 10, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+        } else if (se.type === 'meteor') {
+          const tFall = Math.min(1, prog * 2.0);
+          const mx = se.x - (1 - tFall) * 140, my = se.z - (1 - tFall) * 320;
+          ctx.strokeStyle = se.color; ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(mx - 45, my - 95); ctx.lineTo(mx, my); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx, my, 18, 0, Math.PI * 2); ctx.fill();
+          if (tFall >= 0.95) { ctx.strokeStyle = se.color; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(se.x, se.z, 70 * prog, 24 * prog, 0, 0, Math.PI * 2); ctx.stroke(); }
+        } else if (se.type === 'arrow_rain') {
+          const tFall = Math.min(1, prog * 2.1);
+          const ay = se.z - (1 - tFall) * 340;
+          ctx.strokeStyle = se.color; ctx.lineWidth = se.beam ? 8 : 4;
+          ctx.beginPath(); ctx.moveTo(se.x - 12, ay - 65); ctx.lineTo(se.x, ay); ctx.stroke();
+          if (tFall >= 0.9) { ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(se.x, se.z, 26, 9, 0, 0, Math.PI * 2); ctx.stroke(); }
+        } else if (se.type === 'afterimage') {
+          ctx.strokeStyle = se.color; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(se.x, se.z - 75, 10, 0, Math.PI * 2); ctx.moveTo(se.x, se.z - 64); ctx.lineTo(se.x, se.z - 30); ctx.lineTo(se.x - 10, se.z); ctx.moveTo(se.x, se.z - 30); ctx.lineTo(se.x + 10, se.z); ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       for (const ab of aoeBursts) {
         const ratio = ab.life / ab.maxLife;
@@ -1775,7 +2044,11 @@
       }
 
       for (const p of projectiles) {
-        ctx.save(); ctx.translate(p.x, p.z - p.h); ctx.rotate(p.angle || 0); ctx.shadowColor = p.color; ctx.shadowBlur = 14;
+        if (p.gravity > 0) {
+          ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.ellipse(p.x, p.z + 2, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        ctx.save(); ctx.translate(p.x, p.z - p.h); ctx.rotate(p.drawAngle ?? p.angle ?? 0); ctx.shadowColor = p.color; ctx.shadowBlur = 14;
         if (p.shape === 'crescent') {
           ctx.strokeStyle = p.color; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(-p.radius * 0.4, 0, p.radius, -1.1, 1.1); ctx.stroke();
         } else if (p.shape === 'sniper_beam') {
