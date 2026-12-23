@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.3 — Stamina, Terrain, Traps, 4-Hero Squad, Loot Bag & Lv.100 Breakthrough</title>
+  <title>Stickman World v6.4 — Thick Monsters, Realm Breakthrough Mats, Story & Ult Cutscene</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,12 +70,13 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.3 — Stamina, Terrain, Traps, 4-Hero Squad, Loot Bag & Lv.100 Breakthrough</h1>
+    <h1>Stickman World v6.4 — Thick Monsters, Realm Breakthrough Mats, Story & Ult Cutscene</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
       <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
+      <button class="zone-btn" style="background:#b45309;border-color:#fde047;color:#fff;" id="openStoryBtn">📖 主線劇情 (J)</button>
       <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
       <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;" id="openTalentBtn">✨ 天賦 (T)</button>
       <button class="zone-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;" id="openBagBtn">🎒 物資背包 (B)</button>
@@ -91,15 +92,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.3</h2>
+        <h2>🌍 火柴人修仙大世界 v6.4</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>體力條／地形／機關／新怪物（新）</b>：衝刺與重擊消耗體力；野外與秘境新增高低跳台、<b>尖刺陷阱</b>、<b>彈跳台</b>、<b>寶箱</b>、<b>投石哥布林</b>與<b>暗翼飛妖</b>（怪物上限 <b>8 隻</b>）！<br>
-          • <b>4 人小隊 &amp; 手動拾取（新）</b>：英雄殿堂（<kbd>H</kbd>）編入最多 4 人小隊，按 <kbd>1</kbd>~<kbd>4</kbd> 熱切；所有掉落物須<b>走到旁邊按 <kbd>R</kbd> / <kbd>F</kbd> 手動拾取</b>！<br>
-          • <b>物資背包 &amp; 100 級突破（新）</b>：<kbd>B</kbd> 打開物資背包（可使用／販賣），<kbd>U</kbd> 打開角色升級突破（最高 100 級，每 20 級需突破材料突破）！
+          • <b>5 章節主線劇情（新）</b>：按 <kbd>J</kbd> 查看並推進主線（村長啟程 → 野外清剿開箱 → 荒原試煉 → 鬥獸場封王 → 封印秘境 Boss），領取豐厚獎勵！<br>
+          • <b>大招專屬過場演出動畫（新）</b>：按 <kbd>Q</kbd> 釋放大招播放 1.5 秒<b>全螢幕動畫過場</b>（黑邊、極速速度線、旋轉法陣、角色特寫＋衝擊幀）！<br>
+          • <b>怪物血量 ×2.5 &amp; 10 角色專屬秘境突破材料（新）</b>：每 20 級突破須同時消耗 <b>破界突破核</b> 與 <b>3 座秘境掉落的專屬角色材料</b>！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -197,6 +198,18 @@
       </div>
     </div>
 
+    <!-- 📖 5 章節主線劇情 -->
+    <div id="storyOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>📖 主線劇情 — 修仙大世界編年史（5 章節）</h2>
+        <div class="status-bar" id="storyStatusBar"></div>
+        <div class="option-grid" id="storyGrid"></div>
+        <div class="msg" id="storyMsg"></div>
+        <button id="storyTalkBtn" class="btn btn-gold" style="margin-bottom:6px;">與村長對話 / 推進當前劇情</button>
+        <button id="closeStoryBtn" class="btn btn-secondary">關閉主線介面 (Esc / J)</button>
+      </div>
+    </div>
+
     <!-- 🎒 獨立物資背包（可使用 / 販賣） -->
     <div id="bagOverlay" class="overlay hidden">
       <div class="panel panel-wide">
@@ -262,18 +275,55 @@
     const COMBO_RESET_FRAMES = 48;   // 約 0.8 秒未攻擊重置連擊
     const MAX_ENEMIES_WILD = 8;      // 野外同場怪物上限提升至 8 隻
     const MAX_CHAR_LEVEL = 100;      // 角色最高 100 級
+    const MONSTER_HP_MULT = 2.5;     // 怪物與 Boss 血量統一加厚 2.5 倍
     const DASH_STAMINA_COST = 25;
     const HEAVY_STAMINA_COST = 20;
     const STAMINA_REGEN = 0.38;
 
-    // ===== 獨立物資背包物品表（野怪／寶箱掉落，可使用或販賣） =====
-    const ITEM_DEFS = {
-      herb:        { id: 'herb',        name: '止血草藥',   icon: '🌿', sellPrice: 25,  usable: true,  desc: '使用回復 +180 HP｜可販賣 25G' },
-      stamina_dew: { id: 'stamina_dew', name: '靈體甘露',   icon: '💧', sellPrice: 30,  usable: true,  desc: '使用回滿體力＋加速 4 秒｜可販賣 30G' },
-      exp_scroll:  { id: 'exp_scroll',  name: '靈力經驗書', icon: '📜', sellPrice: 60,  usable: true,  desc: '使用為當前角色 +120 經驗｜可販賣 60G' },
-      atk_elixir:  { id: 'atk_elixir',  name: '狂暴戰丹',   icon: '🧪', sellPrice: 80,  usable: true,  desc: '使用 8 秒內攻擊力 +35%｜可販賣 80G' },
-      break_core:  { id: 'break_core',  name: '破界突破核', icon: '💠', sellPrice: 150, usable: false, desc: '角色每 20 級突破必備核心材料｜可販賣 150G' }
+    // ===== 10 位角色專屬秘境突破材料 =====
+    const CHAR_BREAKTHROUGH_MATS = {
+      warrior:      'mat_warrior',
+      berserker:    'mat_berserker',
+      dragonknight: 'mat_dragonknight',
+      pyromancer:   'mat_pyromancer',
+      valkyrie:     'mat_valkyrie',
+      mage:         'mat_mage',
+      ranger:       'mat_ranger',
+      assassin:     'mat_assassin',
+      thundergod:   'mat_thundergod',
+      sniper:       'mat_sniper'
     };
+
+    // ===== 獨立物資背包物品表（野怪／寶箱／秘境掉落，可使用或販賣） =====
+    const ITEM_DEFS = {
+      herb:             { id: 'herb',             name: '止血草藥',   icon: '🌿', sellPrice: 25,  usable: true,  desc: '使用回復 +180 HP｜可販賣 25G' },
+      stamina_dew:      { id: 'stamina_dew',      name: '靈體甘露',   icon: '💧', sellPrice: 30,  usable: true,  desc: '使用回滿體力＋加速 4 秒｜可販賣 30G' },
+      exp_scroll:       { id: 'exp_scroll',       name: '靈力經驗書', icon: '📜', sellPrice: 60,  usable: true,  desc: '使用為當前角色 +120 經驗｜可販賣 60G' },
+      atk_elixir:       { id: 'atk_elixir',       name: '狂暴戰丹',   icon: '🧪', sellPrice: 80,  usable: true,  desc: '使用 8 秒內攻擊力 +35%｜可販賣 80G' },
+      break_core:       { id: 'break_core',       name: '破界突破核', icon: '💠', sellPrice: 150, usable: false, desc: '所有角色每 20 級突破通用核心材料｜可販賣 150G' },
+      // 炎魔熔窟 (realm_magma) 專屬突破材料
+      mat_warrior:      { id: 'mat_warrior',      name: '熾鐵劍紋',   icon: '🔥', sellPrice: 180, usable: false, sourceRealm: 'realm_magma',   desc: '戰士專屬突破材料｜掉落：炎魔熔窟' },
+      mat_berserker:    { id: 'mat_berserker',    name: '狂血炎晶',   icon: '🩸', sellPrice: 180, usable: false, sourceRealm: 'realm_magma',   desc: '狂戰士專屬突破材料｜掉落：炎魔熔窟' },
+      mat_dragonknight: { id: 'mat_dragonknight', name: '赤龍逆鱗',   icon: '🐉', sellPrice: 180, usable: false, sourceRealm: 'realm_magma',   desc: '龍槍武者專屬突破材料｜掉落：炎魔熔窟' },
+      mat_pyromancer:   { id: 'mat_pyromancer',   name: '火神餘燼',   icon: '🌋', sellPrice: 180, usable: false, sourceRealm: 'realm_magma',   desc: '烈焰術士專屬突破材料｜掉落：炎魔熔窟' },
+      // 極霜冰宮 (realm_frost) 專屬突破材料
+      mat_valkyrie:     { id: 'mat_valkyrie',     name: '極霜羽晶',   icon: '❄️', sellPrice: 180, usable: false, sourceRealm: 'realm_frost',   desc: '冰槍女武神專屬突破材料｜掉落：極霜冰宮' },
+      mat_mage:         { id: 'mat_mage',         name: '奧術霜星',   icon: '🔮', sellPrice: 180, usable: false, sourceRealm: 'realm_frost',   desc: '元素法師專屬突破材料｜掉落：極霜冰宮' },
+      mat_ranger:       { id: 'mat_ranger',       name: '寒風箭羽',   icon: '🍃', sellPrice: 180, usable: false, sourceRealm: 'realm_frost',   desc: '疾風遊俠專屬突破材料｜掉落：極霜冰宮' },
+      // 雷霆神殿 (realm_thunder) 專屬突破材料
+      mat_assassin:     { id: 'mat_assassin',     name: '幽影電刃',   icon: '🗡️', sellPrice: 180, usable: false, sourceRealm: 'realm_thunder', desc: '影刃刺客專屬突破材料｜掉落：雷霆神殿' },
+      mat_thundergod:   { id: 'mat_thundergod',   name: '雷帝真核',   icon: '⚡', sellPrice: 180, usable: false, sourceRealm: 'realm_thunder', desc: '雷神格鬥師專屬突破材料｜掉落：雷霆神殿' },
+      mat_sniper:       { id: 'mat_sniper',       name: '星雷狙鏡',   icon: '🎯', sellPrice: 180, usable: false, sourceRealm: 'realm_thunder', desc: '神射手專屬突破材料｜掉落：雷霆神殿' }
+    };
+
+    // ===== 5 章節主線劇情 =====
+    const STORY_CHAPTERS = [
+      { id: 0, title: '第一章：暗潮湧動', goal: '於主城與村長對話（或點擊劇情按鈕）啟程', rewardText: '+200G +1秘境鑰匙', reward: () => { saveData.gold += 200; saveData.realmKeys = (saveData.realmKeys || 0) + 1; }, done: () => false },
+      { id: 1, title: '第二章：野外清剿', goal: '低級野外擊殺 2 隻怪並開啟 1 個寶箱', rewardText: '+300G +1破界核 +1經驗書', reward: () => { saveData.gold += 300; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1; }, done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1 },
+      { id: 2, title: '第三章：荒原試煉', goal: '前往中級荒原擊殺 1 隻荒原怪物', rewardText: '+400G +1秘境鑰匙', reward: () => { saveData.gold += 400; saveData.realmKeys = (saveData.realmKeys || 0) + 1; }, done: () => (saveData.storyMidKills || 0) >= 1 },
+      { id: 3, title: '第四章：鬥獸封王', goal: '於鬥獸場擊敗「鬥獸場冠軍」', rewardText: '+600G +2破界核', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; }, done: () => (saveData.storyArenaBossKills || 0) >= 1 },
+      { id: 4, title: '終章：封印秘境魔源', goal: '進入任意秘境並擊敗 1 位秘境 Boss', rewardText: '+1200G +3破界核 +2秘境鑰匙', reward: () => { saveData.gold += 1200; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 }
+    ];
 
     function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
 
@@ -534,10 +584,11 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v63_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v64_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
+        storyChapter: 0, storyWildKills: 0, storyChestsOpened: 0, storyMidKills: 0, storyArenaBossKills: 0, storyRealmBossKills: 0,
         unlockedChars: ['warrior'], selectedChar: 'warrior',
         squad: ['warrior'],
         charProgress: { warrior: { level: 1, exp: 0, cap: 20 } },
@@ -557,6 +608,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v63_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v62_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v61_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v60_${currentAccount.toLowerCase()}`)
@@ -565,6 +617,7 @@
         saveData = raw ? { ...defaultSave(currentAccount), ...JSON.parse(raw) } : defaultSave(currentAccount);
       }
       catch { saveData = defaultSave(currentAccount); }
+      if (typeof saveData.storyChapter !== 'number') saveData.storyChapter = 0;
       if (typeof saveData.realmKeys !== 'number' || Number.isNaN(saveData.realmKeys)) saveData.realmKeys = 1;
       if (!saveData.inventory || typeof saveData.inventory !== 'object') saveData.inventory = { herb: 2, stamina_dew: 1 };
       if (!saveData.charProgress || typeof saveData.charProgress !== 'object') saveData.charProgress = {};
@@ -674,8 +727,34 @@
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
     let player = null, enemies = [], hostages = [], projectiles = [], enemyProjectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
-    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [];
+    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [], ultCutscene = null;
     let learnTimer = 0, learnArtName = '';
+
+    // ===== 主線劇情推進 =====
+    function getCurrentStoryChapter() {
+      return STORY_CHAPTERS[saveData.storyChapter] || null;
+    }
+
+    function completeStoryChapter() {
+      const ch = getCurrentStoryChapter();
+      if (!ch) return false;
+      ch.reward();
+      saveData.storyChapter++;
+      persistSave();
+      if (player) addText(player.x, player.z - 140, `📖 完成主線「${ch.title}」！(${ch.rewardText})`, '#fde047');
+      return true;
+    }
+
+    function advanceStoryTalk() {
+      if (saveData.storyChapter === 0) return completeStoryChapter();
+      checkStoryProgress();
+      return false;
+    }
+
+    function checkStoryProgress() {
+      const ch = getCurrentStoryChapter();
+      if (ch && ch.done()) completeStoryChapter();
+    }
     let isMouseDown = false, mouseHoldFrames = 0, heavyTriggeredOnHold = false;
     let mouseWorldX = 680, mouseWorldY = Z_MID - 40, hasMouseMoved = false;
 
@@ -718,9 +797,14 @@
       if (p.cap >= MAX_CHAR_LEVEL) return { ok: false, message: '已達最高 100 級上限！' };
       if (p.level < p.cap) return { ok: false, message: `需先練至 Lv.${p.cap} 才可突破！` };
       const cost = getBreakthroughCost(p.cap);
-      const have = (saveData.inventory && saveData.inventory.break_core) || 0;
-      if (have < cost) return { ok: false, message: `突破材料不足！需要 💠破界突破核 ×${cost}（目前 ${have}）` };
+      const haveCore = (saveData.inventory && saveData.inventory.break_core) || 0;
+      const matId = CHAR_BREAKTHROUGH_MATS[cid];
+      const matDef = ITEM_DEFS[matId];
+      const haveMat = (saveData.inventory && saveData.inventory[matId]) || 0;
+      if (haveCore < cost) return { ok: false, message: `突破材料不足！需要 💠破界突破核 ×${cost}（目前 ${haveCore}）` };
+      if (matDef && haveMat < cost) return { ok: false, message: `專屬突破材料不足！需要 ${matDef.icon}${matDef.name} ×${cost}（目前 ${haveMat}，${matDef.desc}）` };
       saveData.inventory.break_core -= cost;
+      if (matDef) saveData.inventory[matId] -= cost;
       p.cap = Math.min(MAX_CHAR_LEVEL, p.cap + 20);
       persistSave();
       if (player) addText(player.x, player.z - 130, `🌟 突破成功！等級上限提升至 Lv.${p.cap}！`, '#facc15');
@@ -945,12 +1029,17 @@
         ];
       }
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
-      if (zid === 'arena') enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: 900, maxHp: 900, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      if (zid === 'arena') {
+        const chHp = Math.round(900 * MONSTER_HP_MULT);
+        enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 960, z: Z_MID, h: 0, vx: 0, vz: 0, hp: chHp, maxHp: chHp, dmg: 22, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      }
       const z = ZONES[zid];
       if (z && z.isRealm && z.boss) {
-        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 1380, z: Z_MID, h: 0, vx: 0, vz: 0, hp: z.boss.hp, maxHp: z.boss.hp, dmg: z.boss.dmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        const bHp = Math.round(z.boss.hp * MONSTER_HP_MULT);
+        const mHp = Math.round(z.mobHp * MONSTER_HP_MULT);
+        enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 1380, z: Z_MID, h: 0, vx: 0, vz: 0, hp: bHp, maxHp: bHp, dmg: z.boss.dmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         for (let i = 0; i < 2; i++) {
-          enemies.push({ name: z.mobName, x: 880 + i * 240, z: Z_MIN + 50 + i * 95, h: 0, vx: 0, vz: 0, hp: z.mobHp, maxHp: z.mobHp, dmg: z.mobDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+          enemies.push({ name: z.mobName, x: 880 + i * 240, z: Z_MIN + 50 + i * 95, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: z.mobDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         }
       }
       if (appMode !== 'login') appMode = 'playing';
@@ -1685,6 +1774,20 @@
         const st = AWAKENING_STONES[droppedTier];
         spawnLootDrop(en.x, en.z, { kind: 'stone', tier: droppedTier, icon: st.icon, label: st.name, color: st.color });
       }
+      // 專屬秘境突破材料掉落（秘境 Boss 必掉，秘境小怪 35% 掉）
+      if (REALM_IDS.includes(currentZoneId)) {
+        const realmMats = Object.values(ITEM_DEFS).filter((d) => d.sourceRealm === currentZoneId);
+        if (realmMats.length > 0 && (isRealmBoss || Math.random() < 0.35)) {
+          const picked = realmMats[Math.floor(Math.random() * realmMats.length)];
+          spawnLootDrop(en.x, en.z, { kind: 'item', itemId: picked.id, amount: isRealmBoss ? 2 : 1, icon: picked.icon, label: picked.name, color: '#f472b6' });
+        }
+      }
+      // 主線劇情擊殺進度統計
+      if (currentZoneId === 'wild') saveData.storyWildKills = (saveData.storyWildKills || 0) + 1;
+      if (currentZoneId === 'wild_mid') saveData.storyMidKills = (saveData.storyMidKills || 0) + 1;
+      if (en && en.name === '鬥獸場冠軍') saveData.storyArenaBossKills = (saveData.storyArenaBossKills || 0) + 1;
+      if (isRealmBoss) saveData.storyRealmBossKills = (saveData.storyRealmBossKills || 0) + 1;
+      checkStoryProgress();
       // 秘境鑰匙掉落至地面
       const prevKeys = saveData.realmKeys || 0;
       const gotKey = rollRealmKeyDrop(en);
@@ -1786,7 +1889,8 @@
       player.ult = 0;
       player.lastActionLabel = `天生Q·${ch.ultName}`;
       player.skillAnim = { kind: 'Q', style: `${cat}_q`, timer: 42, maxTimer: 42, charId: ch.id, color: ch.color };
-      player.invincibleTimer = Math.max(player.invincibleTimer, 36);
+      ultCutscene = { timer: 90, maxTimer: 90, charId: ch.id, charName: ch.name, ultName: ch.ultName, color: ch.color, icon: ch.icon };
+      player.invincibleTimer = Math.max(player.invincibleTimer, 95);
       shakeTimer = 24;
       shockwaves.push({ x: player.x, z: player.z, radius: 75, alpha: 1, color: '250,204,21' });
       skillEffects.push({ type: 'rune_circle', x: player.x, z: player.z, radius: 280, color: '#facc15', life: 44, maxLife: 44 });
@@ -1832,6 +1936,8 @@
         if (!ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 95) {
           ch.opened = true;
           addCharExp(saveData.selectedChar, 180);
+          saveData.storyChestsOpened = (saveData.storyChestsOpened || 0) + 1;
+          checkStoryProgress();
           if (!saveData.inventory) saveData.inventory = {};
           saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1;
           saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1;
@@ -1945,6 +2051,26 @@
       });
     }
 
+    // ===== 5 章節主線劇情面板 (J) =====
+    function openStory() { if (appMode === 'login') return; appMode = 'story'; document.getElementById('storyMsg').textContent = ''; renderStory(); document.getElementById('storyOverlay').classList.remove('hidden'); }
+    function renderStory() {
+      const bar = document.getElementById('storyStatusBar');
+      const grid = document.getElementById('storyGrid');
+      const cur = getCurrentStoryChapter();
+      bar.innerHTML = cur
+        ? `<span>目前進度：<b>${cur.title}</b></span><span>目標：${cur.goal}</span><span>獎勵：${cur.rewardText}</span>`
+        : `<span style="color:#4ade80;">🎉 恭喜！你已完成全部 5 章節主線劇情！</span>`;
+      grid.innerHTML = '';
+      STORY_CHAPTERS.forEach((ch, idx) => {
+        const done = idx < saveData.storyChapter;
+        const active = idx === saveData.storyChapter;
+        const c = document.createElement('div');
+        c.className = `option-card ${done ? 'active' : (active ? 'mythic' : 'locked')}`;
+        c.innerHTML = `<div class="option-title"><span>${done ? '✅' : (active ? '▶️' : '🔒')} ${ch.title}</span><span>${done ? '已完成' : (active ? '進行中' : '未解鎖')}</span></div><div class="option-desc">目標：${ch.goal}<br>獎勵：${ch.rewardText}</div>`;
+        grid.appendChild(c);
+      });
+    }
+
     // ===== 角色升級與每 20 級突破介面 (U) =====
     function openUpgrade() { if (appMode === 'login') return; appMode = 'upgrade'; document.getElementById('upgradeMsg').textContent = ''; renderUpgrade(); document.getElementById('upgradeOverlay').classList.remove('hidden'); }
     function renderUpgrade() {
@@ -1958,9 +2084,11 @@
         const hero = CHARACTERS[cid], prog = getCharProgress(cid);
         const needBreak = prog.level >= prog.cap && prog.cap < MAX_CHAR_LEVEL;
         const cost = getBreakthroughCost(prog.cap);
+        const matId = CHAR_BREAKTHROUGH_MATS[cid], matDef = ITEM_DEFS[matId];
+        const haveMat = (saveData.inventory && saveData.inventory[matId]) || 0;
         const c = document.createElement('div');
         c.className = `option-card ${needBreak ? 'mythic' : (cid === saveData.selectedChar ? 'active' : '')}`;
-        c.innerHTML = `<div class="option-title"><span>${hero.icon} ${hero.name}</span><span>Lv.${prog.level}/${prog.cap}</span></div><div class="option-desc">EXP: ${prog.exp}/100 ｜ ${needBreak ? `⚠️ 遇到瓶頸！需 💠突破核×${cost}` : (prog.cap >= MAX_CHAR_LEVEL ? '👑 已達最高 100 級' : '開寶箱／打怪可獲經驗')}</div>`;
+        c.innerHTML = `<div class="option-title"><span>${hero.icon} ${hero.name}</span><span>Lv.${prog.level}/${prog.cap}</span></div><div class="option-desc">EXP: ${prog.exp}/100 ｜ 專屬材料：${matDef ? `${matDef.icon}${matDef.name}(${haveMat}/${cost})` : '無'}<br>${needBreak ? `⚠️ 遇到瓶頸！需 💠突破核×${cost} + ${matDef.name}×${cost}` : (prog.cap >= MAX_CHAR_LEVEL ? '👑 已達最高 100 級' : '開寶箱／打怪獲經驗，秘境掉專屬突破材料')}</div>`;
         if (needBreak) {
           c.onclick = () => {
             const res = breakthroughCharacter(cid);
@@ -2179,6 +2307,14 @@
     document.getElementById('closeTalentBtn').onclick = () => { document.getElementById('talentOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openBagBtn').onclick = openBag;
     document.getElementById('closeBagBtn').onclick = () => { document.getElementById('bagOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('openStoryBtn').onclick = openStory;
+    document.getElementById('closeStoryBtn').onclick = () => { document.getElementById('storyOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('storyTalkBtn').onclick = () => {
+      const ok = advanceStoryTalk();
+      document.getElementById('storyMsg').style.color = ok ? '#4ade80' : '#fde047';
+      document.getElementById('storyMsg').textContent = ok ? '🎉 主線章節完成，已發放獎勵！' : '請前往對應地圖完成當前主線目標！';
+      renderStory();
+    };
     document.getElementById('openUpgradeBtn').onclick = openUpgrade;
     document.getElementById('closeUpgradeBtn').onclick = () => { document.getElementById('upgradeOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeCraftBtn').onclick = () => { document.getElementById('craftOverlay').classList.add('hidden'); appMode = 'playing'; };
@@ -2193,8 +2329,8 @@
     window.addEventListener('keydown', (e) => {
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
-        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade')) {
-          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story')) {
+          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
@@ -2207,6 +2343,7 @@
       if (e.code === 'KeyT') openTalent();
       if (e.code === 'KeyB') openBag();
       if (e.code === 'KeyU') openUpgrade();
+      if (e.code === 'KeyJ') openStory();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
       if (e.code === 'Digit1') switchSquadSlot(1);
@@ -2676,6 +2813,10 @@
         }
       }
 
+      if (ultCutscene) {
+        ultCutscene.timer--;
+        if (ultCutscene.timer <= 0) ultCutscene = null;
+      }
       if (player.attackTimer > 0) player.attackTimer--; if (player.attackCooldown > 0) player.attackCooldown--;
       if (player.skillAnim) { player.skillAnim.timer--; if (player.skillAnim.timer <= 0) player.skillAnim = null; }
       if (player.dashCooldown > 0) player.dashCooldown--; if (player.skCooldown > 0) player.skCooldown--;
@@ -2691,7 +2832,7 @@
         const isArmored = rType >= 0.54 && rType < 0.78;
         const eName = isThrower ? '投石哥布林' : (isFlying ? '暗翼飛妖' : (isArmored ? '重甲衛士' : (isMid ? '荒原重騎' : '森林史萊姆')));
         const eColor = isThrower ? '#a3e635' : (isFlying ? '#c084fc' : (isArmored ? '#94a3b8' : '#eab308'));
-        const eHp = (isArmored ? 280 : (isFlying ? 150 : 180)) * (isMid ? 1.8 : 1);
+        const eHp = Math.round((isArmored ? 280 : (isFlying ? 150 : 180)) * (isMid ? 1.8 : 1) * MONSTER_HP_MULT);
         enemies.push({
           name: eName, enemyType: isThrower ? 'thrower' : (isFlying ? 'flying' : (isArmored ? 'armored' : 'melee')),
           x: Math.max(80, Math.min(ZONES[currentZoneId].width - 80, player.x + (Math.random() < 0.5 ? -440 : 440))),
@@ -3148,7 +3289,70 @@
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'right';
         ctx.fillText(`帳號:${saveData.name} ｜ ${talentHudTag} ｜ 🗝️:${saveData.realmKeys || 0} ｜ 💰${saveData.gold}G ｜ 💎${saveData.materials}`, canvas.width - 18, 26);
         ctx.textAlign = 'left';
+        const curStory = getCurrentStoryChapter();
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(curStory ? `📖 ${curStory.title}：${curStory.goal}` : '📖 主線已完成！', canvas.width - 18, 48);
+        ctx.textAlign = 'left';
         if (learnTimer > 0) { ctx.fillStyle = '#facc15'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`📖 研習武技「${learnArtName}」中... ${(learnTimer / 60).toFixed(1)}s (不可移動)`, canvas.width / 2, 110); ctx.textAlign = 'left'; }
+      }
+
+      // ===== Q 大招全螢幕動態過場演出動畫（約 1.5 秒） =====
+      if (ultCutscene) {
+        const u = ultCutscene;
+        const prog = 1 - u.timer / u.maxTimer;
+        const fade = u.timer < 15 ? u.timer / 15 : (prog < 0.12 ? prog / 0.12 : 1);
+        ctx.save();
+        ctx.globalAlpha = fade * 0.88;
+        ctx.fillStyle = '#050814';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 電影上下黑邊
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, 78);
+        ctx.fillRect(0, canvas.height - 78, canvas.width, 78);
+
+        // 輻射速度線
+        const cx = canvas.width / 2, cy = canvas.height / 2;
+        ctx.save(); ctx.strokeStyle = u.color; ctx.globalAlpha = fade * 0.45;
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2 + prog * 1.4;
+          ctx.lineWidth = 1.5 + (i % 3);
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * 140, cy + Math.sin(ang) * 140);
+          ctx.lineTo(cx + Math.cos(ang) * 760, cy + Math.sin(ang) * 760); ctx.stroke();
+        }
+        ctx.restore();
+
+        // 旋轉法陣
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(prog * 3.8);
+        ctx.strokeStyle = u.color; ctx.lineWidth = 5; ctx.shadowColor = u.color; ctx.shadowBlur = 24;
+        ctx.beginPath(); ctx.arc(0, 0, 155, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 1.6); ctx.stroke();
+        ctx.restore();
+
+        // 角色特寫剪影
+        ctx.save(); ctx.translate(cx, cy + 52); ctx.scale(2.4, 2.4);
+        ctx.strokeStyle = u.color; ctx.lineWidth = 4; ctx.shadowColor = u.color; ctx.shadowBlur = 20;
+        ctx.beginPath(); ctx.arc(0, -48, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(0, -8); ctx.moveTo(0, -28); ctx.lineTo(24, -44); ctx.moveTo(0, -28); ctx.lineTo(-22, -16); ctx.moveTo(0, -8); ctx.lineTo(-14, 18); ctx.moveTo(0, -8); ctx.lineTo(14, 18); ctx.stroke();
+        ctx.restore();
+
+        // 招式大字橫幅
+        ctx.save();
+        ctx.fillStyle = '#facc15'; ctx.shadowColor = u.color; ctx.shadowBlur = 28;
+        ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${u.icon} ${u.ultName}`, cx, canvas.height - 118);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`${u.charName} · 終極爆發`, cx, 118);
+        ctx.restore();
+
+        // 衝擊白閃幀
+        if (prog > 0.72 && prog < 0.80) {
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.restore();
       }
     }
 
