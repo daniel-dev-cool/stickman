@@ -177,7 +177,7 @@ test('2. 10 位角色各有專屬秘境突破材料，突破須同時消耗破�
 
 test('3. 5 章節主線劇情可正常推進並領取章節獎勵', () => {
   const { G } = loadGameHarness();
-  assert.ok(Array.isArray(G.STORY_CHAPTERS) && G.STORY_CHAPTERS.length === 5, '應定義 5 章節主線劇情');
+  assert.ok(Array.isArray(G.STORY_CHAPTERS) && G.STORY_CHAPTERS.length >= 15, '應定義 15 章節以上史詩主線劇情');
   assert.equal(G.saveData.storyChapter, 0, '新帳號應從第 1 章（index 0）開始');
 
   // 第 1 章：接受村長任務推進

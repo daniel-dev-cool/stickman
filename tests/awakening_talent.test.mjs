@@ -168,7 +168,7 @@ test('1. 定義普通／精英／聖／神四種品階的天賦與覺醒石，�
   const { G, elements } = loadGameHarness();
 
   assert.ok(G.TALENT_TIERS, '應定義 TALENT_TIERS');
-  assert.deepEqual(Object.keys(G.TALENT_TIERS), ['common', 'elite', 'saint', 'god'], '應包含 普通/精英/聖/神 四種品階');
+  assert.deepEqual(Object.keys(G.TALENT_TIERS), ['common', 'elite', 'saint', 'god', 'ultra_god'], '應包含 普通/精英/聖/神/超神級 五種品階');
   assert.ok(G.TALENT_POOL && G.TALENT_POOL.length >= 4, '應定義包含四種品階的天賦池');
   assert.deepEqual(Object.keys(G.AWAKENING_STONES), ['common', 'elite', 'saint', 'god'], '應定義四種品階覺醒石');
 

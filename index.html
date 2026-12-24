@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v6.8 — 50 Heroes, Gacha Pity & Diverse Monsters</title>
+  <title>Stickman World v7.0 — 7 Cities, 15 Wilds, Final Boss, Ambush Event & Villager Quests</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,14 +70,16 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v6.8 — 50 Heroes, Gacha Pity & Diverse Monsters</h1>
+    <h1>Stickman World v7.0 — 7 Cities, 15 Wilds, Final Boss, Ambush Event & Villager Quests</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
+      <button class="zone-btn" style="background:#0e7490;border-color:#67e8f9;color:#fff;" id="openWorldMapBtn">🗺️ 世界地圖 (M)</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
       <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
       <button class="zone-btn" style="background:#b45309;border-color:#fde047;color:#fff;" id="openStoryBtn">📖 主線劇情 (J)</button>
       <button class="zone-btn" style="background:#7e22ce;border-color:#e9d5ff;color:#fff;" id="openGachaBtn">🌠 星緣抽卡 (G)</button>
+      <button class="zone-btn" style="background:#be185d;border-color:#fbcfe8;color:#fff;" id="openRelicBtn">🚩 聖遺物 (V)</button>
       <button class="zone-btn" style="background:#0f766e;border-color:#5eead4;color:#fff;" id="openWorldLevelBtn">🌍 世界/轉職 (L)</button>
       <button class="zone-btn" style="background:#a21caf;border-color:#f0abfc;color:#fff;" id="openDailyBtn">📋 每日委託</button>
       <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
@@ -95,15 +97,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v6.8</h2>
+        <h2>🌍 火柴人修仙大世界 v7.0</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>50 位角色陣容（新）</b>：5 位初始免費角 ＋ <b>10 位五星角</b>（僅限抽卡、具專屬大招演出）＋ <b>35 位四星角</b>（可抽卡/野外營救、無大招過場）！<br>
-          • <b>星緣抽卡保底（新，按 <kbd>G</kbd>）</b>：160 顆單抽／1600 顆十抽，<b>10 抽必出 4★</b>、<b>100 抽必出 5★</b>！星緣結晶由<b>野外寶箱 (10~30)</b>、<b>每日委託 (20~50)</b> 與<b>主線 (≤50)</b> 取得！<br>
-          • <b>多樣化怪物與精英怪（新）</b>：8 種普通怪 ＋ 5 種持盾／屬性精英怪！
+          • <b>大世界完全體（新，按 <kbd>M</kbd>）</b>：<b>7 座主城</b>（各具特色商人）＋ <b>10 個低階野外</b> ＋ <b>5 個高階野外</b> ＋ <b>最終 Boss 房（終焉魔王）</b>！<br>
+          • <b>突發事件「主角遇襲」（新）</b>：遇襲時有 <b>友軍軍隊</b> 協防，須守護主角 <b>磨損度 (0~100)</b> 並擊退襲擊者領取豐厚獎勵！<br>
+          • <b>村民閒聊與支線任務（新）</b>：城中村民可閒聊互動，部分村民對話後可接取豐厚獎勵的支線任務！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -222,6 +224,40 @@
           <button id="acceptQuestBtn" class="btn btn-gold">✅ 接受任務</button>
           <button id="declineQuestBtn" class="btn btn-secondary" style="margin-top:0;">暫時拒絕</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 🗺️ 世界地圖（7 座主城 / 10 低階野外 / 5 高階野外 / 最終 Boss 房） -->
+    <div id="worldMapOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>🗺️ 世界地圖（7 座主城 · 10 低階野外 · 5 高階野外 · 最終 Boss 房）</h2>
+        <div class="status-bar" id="worldMapStatusBar"></div>
+        <div class="option-grid" id="worldMapGrid"></div>
+        <button id="closeWorldMapBtn" class="btn btn-secondary">關閉世界地圖 (Esc / M)</button>
+      </div>
+    </div>
+
+    <!-- 💬 村民閒聊與支線任務 -->
+    <div id="villagerOverlay" class="overlay hidden">
+      <div class="panel" style="max-width:520px;text-align:center;">
+        <h2 id="villagerTitle">🧑‍🤝‍🧑 城中村民</h2>
+        <p id="villagerChatText" style="font-size:14px;line-height:1.75;color:#e2e8f0;margin:12px 0;"></p>
+        <div id="villagerQuestBox" style="font-size:12px;color:#fde047;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:10px;">
+          <button id="acceptVillagerQuestBtn" class="btn btn-gold">✅ 接取支線任務</button>
+          <button id="closeVillagerBtn" class="btn btn-secondary" style="margin-top:0;">結束對話</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🚩 旗幟聖遺物系統 (3★可買/打怪 · 4★僅Boss · 5★四碎片合成 · 最多5件 · 2/4件套裝) -->
+    <div id="relicOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>🚩 旗幟聖遺物（每角最多 5 件 · 2件/4件套裝加成 · 攻/防/速全面提升）</h2>
+        <div class="status-bar" id="relicStatusBar"></div>
+        <div class="option-grid" id="relicGrid"></div>
+        <div class="msg" id="relicMsg"></div>
+        <button id="closeRelicBtn" class="btn btn-secondary">關閉聖遺物面板 (Esc / V)</button>
       </div>
     </div>
 
@@ -386,11 +422,21 @@
 
     // ===== 5 章節主線劇情（須與指定 NPC 對話並按下「接受任務」後才會開始累計進度） =====
     const STORY_CHAPTERS = [
-      { id: 0, title: '第一章：暗潮湧動', npcId: 'elder', npcName: '👑 村長', wishReward: 25, dialogue: '勇者！魔潮即將吞噬大陸，你願意接受拯救世界的使命，啟程前往野外清剿魔物嗎？', goal: '向【村長】對話並接受任務', rewardText: '+200G +1秘境鑰匙 +25星緣結晶', reward: () => { saveData.gold += 200; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 25; }, done: () => false },
-      { id: 1, title: '第二章：野外清剿', npcId: 'alchemist', npcName: '🔮 煉丹師 / 流浪商人', wishReward: 30, dialogue: '低級野外最近出現大批史萊姆與投石哥布林，你能幫我們清剿 2 隻怪並開啟 1 個寶箱嗎？', goal: '接取任務後於低級野外擊殺 2 隻怪並開 1 寶箱', rewardText: '+300G +1破界核 +1經驗書 +30星緣結晶', reward: () => { saveData.gold += 300; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1 },
-      { id: 2, title: '第三章：荒原試煉', npcId: 'blacksmith', npcName: '🔨 鐵匠', wishReward: 35, dialogue: '想挑戰更強的秘境，得先在中級荒原證明你的鋒芒！是否接受討伐 1 隻荒原怪物的任務？', goal: '接取任務後於中級荒原擊殺 1 隻荒原怪物', rewardText: '+400G +1秘境鑰匙 +35星緣結晶', reward: () => { saveData.gold += 400; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.storyMidKills || 0) >= 1 },
-      { id: 3, title: '第四章：鬥獸封王', npcId: 'hero_hall', npcName: '🏛️ 英雄殿堂', wishReward: 40, dialogue: '鬥獸場冠軍是王國最強的守關者，你是否接受挑戰、贏得王者稱號與秘境情報？', goal: '接取任務後於鬥獸場擊敗「鬥獸場冠軍」', rewardText: '+600G +2破界核 +40星緣結晶', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.storyArenaBossKills || 0) >= 1 },
-      { id: 4, title: '終章：封印秘境魔源', npcId: 'elder', npcName: '👑 村長', wishReward: 50, dialogue: '最終的時刻到了！魔王化身就潛藏在三大秘境深處。勇者，你願意接受最後的討伐任務嗎？', goal: '接取任務後進入任意秘境並擊敗 1 位秘境 Boss', rewardText: '+1200G +3破界核 +2秘境鑰匙 +50星緣結晶 + 30秒結局動畫', reward: () => { saveData.gold += 1200; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 50; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 }
+      { id: 0,  title: '第一章：暗潮湧動',     npcId: 'elder',      npcName: '👑 村長',            wishReward: 25, dialogue: '勇者！魔潮即將吞噬大陸，你願意接受拯救世界的使命，啟程前往野外清剿魔物嗎？', goal: '向【村長】對話並接受任務', rewardText: '+200G +1秘境鑰匙 +25星緣結晶', reward: () => { saveData.gold += 200; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 25; }, done: () => false },
+      { id: 1,  title: '第二章：野外清剿',     npcId: 'alchemist',  npcName: '🔮 煉丹師 / 流浪商人', wishReward: 30, dialogue: '低級野外最近出現大批魔物，你能幫我們清剿 2 隻怪並開啟 1 個寶箱嗎？', goal: '接取任務後於低級野外擊殺 2 隻怪並開 1 寶箱', rewardText: '+300G +1破界核 +30星緣結晶', reward: () => { saveData.gold += 300; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1 },
+      { id: 2,  title: '第三章：荒原試煉',     npcId: 'blacksmith', npcName: '🔨 鐵匠',            wishReward: 30, dialogue: '想挑戰更強的秘境，得先在中級荒原證明你的鋒芒！是否接受討伐 1 隻荒原怪物的任務？', goal: '接取任務後於中級荒原擊殺 1 隻荒原怪物', rewardText: '+400G +1秘境鑰匙 +30星緣結晶', reward: () => { saveData.gold += 400; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.storyMidKills || 0) >= 1 },
+      { id: 3,  title: '第四章：破盾初戰',     npcId: 'scroll_npc', npcName: '📘 武技導師',        wishReward: 30, dialogue: '精英盾牌怪正在荒原肆虐，去擊敗 1 隻精英怪驗證破盾技法吧！', goal: '累計擊敗 1 隻精英怪', rewardText: '+420G +30星緣結晶', reward: () => { saveData.gold += 420; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.eliteKills || 0) >= 1 },
+      { id: 4,  title: '第五章：鬥獸封王',     npcId: 'hero_hall',  npcName: '🏛️ 英雄殿堂',        wishReward: 35, dialogue: '鬥獸場冠軍是王國最強的守關者，你是否接受挑戰、贏得王者稱號與秘境情報？', goal: '接取任務後於鬥獸場擊敗「鬥獸場冠軍」', rewardText: '+600G +2破界核 +35星緣結晶', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.storyArenaBossKills || 0) >= 1 },
+      { id: 5,  title: '第六章：聖遺物覺醒',   npcId: 'blacksmith', npcName: '🔨 鐵匠',            wishReward: 35, dialogue: '傳說中的旗幟聖遺物能提升攻防速，去收集或購買至少 1 件聖遺物吧！', goal: '擁有至少 1 件聖遺物', rewardText: '+450G +35星緣結晶', reward: () => { saveData.gold += 450; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.ownedRelics || []).length >= 1 },
+      { id: 6,  title: '第七章：炎魔熔窟探勘', npcId: 'elder',      npcName: '👑 村長',            wishReward: 35, dialogue: '第一座封印就在炎魔熔窟，勇者請擊敗 1 位秘境 Boss！', goal: '擊敗 1 位秘境 Boss', rewardText: '+550G +1秘境鑰匙 +35星緣結晶', reward: () => { saveData.gold += 550; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 },
+      { id: 7,  title: '第八章：世界升階試煉', npcId: 'hero_hall',  npcName: '🏛️ 英雄殿堂',        wishReward: 40, dialogue: '大陸法則即將重塑，提升世界等級至 WL2 才能突破 20 級枷鎖！', goal: '世界等級達到 WL2 以上', rewardText: '+600G +1破界核 +40星緣結晶', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.worldLevel || 1) >= 2 },
+      { id: 8,  title: '第九章：精英獵手',     npcId: 'scroll_npc', npcName: '📘 武技導師',        wishReward: 40, dialogue: '秘境外的精英怪蠢蠢欲動，累計擊敗 5 隻精英怪以保衛長街！', goal: '累計擊敗 5 隻精英怪', rewardText: '+650G +40星緣結晶', reward: () => { saveData.gold += 650; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.eliteKills || 0) >= 5 },
+      { id: 9,  title: '第十章：尋寶遠征',     npcId: 'alchemist',  npcName: '🔮 煉丹師',          wishReward: 40, dialogue: '野外擴張後出現了更多秘寶，累計開啟 5 個寶箱吧！', goal: '累計開啟 5 個野外寶箱', rewardText: '+700G +40星緣結晶', reward: () => { saveData.gold += 700; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.storyChestsOpened || 0) >= 5 },
+      { id: 10, title: '第十一章：霜雷雙秘境', npcId: 'elder',      npcName: '👑 村長',            wishReward: 45, dialogue: '極霜與雷霆之力正在共鳴，再擊敗累計 3 位 Boss 穩定結界！', goal: '累計擊敗 3 位 Boss', rewardText: '+800G +1秘境鑰匙 +45星緣結晶', reward: () => { saveData.gold += 800; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; }, done: () => (saveData.bossKills || 0) >= 3 },
+      { id: 11, title: '第十二章：幽影深淵',   npcId: 'reporter',   npcName: '📝 報告員',          wishReward: 45, dialogue: '新開啟的幽影深淵與狂風祭壇危機四伏，世界等級需達 WL3 才足以抗衡！', goal: '世界等級達到 WL3 以上', rewardText: '+850G +2破界核 +45星緣結晶', reward: () => { saveData.gold += 850; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; }, done: () => (saveData.worldLevel || 1) >= 3 },
+      { id: 12, title: '第十三章：聖旗齊聚',   npcId: 'blacksmith', npcName: '🔨 鐵匠',            wishReward: 45, dialogue: '為你的主力裝備滿 4 件以上的聖遺物套裝，迎接終極決戰！', goal: '擁有至少 4 件聖遺物', rewardText: '+900G +45星緣結晶', reward: () => { saveData.gold += 900; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; }, done: () => (saveData.ownedRelics || []).length >= 4 },
+      { id: 13, title: '第十四章：星辰聖域',   npcId: 'hero_hall',  npcName: '🏛️ 英雄殿堂',        wishReward: 50, dialogue: '魔王前哨已現身星辰聖域，累計擊敗 6 位 Boss 揭開最終之戰！', goal: '累計擊敗 6 位 Boss', rewardText: '+1000G +2秘境鑰匙 +50星緣結晶', reward: () => { saveData.gold += 1000; saveData.realmKeys = (saveData.realmKeys || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 50; }, done: () => (saveData.bossKills || 0) >= 6 },
+      { id: 14, title: '終章：封印秘境魔源',   npcId: 'elder',      npcName: '👑 村長',            wishReward: 50, dialogue: '最終的時刻到了！魔王化身就潛藏在六大秘境深處。勇者，你願意接受最後的討伐任務嗎？', goal: '累計擊敗 1 位秘境 Boss 完成最終封印', rewardText: '+1500G +3破界核 +2秘境鑰匙 +50星緣結晶 + 30秒結局動畫', reward: () => { saveData.gold += 1500; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 50; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 }
     ];
 
     function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
@@ -585,10 +631,11 @@
 
     // ===== 四品階隱藏天賦與覺醒石系統（普通 / 精英 / 聖 / 神） =====
     const TALENT_TIERS = {
-      common: { id: 'common', name: '普通', rank: 1, icon: '⚪', color: '#cbd5e1', weight: 45 },
-      elite:  { id: 'elite',  name: '精英', rank: 2, icon: '🔵', color: '#38bdf8', weight: 30 },
-      saint:  { id: 'saint',  name: '聖',   rank: 3, icon: '🟣', color: '#c084fc', weight: 17 },
-      god:    { id: 'god',    name: '神',   rank: 4, icon: '🟡', color: '#facc15', weight: 8 }
+      common:    { id: 'common',    name: '普通',   rank: 1, icon: '⚪', color: '#cbd5e1', weight: 44 },
+      elite:     { id: 'elite',     name: '精英',   rank: 2, icon: '🔵', color: '#38bdf8', weight: 29 },
+      saint:     { id: 'saint',     name: '聖',     rank: 3, icon: '🟣', color: '#c084fc', weight: 16 },
+      god:       { id: 'god',       name: '神',     rank: 4, icon: '🟡', color: '#facc15', weight: 8 },
+      ultra_god: { id: 'ultra_god', name: '超神級', rank: 5, icon: '🌈', color: '#f472b6', weight: 3 }
     };
 
     const AWAKENING_STONES = {
@@ -610,7 +657,9 @@
       { id: 'saint_edge',    tier: 'saint',  name: '聖光破軍魂', atkBonus: 0.34, hpBonus: 150, defBonus: 14, spdBonus: 1.0, desc: '攻擊 +34% ｜ HP +150 ｜ 防禦 +14 ｜ 移速 +1.0' },
       // 神 (God)
       { id: 'god_sovereign', tier: 'god',    name: '創世神王體', atkBonus: 0.50, hpBonus: 360, defBonus: 32, spdBonus: 1.3, desc: '攻擊 +50% ｜ HP +360 ｜ 防禦 +32 ｜ 移速 +1.3' },
-      { id: 'god_wrath',     tier: 'god',    name: '滅世神罰魂', atkBonus: 0.62, hpBonus: 260, defBonus: 22, spdBonus: 1.5, desc: '攻擊 +62% ｜ HP +260 ｜ 防禦 +22 ｜ 移速 +1.5' }
+      { id: 'god_wrath',     tier: 'god',    name: '滅世神罰魂', atkBonus: 0.62, hpBonus: 260, defBonus: 22, spdBonus: 1.5, desc: '攻擊 +62% ｜ HP +260 ｜ 防禦 +22 ｜ 移速 +1.5' },
+      // 超神級 (Ultra-God，僅 1 個：須用 10 顆神級覺醒石逐段覺醒，每顆覺醒 1/10 能力)
+      { id: 'genesis_ultra', tier: 'ultra_god', name: '創世神軀', atkBonus: 1.20, hpBonus: 900, defBonus: 80, spdBonus: 2.5, desc: '滿覺醒：攻擊 +120% ｜ HP +900 ｜ 防禦 +80 ｜ 移速 +2.5（每顆神石覺醒 1/10）' }
     ];
 
     function rollHiddenTalentId() {
@@ -630,14 +679,46 @@
     }
 
     function getActiveTalent() {
+      const target = getHiddenTalentObj();
+      if (!target) return null;
+      if (target.tier === 'ultra_god') {
+        const prog = Math.max(0, Math.min(10, saveData.ultraGodProgress || 0));
+        if (prog <= 0) return null;
+        const ratio = prog / 10;
+        return {
+          ...target,
+          atkBonus: Number((target.atkBonus * ratio).toFixed(4)),
+          hpBonus: Math.round(target.hpBonus * ratio),
+          defBonus: Math.round(target.defBonus * ratio),
+          spdBonus: Number((target.spdBonus * ratio).toFixed(2)),
+          progress: prog
+        };
+      }
       if (!saveData.talentAwakened) return null;
-      return getHiddenTalentObj();
+      return target;
     }
 
     function attemptAwakenTalent(stoneTier) {
       const stone = AWAKENING_STONES[stoneTier];
       if (!stone) return { ok: false, consumed: false, message: '無效的覺醒石。' };
       if (!saveData.awakeningStones) saveData.awakeningStones = { common: 0, elite: 0, saint: 0, god: 0 };
+      const targetTalent = getHiddenTalentObj();
+      if (!targetTalent) return { ok: false, consumed: false, message: '未檢測到隱藏天賦。' };
+      if (targetTalent.tier === 'ultra_god') {
+        if ((saveData.ultraGodProgress || 0) >= 10) return { ok: false, consumed: false, message: '超神級天賦「創世神軀」已達 10/10 滿覺醒！' };
+        if ((saveData.awakeningStones[stoneTier] || 0) <= 0) return { ok: false, consumed: false, message: `${stone.icon} ${stone.name}數量不足！` };
+        saveData.awakeningStones[stoneTier]--;
+        if (stoneTier !== 'god') {
+          persistSave();
+          if (player) addText(player.x, player.z - 120, `💥 ${stone.name}碎裂！無法覺醒...`, '#f87171');
+          return { ok: false, consumed: true, message: `💥 ${stone.name}碎裂！品階不足以喚醒該隱藏天賦。` };
+        }
+        saveData.ultraGodProgress = Math.min(10, (saveData.ultraGodProgress || 0) + 1);
+        if (saveData.ultraGodProgress >= 10) saveData.talentAwakened = true;
+        persistSave();
+        if (player) { player.maxHp = getMaxHp(); player.hp = player.maxHp; addText(player.x, player.z - 126, `🌈 超神級天賦覺醒 ${saveData.ultraGodProgress}/10！`, '#f472b6'); }
+        return { ok: true, consumed: true, talent: getActiveTalent(), progress: saveData.ultraGodProgress, message: `🌈 神級覺醒石生效！超神級天賦「創世神軀」已覺醒 ${saveData.ultraGodProgress}/10（${saveData.ultraGodProgress * 10}%）！` };
+      }
       if (saveData.talentAwakened) {
         const cur = getActiveTalent();
         return { ok: false, consumed: false, message: `你已覺醒天賦「${cur ? cur.name : ''}」，無需再次覺醒。` };
@@ -646,8 +727,6 @@
         return { ok: false, consumed: false, message: `${stone.icon} ${stone.name}數量不足！請擊殺野外怪物或鬥獸場 Boss 掉落取得。` };
       }
 
-      const targetTalent = getHiddenTalentObj();
-      if (!targetTalent) return { ok: false, consumed: false, message: '未檢測到隱藏天賦。' };
       const targetTier = TALENT_TIERS[targetTalent.tier];
 
       // 無論成功或失敗都會消耗 1 顆覺醒石
@@ -681,6 +760,7 @@
         message: `💥 覺醒失敗！${stone.name}品階不足，石頭已碎裂消散（消耗 1 顆）。請改用更高品階的覺醒石再次嘗試。`
       };
     }
+    function attemptAwakenWithStone(stoneTier) { return attemptAwakenTalent(stoneTier); }
 
     function rollAwakeningStoneDrop(enemy) {
       const isRealmBoss = !!(enemy && enemy.isRealmBoss);
@@ -723,11 +803,13 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v68_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v70_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
-        wishCrystals: 0, pity4: 0, pity5: 0,
+        wishCrystals: 0, pity4: 0, pity5: 0, ultraGodProgress: 0,
+        ownedRelics: [], charRelics: {}, relicShards: { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 },
+        villagerQuestsAccepted: [], villagerQuestsDone: [],
         worldLevel: 1, pendingPromotions: 0, charPromotions: {}, eliteKills: 0, bossKills: 0,
         dailyDate: '', dailyProgress: { wild_kill: 0, elite_kill: 0, open_chest: 0, boss_kill: 0 }, dailyClaimed: false,
         storyChapter: 0, storyAccepted: false, storyWildKills: 0, storyChestsOpened: 0, storyMidKills: 0, storyArenaBossKills: 0, storyRealmBossKills: 0,
@@ -750,6 +832,8 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v69_${currentAccount.toLowerCase()}`)
+          || localStorage.getItem(`stickman_db_v68_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v67_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v66_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v65_${currentAccount.toLowerCase()}`)
@@ -776,6 +860,12 @@
       if (typeof saveData.wishCrystals !== 'number') saveData.wishCrystals = 0;
       if (typeof saveData.pity4 !== 'number') saveData.pity4 = 0;
       if (typeof saveData.pity5 !== 'number') saveData.pity5 = 0;
+      if (typeof saveData.ultraGodProgress !== 'number') saveData.ultraGodProgress = 0;
+      if (!Array.isArray(saveData.ownedRelics)) saveData.ownedRelics = [];
+      if (!saveData.charRelics || typeof saveData.charRelics !== 'object') saveData.charRelics = {};
+      if (!saveData.relicShards || typeof saveData.relicShards !== 'object') saveData.relicShards = { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 };
+      if (!Array.isArray(saveData.villagerQuestsAccepted)) saveData.villagerQuestsAccepted = [];
+      if (!Array.isArray(saveData.villagerQuestsDone)) saveData.villagerQuestsDone = [];
       if (typeof saveData.realmKeys !== 'number' || Number.isNaN(saveData.realmKeys)) saveData.realmKeys = 1;
       if (!saveData.inventory || typeof saveData.inventory !== 'object') saveData.inventory = { herb: 2, stamina_dew: 1 };
       if (!saveData.charProgress || typeof saveData.charProgress !== 'object') saveData.charProgress = {};
@@ -878,6 +968,24 @@
         npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
         mobName: '雷霆守衛', mobHp: 680, mobDmg: 32, mobColor: '#fde047',
         boss: { name: '天罰雷帝', hp: 3200, dmg: 46, color: '#facc15', scale: 1.5, godChance: 0.62 }
+      },
+      realm_shadow: {
+        name: '🌑 秘境·幽影深淵', width: 6000, skyTop: '#18181b', skyBottom: '#3f3f46', groundColor: '#09090b', edgeColor: '#a855f7', ambient: 'rgba(192,132,252,0.72)', moon: '216,180,254', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        mobName: '幽影潛行者', mobHp: 740, mobDmg: 35, mobColor: '#a855f7',
+        boss: { name: '暗夜魔君', hp: 3600, dmg: 50, color: '#c084fc', scale: 1.52, godChance: 0.68 }
+      },
+      realm_gale: {
+        name: '🌪️ 秘境·狂風祭壇', width: 6000, skyTop: '#052e16', skyBottom: '#14532d', groundColor: '#064e3b', edgeColor: '#4ade80', ambient: 'rgba(74,222,128,0.72)', moon: '134,239,172', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        mobName: '風暴獵隼', mobHp: 780, mobDmg: 36, mobColor: '#4ade80',
+        boss: { name: '蒼風領主', hp: 3900, dmg: 52, color: '#22c55e', scale: 1.52, godChance: 0.72 }
+      },
+      realm_star: {
+        name: '🌠 秘境·星辰聖域', width: 6000, skyTop: '#0c0a2e', skyBottom: '#312e81', groundColor: '#1e1b4b', edgeColor: '#fef08a', ambient: 'rgba(254,240,138,0.78)', moon: '254,249,195', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        mobName: '星輝守護者', mobHp: 860, mobDmg: 40, mobColor: '#fde047',
+        boss: { name: '星穹審判官', hp: 4400, dmg: 58, color: '#fef08a', scale: 1.56, godChance: 0.80 }
       }
     };
     const STREET_SHOPS = [
@@ -912,7 +1020,164 @@
         });
       }
     }
-    const REALM_IDS = ['realm_magma', 'realm_frost', 'realm_thunder'];
+    const REALM_IDS = ['realm_magma', 'realm_frost', 'realm_thunder', 'realm_shadow', 'realm_gale', 'realm_star'];
+    // ===== 7 座主城、10 個低階野外、5 個高階野外、1 個最終 Boss 房 =====
+    const CITY_IDS = ['village', 'city_iron', 'city_frost', 'city_flame', 'city_jade', 'city_thunder', 'city_star'];
+    const LOW_WILD_IDS = ['wild', 'wild_2', 'wild_3', 'wild_4', 'wild_5', 'wild_6', 'wild_7', 'wild_8', 'wild_9', 'wild_10'];
+    const HIGH_WILD_IDS = ['wild_mid', 'high_2', 'high_3', 'high_4', 'high_5'];
+    const EXTRA_CITIES = [
+      { id: 'city_iron',    name: '⚒️ 鐵砧山城', skyTop: '#1c1917', skyBottom: '#44403c', groundColor: '#292524', edgeColor: '#fb923c', merchant: '矮人鐵商' },
+      { id: 'city_frost',   name: '❄️ 寒霜王城', skyTop: '#082f49', skyBottom: '#0c4a6e', groundColor: '#1e293b', edgeColor: '#67e8f9', merchant: '冰原藥商' },
+      { id: 'city_flame',   name: '🔥 熾焰帝都', skyTop: '#450a0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', merchant: '火域軍需官' },
+      { id: 'city_jade',    name: '🌿 翠玉仙都', skyTop: '#052e16', skyBottom: '#14532d', groundColor: '#1e293b', edgeColor: '#4ade80', merchant: '百草仙商' },
+      { id: 'city_thunder', name: '⚡ 雷霆皇城', skyTop: '#1e1b4b', skyBottom: '#312e81', groundColor: '#1e1b4b', edgeColor: '#facc15', merchant: '雷鳴寶商' },
+      { id: 'city_star',    name: '🌠 星辰聖城', skyTop: '#0c0a2e', skyBottom: '#3b0764', groundColor: '#172554', edgeColor: '#fef08a', merchant: '星穹珍商' }
+    ];
+    EXTRA_CITIES.forEach((c) => {
+      ZONES[c.id] = {
+        name: c.name, width: 7500, isCity: true, skyTop: c.skyTop, skyBottom: c.skyBottom, groundColor: c.groundColor, edgeColor: c.edgeColor, ambient: 'rgba(253,224,71,0.65)', moon: '254,240,138',
+        npcs: [
+          { id: 'blacksmith', name: `${c.merchant} (特色商店)`, x: 1800, z: 475, color: c.edgeColor, icon: '🛒' },
+          { id: 'elder', name: '城主 (免費回血/委託)', x: 4200, z: 475, color: '#38bdf8', icon: '👑' }
+        ],
+        portals: [{ x: 140, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 7350, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }]
+      };
+    });
+    const MERCHANT_CATALOGS = {
+      village:      [{ name: '鍛造材料包', price: 50, desc: '+3 鍛造材料' }],
+      city_iron:    [{ name: '百煉鐵錠包', price: 80, desc: '+5 鍛造材料' }, { name: '赤炎戰旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
+      city_frost:   [{ name: '寒霜止血散', price: 60, desc: '回復 +220 HP' }, { name: '玄鐵守旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
+      city_flame:   [{ name: '炎域狂暴丹', price: 90, desc: '暫時提升攻擊力' }],
+      city_jade:    [{ name: '翠玉靈體露', price: 70, desc: '回復體力與生命' }, { name: '疾風令旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
+      city_thunder: [{ name: '雷鳴秘境鑰', price: 220, desc: '特色雷城物資補給' }],
+      city_star:    [{ name: '星穹萬能包', price: 150, desc: '大量材料與補給' }]
+    };
+    LOW_WILD_IDS.slice(1).forEach((wid, idx) => {
+      ZONES[wid] = {
+        name: `🌲 低階野外 ${idx + 2}`, width: 7800, isLowWild: true, skyTop: '#06332e', skyBottom: '#0f4c45', groundColor: '#1e293b', edgeColor: '#22c55e', ambient: 'rgba(74,222,128,0.65)', moon: '134,239,172',
+        npcs: [{ id: 'alchemist', name: '流浪商人 (補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 7640, z: Z_MID, target: idx < 8 ? LOW_WILD_IDS[idx + 2] : 'wild_mid', label: '下一區域 [R]', color: '#4ade80' }]
+      };
+    });
+    HIGH_WILD_IDS.slice(1).forEach((wid, idx) => {
+      ZONES[wid] = {
+        name: `⛰️ 高階野外 ${idx + 2}`, width: 7800, isHighWild: true, skyTop: '#3b2406', skyBottom: '#1c1917', groundColor: '#292524', edgeColor: '#fbbf24', ambient: 'rgba(251,191,36,0.6)', moon: '251,191,36',
+        npcs: [{ id: 'alchemist', name: '高階行商 (補給)', x: 3960, z: 480, color: '#f97316', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'wild_mid', label: '上一區域 [R]', color: '#fbbf24' }, { x: 7640, z: Z_MID, target: idx < 3 ? HIGH_WILD_IDS[idx + 2] : 'final_boss', label: idx < 3 ? '下一高階野外 [R]' : '最終Boss房 [R]', color: '#ef4444' }]
+      };
+    });
+    ZONES.final_boss = {
+      name: '👑 最終 Boss 房·魔王殿堂', width: 5200, isFinalBoss: true, skyTop: '#2e0404', skyBottom: '#09090b', groundColor: '#1f0d0d', edgeColor: '#ef4444', ambient: 'rgba(248,113,113,0.75)', moon: '248,113,113',
+      npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
+    };
+
+    // ===== 突發事件「主角遇襲」與友軍軍隊協防 =====
+    let ambushEvent = null;
+    let allies = [];
+    function triggerAmbushEvent() {
+      const wl = saveData.worldLevel || 1;
+      ambushEvent = { active: true, wear: 100, maxWear: 100, totalEnemies: 4 };
+      allies = [
+        { name: '王國衛兵·甲', x: (player ? player.x : 520) - 90, z: Z_MID - 24, color: '#38bdf8', cd: 20 },
+        { name: '王國衛兵·乙', x: (player ? player.x : 520) + 90, z: Z_MID + 24, color: '#4ade80', cd: 25 },
+        { name: '禁衛弓兵',   x: (player ? player.x : 520) - 140, z: Z_MID + 12, color: '#fde047', cd: 30 }
+      ];
+      for (let i = 0; i < 4; i++) {
+        const hp = Math.round(260 * MONSTER_HP_MULT * getWorldHpMult(wl));
+        enemies.push({
+          name: '暗殺襲擊者', isAmbushEnemy: true,
+          x: Math.max(120, Math.min(ZONES[currentZoneId].width - 120, (player ? player.x : 520) + (i % 2 === 0 ? -360 : 360) + i * 35)),
+          z: Z_MIN + 40 + (i % 3) * 50, h: 0, vx: 0, vz: 0,
+          hp, maxHp: hp, dmg: Math.round(16 * getWorldDmgMult(wl)), color: '#ef4444', scale: 1.08,
+          cd: 45, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+          walkCycle: 0, facing: -1, aggro: true
+        });
+      }
+      if (player) addText(player.x, player.z - 135, '🚨 突發事件：主角遇襲！友軍已前來協防！', '#ef4444');
+      return ambushEvent;
+    }
+    function resolveAmbushWear(loss) {
+      if (!ambushEvent || !ambushEvent.active) return 'inactive';
+      ambushEvent.wear = Math.max(0, ambushEvent.wear - loss);
+      if (ambushEvent.wear <= 0) {
+        ambushEvent.active = false;
+        allies = [];
+        ambushEvent = null;
+        enterZone('village');
+        return 'failed';
+      }
+      return 'active';
+    }
+    function checkAmbushVictory() {
+      if (!ambushEvent || !ambushEvent.active) return false;
+      const alive = enemies.some((e) => e.isAmbushEnemy && e.hp > 0);
+      if (!alive) {
+        ambushEvent = null;
+        allies = [];
+        saveData.gold += 500;
+        saveData.materials += 6;
+        saveData.wishCrystals = (saveData.wishCrystals || 0) + 20;
+        if (!saveData.inventory) saveData.inventory = {};
+        saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1;
+        persistSave();
+        if (player) addText(player.x, player.z - 135, '🎉 成功擊退遇襲者！+500G +6材料 +20星緣結晶 +破界核', '#4ade80');
+        return true;
+      }
+      return false;
+    }
+
+    // ===== 城中村民閒聊與支線任務 =====
+    const VILLAGER_DIALOGUES = [
+      '今天繁華長街的燈籠真亮啊！聽說最近城外不太平，出門要小心。',
+      '七座主城的商人都賣不同的好東西，有空一定要搭世界地圖 (M) 去逛逛！',
+      '如果突然遇上「主角遇襲」事件，別慌！王國的士兵會趕來幫忙的！',
+      '我聽說集齊四種五星聖遺物碎片就能拼出「創世皇者旗」！'
+    ];
+    const VILLAGER_QUESTS = [
+      { id: 'vq_patrol', name: '長街護衛', desc: '協助城中巡視並擊退野外威脅', rewardGold: 280, rewardMat: 4, rewardWish: 15 },
+      { id: 'vq_herb',   name: '採集靈草', desc: '為藥鋪帶回所需草藥補給',     rewardGold: 320, rewardMat: 5, rewardWish: 20 },
+      { id: 'vq_escort', name: '護送商隊', desc: '護送貨物安全抵達下一座主城',   rewardGold: 420, rewardMat: 6, rewardWish: 25 }
+    ];
+    function talkToVillager(idx = 0) {
+      const line = VILLAGER_DIALOGUES[idx % VILLAGER_DIALOGUES.length];
+      const quest = VILLAGER_QUESTS[idx % VILLAGER_QUESTS.length];
+      return { line, quest };
+    }
+    function acceptVillagerQuest(qid) {
+      if (!Array.isArray(saveData.villagerQuestsAccepted)) saveData.villagerQuestsAccepted = [];
+      if (!saveData.villagerQuestsAccepted.includes(qid)) saveData.villagerQuestsAccepted.push(qid);
+      persistSave();
+      return { ok: true, message: '已接取村民支線任務！' };
+    }
+    function completeVillagerQuest(qid) {
+      const q = VILLAGER_QUESTS.find((x) => x.id === qid);
+      if (!q) return { ok: false, message: '找不到該支線任務！' };
+      if (!Array.isArray(saveData.villagerQuestsDone)) saveData.villagerQuestsDone = [];
+      if (saveData.villagerQuestsDone.includes(qid)) return { ok: false, message: '此支線任務已完成！' };
+      saveData.villagerQuestsDone.push(qid);
+      saveData.gold += q.rewardGold;
+      saveData.materials += q.rewardMat;
+      saveData.wishCrystals = (saveData.wishCrystals || 0) + q.rewardWish;
+      persistSave();
+      return { ok: true, message: `🎉 完成「${q.name}」！獲得 +${q.rewardGold}G、+${q.rewardMat}材料、🌠+${q.rewardWish}星緣結晶！` };
+    }
+    function respawnRealmMobIfNeeded(force = false) {
+      const z = ZONES[currentZoneId];
+      if (!z || !z.isRealm) return false;
+      if (!force && (enemies.length >= 9 || Math.random() > 0.02)) return false;
+      const wl = saveData.worldLevel || 1;
+      const mHp = Math.round(z.mobHp * MONSTER_HP_MULT * getWorldHpMult(wl));
+      const mDmg = Math.round(z.mobDmg * getWorldDmgMult(wl));
+      enemies.push({
+        name: z.mobName,
+        x: Math.max(120, Math.min(z.width - 120, (player ? player.x : 1200) + (Math.random() < 0.5 ? -420 : 420))),
+        z: Z_MIN + 35 + Math.random() * 140, h: 0, vx: 0, vz: 0,
+        hp: mHp, maxHp: mHp, dmg: mDmg, color: z.mobColor, scale: 1.1,
+        cd: 50, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+        walkCycle: 0, facing: -1, aggro: false
+      });
+      return true;
+    }
     let activeRealmPortal = null;
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
@@ -1171,7 +1436,79 @@
         }
       }
       persistSave();
-      return { ok: true, results, message: `🌠 祈願完成（共 ${count} 抽）！剩餘星緣結晶：${saveData.wishCrystals}` };
+      let specialEffect = null;
+      if (count === 10) {
+        const surprises = [
+          () => { const sh = RELIC_SHARD_TYPES[Math.floor(Math.random() * RELIC_SHARD_TYPES.length)]; saveData.relicShards[sh] = (saveData.relicShards[sh] || 0) + 1; return '🧩 十抽驚喜：額外獲得 5★ 聖遺物碎片 ×1！'; },
+          () => { saveData.gold += 300; return '💰 十抽驚喜：天降金幣雨 +300G！'; },
+          () => { saveData.realmKeys = (saveData.realmKeys || 0) + 1; return '🗝️ 十抽驚喜：獲得秘境鑰匙 ×1！'; },
+          () => { saveData.awakeningStones.elite = (saveData.awakeningStones.elite || 0) + 1; return '🔵 十抽驚喜：獲得精英覺醒石 ×1！'; }
+        ];
+        specialEffect = surprises[Math.floor(Math.random() * surprises.length)]();
+        persistSave();
+      }
+      return { ok: true, results, specialEffect, message: `🌠 祈願完成（共 ${count} 抽）！剩餘星緣結晶：${saveData.wishCrystals}${specialEffect ? ' ｜ ' + specialEffect : ''}` };
+    }
+
+    // ===== 旗幟聖遺物系統（3★可買/打怪 · 4★僅Boss · 5★四碎片合成 · 最多5件 · 2/4件套裝） =====
+    const RELIC_SHARD_TYPES = ['shard_atk', 'shard_def', 'shard_spd', 'shard_crown'];
+    const RELICS = {
+      flag_atk_3:   { id: 'flag_atk_3',   name: '赤炎戰旗',   rarity: 3, set: 'banner', icon: '🚩', price: 180, atkBonus: 0.08, defBonus: 4,  spdBonus: 0.15, desc: '3★ 戰旗套｜攻 +8% 防 +4 速 +0.15' },
+      flag_def_3:   { id: 'flag_def_3',   name: '玄鐵守旗',   rarity: 3, set: 'banner', icon: '🛡️', price: 180, atkBonus: 0.03, defBonus: 10, spdBonus: 0.10, desc: '3★ 戰旗套｜攻 +3% 防 +10 速 +0.10' },
+      flag_spd_3:   { id: 'flag_spd_3',   name: '疾風令旗',   rarity: 3, set: 'banner', icon: '💨', price: 180, atkBonus: 0.05, defBonus: 3,  spdBonus: 0.35, desc: '3★ 戰旗套｜攻 +5% 防 +3 速 +0.35' },
+      flag_atk_4:   { id: 'flag_atk_4',   name: '王師裂空旗', rarity: 4, set: 'royal',  icon: '⚔️', price: 0,   atkBonus: 0.16, defBonus: 10, spdBonus: 0.30, desc: '4★ Boss專屬｜攻 +16% 防 +10 速 +0.30' },
+      flag_def_4:   { id: 'flag_def_4',   name: '不動聖壁旗', rarity: 4, set: 'royal',  icon: '🏰', price: 0,   atkBonus: 0.08, defBonus: 22, spdBonus: 0.25, desc: '4★ Boss專屬｜攻 +8% 防 +22 速 +0.25' },
+      flag_crown_5: { id: 'flag_crown_5', name: '創世皇者旗', rarity: 5, set: 'crown',  icon: '👑', price: 0,   atkBonus: 0.28, defBonus: 30, spdBonus: 0.65, desc: '5★ 四碎片合成｜攻 +28% 防 +30 速 +0.65' }
+    };
+    function buyRelic3Star(rid) {
+      const r = RELICS[rid];
+      if (!r || r.rarity !== 3) return { ok: false, message: '僅 3★ 聖遺物可於商店購買！' };
+      if (saveData.gold < r.price) return { ok: false, message: `金幣不足！需要 ${r.price}G` };
+      saveData.gold -= r.price;
+      saveData.ownedRelics.push(rid);
+      persistSave();
+      return { ok: true, message: `已購買 ${r.icon} ${r.name}！` };
+    }
+    function craftRelic5Star(rid) {
+      const r = RELICS[rid];
+      if (!r || r.rarity !== 5) return { ok: false, message: '僅 5★ 聖遺物需要碎片合成！' };
+      if (!saveData.relicShards) saveData.relicShards = { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 };
+      for (const sh of RELIC_SHARD_TYPES) {
+        if ((saveData.relicShards[sh] || 0) < 1) return { ok: false, message: '碎片不足！需集齊 4 種五星聖遺物碎片各 1 片。' };
+      }
+      for (const sh of RELIC_SHARD_TYPES) saveData.relicShards[sh] -= 1;
+      saveData.ownedRelics.push(rid);
+      persistSave();
+      return { ok: true, message: `🎉 成功合成 5★ 聖遺物 ${r.icon} ${r.name}！` };
+    }
+    function equipRelic(cid, rid) {
+      if (!RELICS[rid]) return { ok: false, message: '無效的聖遺物' };
+      if (!saveData.charRelics) saveData.charRelics = {};
+      if (!Array.isArray(saveData.charRelics[cid])) saveData.charRelics[cid] = [];
+      if (saveData.charRelics[cid].length >= 5) return { ok: false, message: '每位角色最多攜帶 5 件聖遺物！' };
+      if (!saveData.ownedRelics.includes(rid)) return { ok: false, message: '尚未擁有此聖遺物！' };
+      saveData.charRelics[cid].push(rid);
+      persistSave();
+      if (player && cid === saveData.selectedChar) { player.maxHp = getMaxHp(); }
+      return { ok: true, message: `已裝備 ${RELICS[rid].name}（${saveData.charRelics[cid].length}/5）` };
+    }
+    function getRelicBonus(cid) {
+      const list = (saveData.charRelics && saveData.charRelics[cid]) || [];
+      const res = { atkBonus: 0, defBonus: 0, spdBonus: 0, setSummary: [] };
+      const setCounts = {};
+      for (const rid of list) {
+        const r = RELICS[rid];
+        if (!r) continue;
+        res.atkBonus += r.atkBonus;
+        res.defBonus += r.defBonus;
+        res.spdBonus += r.spdBonus;
+        setCounts[r.set] = (setCounts[r.set] || 0) + 1;
+      }
+      for (const [setName, cnt] of Object.entries(setCounts)) {
+        if (cnt >= 4) { res.atkBonus += 0.18; res.defBonus += 16; res.spdBonus += 0.5; res.setSummary.push(`${setName} 4件套`); }
+        else if (cnt >= 2) { res.atkBonus += 0.08; res.defBonus += 8; res.spdBonus += 0.25; res.setSummary.push(`${setName} 2件套`); }
+      }
+      return res;
     }
 
     function spawnEliteShieldEnemy(x, z) {
@@ -1262,13 +1599,15 @@
       const t = getActiveTalent();
       const haste = player && player.hasteTimer > 0 ? 1.5 : 0;
       const pb = getPromotionBonus(saveData.selectedChar);
-      return 3.8 + haste + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0) + pb.spdBonus;
+      const rb = getRelicBonus(saveData.selectedChar);
+      return 3.8 + haste + (getCurrentCharacter().spdBonus || 0) + (BOOTS[saveData.selectedBoots]?.spd || 0) + (t ? t.spdBonus : 0) + pb.spdBonus + rb.spdBonus;
     }
     function getDefense() {
       const t = getActiveTalent();
       const chLv = getCharProgress(saveData.selectedChar).level;
       const pb = getPromotionBonus(saveData.selectedChar);
-      return 8 + Math.floor((chLv - 1) * 0.6) + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0) + pb.defBonus;
+      const rb = getRelicBonus(saveData.selectedChar);
+      return 8 + Math.floor((chLv - 1) * 0.6) + (getCurrentCharacter().defBonus || 0) + (ARMORS[saveData.selectedArmor]?.def || 0) + (t ? t.defBonus : 0) + pb.defBonus + rb.defBonus;
     }
 
     function createPlayer() {
@@ -1471,6 +1810,11 @@
         }
       }
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
+      if (zid === 'final_boss') {
+        const fbHp = Math.round(5200 * MONSTER_HP_MULT * getWorldHpMult());
+        const fbDmg = Math.round(62 * getWorldDmgMult());
+        enemies.push({ name: '終焉魔王', isBoss: true, isFinalBoss: true, x: 2600, z: Z_MID, h: 0, vx: 0, vz: 0, hp: fbHp, maxHp: fbHp, dmg: fbDmg, color: '#ef4444', scale: 1.65, cd: 45, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+      }
       if (zid === 'arena') {
         const chHp = Math.round(900 * MONSTER_HP_MULT * getWorldHpMult());
         const chDmg = Math.round(22 * getWorldDmgMult());
@@ -1530,7 +1874,8 @@
       const chLv = getCharProgress(saveData.selectedChar).level;
       const atkBuff = player && player.atkBuffTimer > 0 ? 1.35 : 1;
       const pb = getPromotionBonus(saveData.selectedChar);
-      return chMult * (1 + (chLv - 1) * 0.03) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0) + pb.atkBonus);
+      const rb = getRelicBonus(saveData.selectedChar);
+      return chMult * (1 + (chLv - 1) * 0.03) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0) + pb.atkBonus + rb.atkBonus);
     }
 
     // ===== 武技階級與重擊替換查詢（1~5 階） =====
@@ -2204,7 +2549,19 @@
       const isRealmBoss = !!(en && en.isRealmBoss);
       const isBoss = !!(en && (en.isBoss || en.name === '鬥獸場冠軍'));
       if (en && en.isElite) { saveData.eliteKills = (saveData.eliteKills || 0) + 1; trackDailyCommission('elite_kill', 1); }
-      if (isBoss || isRealmBoss) { saveData.bossKills = (saveData.bossKills || 0) + 1; trackDailyCommission('boss_kill', 1); }
+      if (isBoss || isRealmBoss) {
+        saveData.bossKills = (saveData.bossKills || 0) + 1;
+        trackDailyCommission('boss_kill', 1);
+        const r4 = Math.random() < 0.5 ? 'flag_atk_4' : 'flag_def_4';
+        saveData.ownedRelics.push(r4);
+        if (isRealmBoss) {
+          const sh = RELIC_SHARD_TYPES[Math.floor(Math.random() * RELIC_SHARD_TYPES.length)];
+          saveData.relicShards[sh] = (saveData.relicShards[sh] || 0) + 1;
+        }
+      } else if (Math.random() < 0.14) {
+        const r3 = ['flag_atk_3', 'flag_def_3', 'flag_spd_3'][Math.floor(Math.random() * 3)];
+        saveData.ownedRelics.push(r3);
+      }
       if (currentZoneId === 'wild' || currentZoneId === 'wild_mid') trackDailyCommission('wild_kill', 1);
       // 擊殺直接給予帳號/角色基礎經驗（物資與獎勵全部掉在地上需手動走去按 R/F 拾取）
       saveData.exp += isRealmBoss ? 220 : 50;
@@ -2890,6 +3247,52 @@
         grid.appendChild(card);
       });
     }
+    function openRelic() { if (appMode === 'login') return; appMode = 'relic'; document.getElementById('relicMsg').textContent = ''; renderRelic(); document.getElementById('relicOverlay').classList.remove('hidden'); }
+    function renderRelic() {
+      const cid = saveData.selectedChar;
+      const eq = (saveData.charRelics && saveData.charRelics[cid]) || [];
+      const b = getRelicBonus(cid);
+      const sh = saveData.relicShards || {};
+      document.getElementById('relicStatusBar').innerHTML = `<span>已裝備：<b>${eq.length}/5</b></span><span>套裝：<b>${b.setSummary.join('、') || '無'}</b></span><span>加成：攻+${Math.round(b.atkBonus*100)}% 防+${b.defBonus} 速+${b.spdBonus.toFixed(2)}</span><span>5★碎片：${sh.shard_atk||0}/${sh.shard_def||0}/${sh.shard_spd||0}/${sh.shard_crown||0}</span>`;
+      const grid = document.getElementById('relicGrid'); grid.innerHTML = '';
+      Object.values(RELICS).forEach((r) => {
+        const owned = saveData.ownedRelics.filter((id) => id === r.id).length;
+        const card = document.createElement('div');
+        card.className = `option-card ${r.rarity === 5 ? 'active' : ''}`;
+        const actionLabel = r.rarity === 3 ? `購買 ${r.price}G / 裝備` : (r.rarity === 5 ? '4碎片合成 / 裝備' : 'Boss掉落 / 裝備');
+        card.innerHTML = `<div class="option-title"><span>${r.icon} ${r.name} (${r.rarity}★)</span><span>持有 ${owned}</span></div><div class="option-desc">${r.desc}<br>點擊：${actionLabel}</div>`;
+        card.onclick = () => {
+          let res;
+          if (owned === 0 && r.rarity === 3) res = buyRelic3Star(r.id);
+          else if (owned === 0 && r.rarity === 5) res = craftRelic5Star(r.id);
+          else res = equipRelic(cid, r.id);
+          document.getElementById('relicMsg').style.color = res.ok ? '#4ade80' : '#f87171';
+          document.getElementById('relicMsg').textContent = res.message;
+          renderRelic();
+        };
+        grid.appendChild(card);
+      });
+    }
+    function openWorldMap() { if (appMode === 'login') return; appMode = 'worldmap'; renderWorldMap(); document.getElementById('worldMapOverlay').classList.remove('hidden'); }
+    function renderWorldMap() {
+      document.getElementById('worldMapStatusBar').innerHTML = `<span>主城：<b>${CITY_IDS.length} 座</b></span><span>低階野外：<b>${LOW_WILD_IDS.length} 個</b></span><span>高階野外：<b>${HIGH_WILD_IDS.length} 個</b></span><span>最終Boss房：<b>1 個</b></span>`;
+      const grid = document.getElementById('worldMapGrid'); grid.innerHTML = '';
+      [...CITY_IDS, ...LOW_WILD_IDS, ...HIGH_WILD_IDS, 'final_boss'].forEach((zid) => {
+        const zn = ZONES[zid];
+        if (!zn) return;
+        const card = document.createElement('div');
+        card.className = `option-card ${currentZoneId === zid ? 'active' : ''}`;
+        const tag = CITY_IDS.includes(zid) ? '主城' : (zid === 'final_boss' ? '最終Boss' : (LOW_WILD_IDS.includes(zid) ? '低階野外' : '高階野外'));
+        card.innerHTML = `<div class="option-title"><span>${zn.name}</span><span>${tag}</span></div><div class="option-desc">地圖寬度 ${zn.width}px</div>`;
+        card.onclick = () => { document.getElementById('worldMapOverlay').classList.add('hidden'); appMode = 'playing'; enterZone(zid); };
+        grid.appendChild(card);
+      });
+    }
+    document.getElementById('openWorldMapBtn').onclick = openWorldMap;
+    document.getElementById('closeWorldMapBtn').onclick = () => { document.getElementById('worldMapOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('closeVillagerBtn').onclick = () => { document.getElementById('villagerOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('openRelicBtn').onclick = openRelic;
+    document.getElementById('closeRelicBtn').onclick = () => { document.getElementById('relicOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openGachaBtn').onclick = openGacha;
     document.getElementById('closeGachaBtn').onclick = () => { document.getElementById('gachaOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('wishOneBtn').onclick = () => {
@@ -2928,8 +3331,8 @@
     window.addEventListener('keydown', (e) => {
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
-        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story') || (e.code === 'KeyL' && appMode === 'worldlevel') || (e.code === 'KeyG' && appMode === 'gacha')) {
-          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story') || (e.code === 'KeyL' && appMode === 'worldlevel') || (e.code === 'KeyG' && appMode === 'gacha') || (e.code === 'KeyV' && appMode === 'relic') || (e.code === 'KeyM' && appMode === 'worldmap')) {
+          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
@@ -2945,6 +3348,8 @@
       if (e.code === 'KeyJ') openStory();
       if (e.code === 'KeyL') openWorldLevel();
       if (e.code === 'KeyG') openGacha();
+      if (e.code === 'KeyV') openRelic();
+      if (e.code === 'KeyM') openWorldMap();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
       if (e.code === 'Digit1') switchSquadSlot(1);
@@ -3462,6 +3867,9 @@
       if (player.dashCooldown > 0) player.dashCooldown--; if (player.skCooldown > 0) player.skCooldown--;
       if (player.invincibleTimer > 0) player.invincibleTimer--; if (player.hurtTimer > 0) player.hurtTimer--;
       cameraX += (Math.max(0, Math.min(ZONES[currentZoneId].width - canvas.width, player.x - canvas.width / 2)) - cameraX) * 0.12;
+
+      // 秘境怪物自動刷新（強於野外怪）
+      respawnRealmMobIfNeeded(false);
 
       // 野外怪物上限提升至 8 隻，從 8 種普通怪隨機刷新
       if ((currentZoneId === 'wild' || currentZoneId === 'wild_mid') && enemies.length < MAX_ENEMIES_WILD && Math.random() < 0.04) {

@@ -184,8 +184,8 @@ test('3. 完成主線終章後自動強制播放約 30 秒 (1800 幀) 結局過�
   const { html, G, stepFrames } = loadGameHarness();
   assert.ok(!html.includes('skipEndingBtn'), '30 秒結局動畫不應提供跳過按鈕');
 
-  // 設為終章已接受狀態
-  G.saveData.storyChapter = 4;
+  // 設為終章已接受狀態（15 章終章 index = 14）
+  G.saveData.storyChapter = 14;
   G.saveData.storyAccepted = true;
   G.enterZone('realm_magma');
   G.appMode = 'playing';

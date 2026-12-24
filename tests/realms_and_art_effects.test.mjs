@@ -194,7 +194,7 @@ function loadGameHarness() {
 
 test('1. 定義 3 座高難度秘境（Boss 強於鬥獸場冠軍），且除主城外每個地圖隨機刷新秘境傳送門', () => {
   const { G } = loadGameHarness();
-  assert.ok(Array.isArray(G.REALM_IDS) && G.REALM_IDS.length === 3, '應剛好定義 3 座秘境');
+  assert.ok(Array.isArray(G.REALM_IDS) && G.REALM_IDS.length >= 6, '應定義至少 6 座高難度秘境');
 
   // 取得鬥獸場冠軍強度基準
   G.enterZone('arena');
