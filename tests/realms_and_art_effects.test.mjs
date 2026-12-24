@@ -261,7 +261,7 @@ test('3. 全部 11 把武器 × 5 本秘籍（共 55 個武技）皆定義獨立
       assert.ok(eff && eff.kind && eff.desc, `武技「${artName}」必須定義獨立的 kind 與 desc 特色效果`);
     }
   }
-  assert.equal(totalArts, 55, '11 把武器 × 5 本秘籍應剛好有 55 個武技');
+  assert.ok(totalArts >= 55, '武技總數應至少 55 個（含新增武器武技，目前共 ' + totalArts + ' 個）');
 });
 
 test('4. 特色動作實測：迴馬槍（瞬間來回雙向突刺）與追風箭（自動追蹤鎖敵）與全 55 武技渲染無錯誤', () => {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.0 — 7 Cities, 15 Wilds, Final Boss, Ambush Event & Villager Quests</title>
+  <title>Stickman World v7.1 — Compact Menu, Scythe/Dagger/Throwing, Gadgets & Ambient NPCs</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,24 +70,13 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.0 — 7 Cities, 15 Wilds, Final Boss, Ambush Event & Villager Quests</h1>
+    <h1>Stickman World v7.1 — Compact Menu, Scythe/Dagger/Throwing, Gadgets & Ambient NPCs</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
-      <button class="zone-btn" style="background:#0e7490;border-color:#67e8f9;color:#fff;" id="openWorldMapBtn">🗺️ 世界地圖 (M)</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
       <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
       <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
-      <button class="zone-btn" style="background:#b45309;border-color:#fde047;color:#fff;" id="openStoryBtn">📖 主線劇情 (J)</button>
-      <button class="zone-btn" style="background:#7e22ce;border-color:#e9d5ff;color:#fff;" id="openGachaBtn">🌠 星緣抽卡 (G)</button>
-      <button class="zone-btn" style="background:#be185d;border-color:#fbcfe8;color:#fff;" id="openRelicBtn">🚩 聖遺物 (V)</button>
-      <button class="zone-btn" style="background:#0f766e;border-color:#5eead4;color:#fff;" id="openWorldLevelBtn">🌍 世界/轉職 (L)</button>
-      <button class="zone-btn" style="background:#a21caf;border-color:#f0abfc;color:#fff;" id="openDailyBtn">📋 每日委託</button>
-      <button class="zone-btn btn-amber" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
-      <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;" id="openTalentBtn">✨ 天賦 (T)</button>
-      <button class="zone-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;" id="openBagBtn">🎒 物資背包 (B)</button>
-      <button class="zone-btn" style="background:#4f46e5;border-color:#a5b4fc;color:#fff;" id="openUpgradeBtn">⬆️ 升級突破 (U)</button>
-      <button class="zone-btn btn-green" id="openMinigameBtn">🎮 小遊戲</button>
-      <button class="zone-btn btn-purple" id="openProfileBtn">👤 裝備/武技 (C)</button>
+      <button class="zone-btn btn-purple" id="openMainMenuBtn">☰ 功能選單</button>
     </div>
   </div>
 
@@ -97,15 +86,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.0</h2>
+        <h2>🌍 火柴人修仙大世界 v7.1</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>大世界完全體（新，按 <kbd>M</kbd>）</b>：<b>7 座主城</b>（各具特色商人）＋ <b>10 個低階野外</b> ＋ <b>5 個高階野外</b> ＋ <b>最終 Boss 房（終焉魔王）</b>！<br>
-          • <b>突發事件「主角遇襲」（新）</b>：遇襲時有 <b>友軍軍隊</b> 協防，須守護主角 <b>磨損度 (0~100)</b> 並擊退襲擊者領取豐厚獎勵！<br>
-          • <b>村民閒聊與支線任務（新）</b>：城中村民可閒聊互動，部分村民對話後可接取豐厚獎勵的支線任務！
+          • <b>頂部極簡選單（新）</b>：主線劇情、世界轉職與每日委託已整合進 <b>👑 村長</b> 對話框；其餘功能皆收納至 <b>「☰ 功能選單」</b>！<br>
+          • <b>新武器與小道具（新）</b>：新增 <b>鐮刀、匕首、投擲物</b> 共 6 把武器，以及煙霧彈、幸運護符、傳送卷軸、磨刀石、能量糖果 5 種小道具！<br>
+          • <b>熱鬧街景 &amp; 聖遺物升級（新）</b>：新增 12 位純觀賞氛圍 NPC，移除主角遇襲與小遊戲；聖遺物支援 <b>5 槽位顯示與一鍵卸下</b>！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -189,17 +178,24 @@
       </div>
     </div>
 
-    <!-- 🎮 小遊戲 -->
-    <div id="minigameOverlay" class="overlay hidden">
-      <div class="panel" style="text-align:center;">
-        <h2>🎮 靈力反應小遊戲（賺金幣與材料）</h2>
-        <p style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">連續命中 5 次發光目標即可獲得 <b>+150G ＋ 鍛造材料 +3</b>！</p>
-        <div id="mgStage" style="position:relative;height:200px;background:#0f172a;border:1px solid #38bdf8;border-radius:10px;margin-bottom:10px;overflow:hidden;">
-          <button id="mgTarget" style="position:absolute;width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:#facc15;color:#0f172a;font-weight:bold;cursor:pointer;display:none;">點我</button>
+    <!-- ☰ 統一功能選單（平時頂部僅 1 顆按鈕） -->
+    <div id="mainMenuOverlay" class="overlay hidden">
+      <div class="panel panel-wide">
+        <h2>☰ 功能選單（主線／世界轉職／每日委託請找主城 👑 村長）</h2>
+        <div class="option-grid">
+          <button class="zone-btn" style="background:#0e7490;border-color:#67e8f9;color:#fff;padding:10px;" id="openWorldMapBtn">🗺️ 世界地圖 (M)</button>
+          <button class="zone-btn" style="background:#7e22ce;border-color:#e9d5ff;color:#fff;padding:10px;" id="openGachaBtn">🌠 星緣抽卡 (G)</button>
+          <button class="zone-btn" style="background:#be185d;border-color:#fbcfe8;color:#fff;padding:10px;" id="openRelicBtn">🚩 旗幟聖遺物 (V)</button>
+          <button class="zone-btn btn-amber" style="padding:10px;" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
+          <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;padding:10px;" id="openTalentBtn">✨ 天賦覺醒 (T)</button>
+          <button class="zone-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;padding:10px;" id="openBagBtn">🎒 物資背包 (B)</button>
+          <button class="zone-btn" style="background:#4f46e5;border-color:#a5b4fc;color:#fff;padding:10px;" id="openUpgradeBtn">⬆️ 升級突破 (U)</button>
+          <button class="zone-btn btn-purple" style="padding:10px;" id="openProfileBtn">👤 裝備/武技 (C)</button>
+          <button class="zone-btn" style="background:#b45309;border-color:#fde047;color:#fff;padding:10px;" id="openStoryBtn">📖 主線劇情 (J)</button>
+          <button class="zone-btn" style="background:#0f766e;border-color:#5eead4;color:#fff;padding:10px;" id="openWorldLevelBtn">🌍 世界/轉職 (L)</button>
+          <button class="zone-btn" style="background:#a21caf;border-color:#f0abfc;color:#fff;padding:10px;" id="openDailyBtn">📋 每日委託</button>
         </div>
-        <div class="msg" id="mgMsg">準備好了嗎？</div>
-        <button id="mgStartBtn" class="btn btn-gold">開始挑戰</button>
-        <button id="closeMgBtn" class="btn btn-secondary">關閉小遊戲</button>
+        <button id="closeMainMenuBtn" class="btn btn-secondary">關閉選單 (Esc)</button>
       </div>
     </div>
 
@@ -391,6 +387,12 @@
       exp_scroll:       { id: 'exp_scroll',       name: '靈力經驗書', icon: '📜', sellPrice: 60,  usable: true,  desc: '使用為當前角色 +120 經驗｜可販賣 60G' },
       atk_elixir:       { id: 'atk_elixir',       name: '狂暴戰丹',   icon: '🧪', sellPrice: 80,  usable: true,  desc: '使用 8 秒內攻擊力 +35%｜可販賣 80G' },
       break_core:       { id: 'break_core',       name: '破界突破核', icon: '💠', sellPrice: 150, usable: false, desc: '所有角色每 20 級突破通用核心材料｜可販賣 150G' },
+      // 新增小道具 (Gadgets)
+      smoke_bomb:       { id: 'smoke_bomb',       name: '煙霧彈',     icon: '💨', sellPrice: 35,  usable: true,  desc: '使用獲得 3 秒無敵隱身＋加速｜可販賣 35G' },
+      lucky_charm:      { id: 'lucky_charm',      name: '幸運護符',   icon: '🍀', sellPrice: 55,  usable: true,  desc: '使用立即獲得 +100G 幸運賞金｜可販賣 55G' },
+      recall_scroll:    { id: 'recall_scroll',    name: '傳送卷軸',   icon: '🌀', sellPrice: 45,  usable: true,  desc: '使用立即安全返回繁華主城｜可販賣 45G' },
+      whetstone:        { id: 'whetstone',        name: '磨刀石',     icon: '🪨', sellPrice: 40,  usable: true,  desc: '使用 10 秒內武器攻擊力大幅提升｜可販賣 40G' },
+      energy_candy:     { id: 'energy_candy',     name: '能量糖果',   icon: '🍬', sellPrice: 30,  usable: true,  desc: '使用立即回滿體力＋大招能量 +40｜可販賣 30G' },
       // 炎魔熔窟 (realm_magma) 專屬突破材料
       mat_warrior:      { id: 'mat_warrior',      name: '熾鐵劍紋',   icon: '🔥', sellPrice: 180, usable: false, sourceRealm: 'realm_magma',   desc: '戰士專屬突破材料｜掉落：炎魔熔窟' },
       mat_berserker:    { id: 'mat_berserker',    name: '狂血炎晶',   icon: '🩸', sellPrice: 180, usable: false, sourceRealm: 'realm_magma',   desc: '狂戰士專屬突破材料｜掉落：炎魔熔窟' },
@@ -609,7 +611,14 @@
       froststaff:  { id: 'froststaff',  category: 'catalyst', name: '寒冰法杖',   icon: '❄️', type: 'ranged', color: '#67e8f9', dmg: 38, range: 500, cd: 13, matCost: 3, buyPrice: 230, trait: 'freeze', traitLabel: '❄️ 冰封凍結', desc: '命中將怪物【冰封】2秒無法移動攻擊', arts: ['冰錐術', '霜凍環', '極冰刺', '暴風雪', '冰河世紀'] },
       // 弓箭 (2)
       bow:         { id: 'bow',         category: 'bow',      name: '三連長弓',   icon: '🏹', type: 'ranged', color: '#4ade80', dmg: 32, range: 540, cd: 12, matCost: 3, buyPrice: 0,   trait: null,     traitLabel: '',            desc: '靈巧四段連射｜長按蓄力貫穿狙擊箭', arts: ['連珠箭', '穿楊箭', '扇形箭雨', '追風箭', '萬箭齊發'] },
-      crossbow:    { id: 'crossbow',    category: 'bow',      name: '連發重弩',   icon: '🎯', type: 'ranged', color: '#86efac', dmg: 38, range: 580, cd: 10, matCost: 4, buyPrice: 260, trait: null,     traitLabel: '',            desc: '高速重弩連發｜高威貫穿重箭',     arts: ['速弩', '穿透矢', '三連矢', '爆裂弩', '箭雨風暴'] }
+      crossbow:    { id: 'crossbow',    category: 'bow',      name: '連發重弩',   icon: '🎯', type: 'ranged', color: '#86efac', dmg: 38, range: 580, cd: 10, matCost: 4, buyPrice: 260, trait: null,     traitLabel: '',            desc: '高速重弩連發｜高威貫穿重箭',     arts: ['速弩', '穿透矢', '三連矢', '爆裂弩', '箭雨風暴'] },
+      // 新增：鐮刀 (scythe)、匕首 (dagger)、投擲物 (throwing)
+      scythe_reaper: { id: 'scythe_reaper', subType: 'scythe',   category: 'claymore', name: '死神鐮刀',   icon: '💀', type: 'melee',  color: '#e879f9', dmg: 60, range: 195, cd: 15, matCost: 4, buyPrice: 290, trait: 'burn',   traitLabel: '🔥 魂火灼燒', desc: '【鐮刀】大範圍死神收割橫掃', arts: ['鉤鐮斬', '收割波', '魂火旋風', '死神審判', '冥界大收割'] },
+      scythe_moon:   { id: 'scythe_moon',   subType: 'scythe',   category: 'claymore', name: '幽影月鐮',   icon: '🌙', type: 'melee',  color: '#c084fc', dmg: 56, range: 190, cd: 14, matCost: 4, buyPrice: 270, trait: 'freeze', traitLabel: '❄️ 月華冰封', desc: '【鐮刀】月牙揮砍附帶冰霜減速', arts: ['月牙弧', '寒月斬', '雙月旋舞', '月蝕裂空', '永夜月葬'] },
+      dagger_steel:  { id: 'dagger_steel',  subType: 'dagger',   category: 'sword',    name: '精鋼匕首',   icon: '🔪', type: 'melee',  color: '#cbd5e1', dmg: 34, range: 112, cd: 7,  matCost: 2, buyPrice: 150, trait: null,     traitLabel: '',            desc: '【匕首】超高速突刺連刃', arts: ['疾刺', '反手劃', '連環捅', '影步刺殺', '千刃亂舞'] },
+      dagger_night:  { id: 'dagger_night',  subType: 'dagger',   category: 'sword',    name: '暗夜雙匕',   icon: '🗡️', type: 'melee',  color: '#a855f7', dmg: 40, range: 118, cd: 7,  matCost: 3, buyPrice: 240, trait: 'shock',  traitLabel: '⚡ 毒電麻痺', desc: '【匕首】雙匕閃現高頻連擊', arts: ['暗刺', '毒刃劃', '瞬步雙割', '夜襲絕殺', '幽影滅魂'] },
+      shuriken_gale: { id: 'shuriken_gale', subType: 'throwing', category: 'bow',      name: '疾風手裡劍', icon: '🌀', type: 'ranged', color: '#38bdf8', dmg: 30, range: 520, cd: 8,  matCost: 2, buyPrice: 180, trait: null,     traitLabel: '',            desc: '【投擲物】高速多發迴旋飛鏢', arts: ['飛鏢', '雙連擲', '十字鏢陣', '疾風迴旋', '八方手裡劍'] },
+      kunai_frost:   { id: 'kunai_frost',   subType: 'throwing', category: 'bow',      name: '寒霜飛刀',   icon: '❄️', type: 'ranged', color: '#67e8f9', dmg: 36, range: 540, cd: 9,  matCost: 3, buyPrice: 250, trait: 'freeze', traitLabel: '❄️ 霜刀凍結', desc: '【投擲物】附帶冰封效果的飛刀', arts: ['投刀', '三連飛刀', '扇形飛刀', '冰刃風暴', '萬刀齊發'] }
     };
 
     const ARMORS = { none: { id: 'none', name: '無盔甲', def: 0, hp: 0, price: 0 }, iron: { id: 'iron', name: '鐵甲', def: 12, hp: 90, price: 120 }, dragon: { id: 'dragon', name: '龍鱗甲', def: 26, hp: 220, price: 320 } };
@@ -803,7 +812,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v70_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v71_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -832,6 +841,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v70_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v69_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v68_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v67_${currentAccount.toLowerCase()}`)
@@ -1071,60 +1081,21 @@
       npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
     };
 
-    // ===== 突發事件「主角遇襲」與友軍軍隊協防 =====
-    let ambushEvent = null;
-    let allies = [];
-    function triggerAmbushEvent() {
-      const wl = saveData.worldLevel || 1;
-      ambushEvent = { active: true, wear: 100, maxWear: 100, totalEnemies: 4 };
-      allies = [
-        { name: '王國衛兵·甲', x: (player ? player.x : 520) - 90, z: Z_MID - 24, color: '#38bdf8', cd: 20 },
-        { name: '王國衛兵·乙', x: (player ? player.x : 520) + 90, z: Z_MID + 24, color: '#4ade80', cd: 25 },
-        { name: '禁衛弓兵',   x: (player ? player.x : 520) - 140, z: Z_MID + 12, color: '#fde047', cd: 30 }
-      ];
-      for (let i = 0; i < 4; i++) {
-        const hp = Math.round(260 * MONSTER_HP_MULT * getWorldHpMult(wl));
-        enemies.push({
-          name: '暗殺襲擊者', isAmbushEnemy: true,
-          x: Math.max(120, Math.min(ZONES[currentZoneId].width - 120, (player ? player.x : 520) + (i % 2 === 0 ? -360 : 360) + i * 35)),
-          z: Z_MIN + 40 + (i % 3) * 50, h: 0, vx: 0, vz: 0,
-          hp, maxHp: hp, dmg: Math.round(16 * getWorldDmgMult(wl)), color: '#ef4444', scale: 1.08,
-          cd: 45, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
-          walkCycle: 0, facing: -1, aggro: true
-        });
-      }
-      if (player) addText(player.x, player.z - 135, '🚨 突發事件：主角遇襲！友軍已前來協防！', '#ef4444');
-      return ambushEvent;
-    }
-    function resolveAmbushWear(loss) {
-      if (!ambushEvent || !ambushEvent.active) return 'inactive';
-      ambushEvent.wear = Math.max(0, ambushEvent.wear - loss);
-      if (ambushEvent.wear <= 0) {
-        ambushEvent.active = false;
-        allies = [];
-        ambushEvent = null;
-        enterZone('village');
-        return 'failed';
-      }
-      return 'active';
-    }
-    function checkAmbushVictory() {
-      if (!ambushEvent || !ambushEvent.active) return false;
-      const alive = enemies.some((e) => e.isAmbushEnemy && e.hp > 0);
-      if (!alive) {
-        ambushEvent = null;
-        allies = [];
-        saveData.gold += 500;
-        saveData.materials += 6;
-        saveData.wishCrystals = (saveData.wishCrystals || 0) + 20;
-        if (!saveData.inventory) saveData.inventory = {};
-        saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1;
-        persistSave();
-        if (player) addText(player.x, player.z - 135, '🎉 成功擊退遇襲者！+500G +6材料 +20星緣結晶 +破界核', '#4ade80');
-        return true;
-      }
-      return false;
-    }
+    // ===== 純觀賞裝飾性 NPC（無須任何功能，營造繁華長街氛圍） =====
+    const DECORATIVE_NPCS = [
+      { name: '說書人',   x: 520,  z: 492, color: '#fde047', icon: '📖' },
+      { name: '賣花少女', x: 1120, z: 518, color: '#f472b6', icon: '🌸' },
+      { name: '茶館小二', x: 1480, z: 495, color: '#fb923c', icon: '🍵' },
+      { name: '燈籠匠',   x: 2050, z: 526, color: '#ef4444', icon: '🏮' },
+      { name: '下棋老翁', x: 2480, z: 490, color: '#cbd5e1', icon: '♟️' },
+      { name: '街頭樂師', x: 3080, z: 520, color: '#38bdf8', icon: '🎵' },
+      { name: '鐵匠學徒', x: 3560, z: 494, color: '#f59e0b', icon: '🔧' },
+      { name: '流浪畫師', x: 4120, z: 528, color: '#c084fc', icon: '🎨' },
+      { name: '糖葫蘆翁', x: 4520, z: 492, color: '#fb7185', icon: '🍡' },
+      { name: '巡街書生', x: 5240, z: 522, color: '#4ade80', icon: '📜' },
+      { name: '雜耍藝人', x: 6020, z: 498, color: '#facc15', icon: '🎪' },
+      { name: '賞月旅人', x: 6780, z: 525, color: '#67e8f9', icon: '🌙' }
+    ];
 
     // ===== 城中村民閒聊與支線任務 =====
     const VILLAGER_DIALOGUES = [
@@ -1492,6 +1463,14 @@
       if (player && cid === saveData.selectedChar) { player.maxHp = getMaxHp(); }
       return { ok: true, message: `已裝備 ${RELICS[rid].name}（${saveData.charRelics[cid].length}/5）` };
     }
+    function unequipRelic(cid, index) {
+      if (!saveData.charRelics || !Array.isArray(saveData.charRelics[cid])) return { ok: false, message: '尚未裝備任何聖遺物' };
+      if (index < 0 || index >= saveData.charRelics[cid].length) return { ok: false, message: '無效的聖遺物欄位' };
+      const [removed] = saveData.charRelics[cid].splice(index, 1);
+      persistSave();
+      if (player && cid === saveData.selectedChar) { player.maxHp = getMaxHp(); }
+      return { ok: true, message: `已卸下 ${RELICS[removed]?.name || removed}` };
+    }
     function getRelicBonus(cid) {
       const list = (saveData.charRelics && saveData.charRelics[cid]) || [];
       const res = { atkBonus: 0, defBonus: 0, spdBonus: 0, setSummary: [] };
@@ -1593,7 +1572,7 @@
       const t = getActiveTalent();
       const chLv = getCharProgress(saveData.selectedChar).level;
       const pb = getPromotionBonus(saveData.selectedChar);
-      return 240 + (chLv - 1) * 14 + (saveData.level - 1) * 6 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0) + pb.hpBonus;
+      return 240 + (chLv - 1) * 26 + (saveData.level - 1) * 10 + (getCurrentCharacter().hpBonus || 0) + (ARMORS[saveData.selectedArmor]?.hp || 0) + (t ? t.hpBonus : 0) + pb.hpBonus;
     }
     function getSpeed() {
       const t = getActiveTalent();
@@ -1669,6 +1648,23 @@
       } else if (itemId === 'atk_elixir' && player) {
         player.atkBuffTimer = 480;
         addText(player.x, player.z - 115, '🧪 狂暴狀態：攻擊力 +35%（8秒）！', '#fb923c');
+      } else if (itemId === 'smoke_bomb' && player) {
+        player.invincibleTimer = Math.max(player.invincibleTimer, 180);
+        player.hasteTimer = Math.max(player.hasteTimer, 180);
+        addText(player.x, player.z - 115, '💨 煙霧彈：無敵隱身＋加速 3 秒！', '#cbd5e1');
+      } else if (itemId === 'lucky_charm') {
+        saveData.gold += 100;
+        if (player) addText(player.x, player.z - 115, '🍀 幸運護符：+100G 幸運賞金！', '#4ade80');
+      } else if (itemId === 'recall_scroll') {
+        enterZone('village');
+        if (player) addText(player.x, player.z - 115, '🌀 傳送卷軸：已返回主城！', '#38bdf8');
+      } else if (itemId === 'whetstone' && player) {
+        player.atkBuffTimer = Math.max(player.atkBuffTimer, 600);
+        addText(player.x, player.z - 115, '🪨 磨刀石：武器鋒利度大幅提升（10秒）！', '#fde047');
+      } else if (itemId === 'energy_candy' && player) {
+        player.stamina = player.maxStamina;
+        player.ult = Math.min(100, (player.ult || 0) + 40);
+        addText(player.x, player.z - 115, '🍬 能量糖果：體力回滿＋大招 +40！', '#f472b6');
       }
       persistSave();
       return true;
@@ -1875,7 +1871,7 @@
       const atkBuff = player && player.atkBuffTimer > 0 ? 1.35 : 1;
       const pb = getPromotionBonus(saveData.selectedChar);
       const rb = getRelicBonus(saveData.selectedChar);
-      return chMult * (1 + (chLv - 1) * 0.03) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0) + pb.atkBonus + rb.atkBonus);
+      return chMult * (1 + (chLv - 1) * 0.12) * atkBuff * (isMythic ? 1.35 : 1) * (1 + (t ? t.atkBonus : 0) + pb.atkBonus + rb.atkBonus);
     }
 
     // ===== 武技階級與重擊替換查詢（1~5 階） =====
@@ -2175,6 +2171,15 @@
       '爆裂弩':   { kind: 'explosive_bolt', desc: '命中目標點引爆衝擊波' },
       '箭雨風暴': { kind: 'crossbow_storm', desc: '7 發扇形貫穿弩箭風暴' }
     };
+    // 為 v7.1 新增武器（鐮刀／匕首／投擲物）的武技補上專屬特色效果
+    Object.values(WEAPONS).forEach((wp) => {
+      (wp.arts || []).forEach((artName) => {
+        if (!ART_EFFECTS[artName]) {
+          const kind = wp.subType === 'scythe' ? 'crescent_burst' : (wp.subType === 'dagger' ? 'blink_backstab' : 'fan_volley');
+          ART_EFFECTS[artName] = { kind, desc: `【${wp.name}】專屬武技：${artName}` };
+        }
+      });
+    });
 
     function executeArtSpecialEffect(art, wp, aimAngle, dmg, startX, startY) {
       const eff = ART_EFFECTS[art.name];
@@ -3070,6 +3075,16 @@
         cView.innerHTML = `<div class="option-title"><span>📖 查看委託詳情</span><span>4 項</span></div><div class="option-desc">開啟每日委託面板追蹤各項目標進度</div>`;
         cView.onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); openDaily(); };
         grid.appendChild(cView);
+        const cStory = document.createElement('div');
+        cStory.className = 'option-card';
+        cStory.innerHTML = `<div class="option-title"><span>📜 主線劇情 (J)</span><span>第 ${(saveData.storyChapter || 0) + 1} 章</span></div><div class="option-desc">開啟 15 章史詩主線與接取任務</div>`;
+        cStory.onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); openStory(); };
+        grid.appendChild(cStory);
+        const cWorld = document.createElement('div');
+        cWorld.className = 'option-card';
+        cWorld.innerHTML = `<div class="option-title"><span>🌍 世界等級與轉職 (L)</span><span>WL${saveData.worldLevel || 1}</span></div><div class="option-desc">升階世界等級與選擇職業轉職分支</div>`;
+        cWorld.onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); openWorldLevel(); };
+        grid.appendChild(cWorld);
       }
       document.getElementById('npcOverlay').classList.remove('hidden');
     }
@@ -3155,10 +3170,7 @@
       });
     }
 
-    let mgHits = 0; const mgTarget = document.getElementById('mgTarget'), mgStage = document.getElementById('mgStage');
-    function moveMgTarget() { mgTarget.style.left = Math.random() * (mgStage.clientWidth - 56) + 'px'; mgTarget.style.top = Math.random() * (mgStage.clientHeight - 56) + 'px'; }
-    document.getElementById('mgStartBtn').onclick = () => { mgHits = 0; mgTarget.style.display = 'block'; moveMgTarget(); document.getElementById('mgMsg').textContent = '已命中：0 / 5'; };
-    mgTarget.onclick = () => { mgHits++; if (mgHits >= 5) { mgTarget.style.display = 'none'; saveData.gold += 150; saveData.materials += 3; persistSave(); document.getElementById('mgMsg').textContent = '🎉 挑戰成功！+150G +3材料！'; } else { moveMgTarget(); document.getElementById('mgMsg').textContent = `已命中：${mgHits} / 5`; } };
+
 
     document.getElementById('loginBtn').onclick = () => { loadAccount(document.getElementById('accountInput').value); document.getElementById('loginOverlay').classList.add('hidden'); appMode = 'playing'; enterZone('village'); };
     document.getElementById('resultVillageBtn').onclick = () => enterZone('village');
@@ -3253,8 +3265,20 @@
       const eq = (saveData.charRelics && saveData.charRelics[cid]) || [];
       const b = getRelicBonus(cid);
       const sh = saveData.relicShards || {};
-      document.getElementById('relicStatusBar').innerHTML = `<span>已裝備：<b>${eq.length}/5</b></span><span>套裝：<b>${b.setSummary.join('、') || '無'}</b></span><span>加成：攻+${Math.round(b.atkBonus*100)}% 防+${b.defBonus} 速+${b.spdBonus.toFixed(2)}</span><span>5★碎片：${sh.shard_atk||0}/${sh.shard_def||0}/${sh.shard_spd||0}/${sh.shard_crown||0}</span>`;
+      document.getElementById('relicStatusBar').innerHTML = `<span>已裝備：<b>${eq.length}/5</b>（點擊下方已裝欄位卸下）</span><span>套裝：<b>${b.setSummary.join('、') || '無'}</b></span><span>加成：攻+${Math.round(b.atkBonus*100)}% 防+${b.defBonus} 速+${b.spdBonus.toFixed(2)}</span><span>5★碎片：${sh.shard_atk||0}/${sh.shard_def||0}/${sh.shard_spd||0}/${sh.shard_crown||0}</span>`;
       const grid = document.getElementById('relicGrid'); grid.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const rid = eq[i];
+        const slot = document.createElement('div');
+        slot.className = `option-card ${rid ? 'active' : ''}`;
+        if (rid && RELICS[rid]) {
+          slot.innerHTML = `<div class="option-title"><span>槽位 ${i + 1}：${RELICS[rid].icon} ${RELICS[rid].name}</span><span>點擊卸下</span></div><div class="option-desc">${RELICS[rid].desc}</div>`;
+          slot.onclick = () => { const res = unequipRelic(cid, i); document.getElementById('relicMsg').textContent = res.message; renderRelic(); };
+        } else {
+          slot.innerHTML = `<div class="option-title"><span>槽位 ${i + 1}：空</span><span>—</span></div><div class="option-desc">從下方點擊聖遺物裝備</div>`;
+        }
+        grid.appendChild(slot);
+      }
       Object.values(RELICS).forEach((r) => {
         const owned = saveData.ownedRelics.filter((id) => id === r.id).length;
         const card = document.createElement('div');
@@ -3288,7 +3312,9 @@
         grid.appendChild(card);
       });
     }
-    document.getElementById('openWorldMapBtn').onclick = openWorldMap;
+    document.getElementById('openMainMenuBtn').onclick = () => { if (appMode === 'login') return; appMode = 'menu'; document.getElementById('mainMenuOverlay').classList.remove('hidden'); };
+    document.getElementById('closeMainMenuBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('openWorldMapBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openWorldMap(); };
     document.getElementById('closeWorldMapBtn').onclick = () => { document.getElementById('worldMapOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeVillagerBtn').onclick = () => { document.getElementById('villagerOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openRelicBtn').onclick = openRelic;
@@ -3321,8 +3347,6 @@
     document.getElementById('closeUpgradeBtn').onclick = () => { document.getElementById('upgradeOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeCraftBtn').onclick = () => { document.getElementById('craftOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeNpcBtn').onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); appMode = 'playing'; };
-    document.getElementById('openMinigameBtn').onclick = () => { appMode = 'mg'; document.getElementById('minigameOverlay').classList.remove('hidden'); };
-    document.getElementById('closeMgBtn').onclick = () => { document.getElementById('minigameOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openProfileBtn').onclick = openProfile;
     document.getElementById('closeProfileBtn').onclick = () => { document.getElementById('profileOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.onclick = () => { if (appMode !== 'login') enterZone(b.dataset.zone); });
@@ -3332,7 +3356,7 @@
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
         if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story') || (e.code === 'KeyL' && appMode === 'worldlevel') || (e.code === 'KeyG' && appMode === 'gacha') || (e.code === 'KeyV' && appMode === 'relic') || (e.code === 'KeyM' && appMode === 'worldmap')) {
-          ['craftOverlay','profileOverlay','npcOverlay','minigameOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+          ['craftOverlay','profileOverlay','npcOverlay','mainMenuOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
@@ -4552,6 +4576,25 @@
         }
       }
       ctx.restore();
+
+      // 純觀賞裝飾性 NPC（無功能要求，豐富長街氛圍）
+      for (const dn of DECORATIVE_NPCS) {
+        if (dn.x < minVis || dn.x > maxVis) continue;
+        const bob = Math.sin(worldTime * 0.05 + dn.x * 0.01) * 2;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.ellipse(dn.x, dn.z + 2, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = dn.color; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(dn.x, dn.z - 46 - bob, 6, 0, Math.PI * 2);
+        ctx.moveTo(dn.x, dn.z - 40 - bob); ctx.lineTo(dn.x, dn.z - 18 - bob);
+        ctx.moveTo(dn.x, dn.z - 18 - bob); ctx.lineTo(dn.x - 6, dn.z);
+        ctx.moveTo(dn.x, dn.z - 18 - bob); ctx.lineTo(dn.x + 6, dn.z);
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${dn.icon} ${dn.name}`, dn.x, dn.z - 60 - bob);
+        ctx.restore();
+      }
 
       // 動態漫步的繁華街景行人 NPC
       for (const tp of townspeople) {

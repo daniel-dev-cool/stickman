@@ -90,7 +90,7 @@ function loadGameHarness() {
       get enemies() { return enemies; },
       get saveData() { return saveData; },
       get currentZoneId() { return currentZoneId; },
-      triggerAmbushEvent, resolveAmbushWear, checkAmbushVictory,
+      get triggerAmbushEvent() { return typeof triggerAmbushEvent === 'function' ? triggerAmbushEvent : null; },
       talkToVillager, acceptVillagerQuest, completeVillagerQuest,
       loadAccount, enterZone, draw, update,
       setAppMode: (m) => { appMode = m; },
@@ -124,33 +124,9 @@ test('v7.0: 7 main cities with distinct merchants, 10 low-tier wilds, 5 high-tie
   assert.doesNotThrow(() => G.draw());
 });
 
-test('v7.0: protagonist ambush event spawns allied soldiers, tracks wear (0-100), rewards victory, fails at 0 wear', () => {
+test('v7.0->v7.1: ambush event removed per user request', () => {
   const { G } = loadGameHarness();
-  G.loadAccount('AmbushHero');
-  G.setAppMode('playing');
-  G.enterZone('wild');
-
-  G.triggerAmbushEvent();
-  assert.ok(G.ambushEvent && G.ambushEvent.active, 'ambushEvent should be active');
-  assert.equal(G.ambushEvent.wear, 100, 'wear should start at 100');
-  assert.ok(G.allies.length >= 2, 'allied army soldiers should spawn to assist');
-  assert.ok(G.enemies.some((e) => e.isAmbushEnemy), 'ambush enemies should spawn');
-
-  // Victory path: clear all ambush enemies -> rewards granted
-  const goldBefore = G.saveData.gold;
-  for (const e of G.enemies) {
-    if (e.isAmbushEnemy) e.hp = 0;
-  }
-  const winRes = G.checkAmbushVictory();
-  assert.equal(winRes, true);
-  assert.ok(G.saveData.gold > goldBefore, 'clearing ambush should award gold');
-
-  // Failure path: wear drops to 0 -> fails and returns to village
-  G.enterZone('wild');
-  G.triggerAmbushEvent();
-  const failRes = G.resolveAmbushWear(120);
-  assert.equal(failRes, 'failed');
-  assert.equal(G.currentZoneId, 'village', 'wear reaching 0 should fail ambush and return to village');
+  assert.equal(G.triggerAmbushEvent, null, 'triggerAmbushEvent should remain removed in v7.1+');
 });
 
 test('v7.0: villagers offer idle chatter, side quests can be accepted after chatting and completed for rewards', () => {
