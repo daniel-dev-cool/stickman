@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.4 — Dual-Element Reactions, Off-Field Summons, SFX & City Landmarks</title>
+  <title>Stickman World v7.5 — Hero Off-Field/Buff Skills & Genshin-Style Character Page</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.4 — Dual-Element Reactions, Off-Field Summons, SFX & City Landmarks</h1>
+    <h1>Stickman World v7.5 — Hero Off-Field/Buff Skills & Genshin-Style Character Page</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -86,15 +86,14 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.4</h2>
+        <h2>🌍 火柴人修仙大世界 v7.5</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>雙元素反應（新）</b>：須先掛載第 1 種元素（火／冰／雷），再用第 2 種不同元素擊中才觸發 <b>融化 / 超載 / 超導</b>！<br>
-          • <b>脫手召喚物技能（新，按 <kbd>Z</kbd>）</b>：有限血量召喚物（<b>高傷害主力</b>）＋ 無限血量召喚物（<b>定期幫怪掛元素</b>）！<br>
-          • <b>體驗升級（新）</b>：<b>Web Audio 合成音效</b>、<b>存檔匯出/匯入碼</b>、<b>6 座新主城專屬地標</b> 與 <b>切人短暫無敵幀</b>！
+          • <b>角色專屬脫手與非攻擊技能（新）</b>：<b>狂戰士</b> 釋放技能後全身燃起火焰，同時提高 <b>攻擊力／防禦力／移速</b>；法師／雷神／火法等直接召喚專屬元素圖騰與戰偶！<br>
+          • <b>原神風格三欄角色頁面（新，按 <kbd>P</kbd>）</b>：左欄角色清單 ＋ 中欄超大動態角色立繪與元素光環 ＋ 右欄五大分頁（屬性／武器／聖遺物／天賦／技能）！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -178,12 +177,38 @@
       </div>
     </div>
 
+    <!-- 🌟 原神風格三欄角色頁面（左：角色清單 / 中：動態立繪 / 右：屬性·武器·聖遺物·天賦·技能） -->
+    <div id="charPageOverlay" class="overlay hidden">
+      <div class="panel" style="width:940px;max-width:96vw;padding:16px;">
+        <h2 style="margin-bottom:10px;">🌟 角色頁面（原神風格 · 按 P 開關）</h2>
+        <div style="display:grid;grid-template-columns:210px 280px 1fr;gap:14px;align-items:stretch;min-height:360px;">
+          <div id="charPageList" style="background:#0b1220;border:1px solid #334155;border-radius:10px;padding:8px;max-height:360px;overflow-y:auto;"></div>
+          <div style="background:radial-gradient(circle at center,#1e293b 0%,#090d16 75%);border:1px solid #475569;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;">
+            <canvas id="charPortraitCanvas" width="260" height="300"></canvas>
+            <div id="charPortraitTitle" style="font-size:15px;font-weight:bold;color:#fde047;margin-top:4px;"></div>
+          </div>
+          <div style="background:#0b1220;border:1px solid #334155;border-radius:10px;padding:12px;display:flex;flex-direction:column;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="zone-btn" data-cptab="stats">屬性</button>
+              <button class="zone-btn" data-cptab="weapon">武器</button>
+              <button class="zone-btn" data-cptab="relic">聖遺物</button>
+              <button class="zone-btn" data-cptab="talent">天賦</button>
+              <button class="zone-btn" data-cptab="skill">技能</button>
+            </div>
+            <div id="charPageRightBody" style="font-size:13px;line-height:1.75;color:#e2e8f0;flex:1;"></div>
+          </div>
+        </div>
+        <button id="closeCharPageBtn" class="btn btn-secondary" style="margin-top:12px;">關閉角色頁面 (Esc / P)</button>
+      </div>
+    </div>
+
     <!-- ☰ 統一功能選單（平時頂部僅 1 顆按鈕） -->
     <div id="mainMenuOverlay" class="overlay hidden">
       <div class="panel panel-wide">
         <h2>☰ 功能選單（主線／世界轉職／每日委託請找主城 👑 村長）</h2>
         <div class="option-grid">
           <button class="zone-btn" style="background:#0e7490;border-color:#67e8f9;color:#fff;padding:10px;" id="openWorldMapBtn">🗺️ 世界地圖 (M)</button>
+          <button class="zone-btn" style="background:#d97706;border-color:#fde68a;color:#fff;padding:10px;" id="openCharPageBtn">🌟 角色頁面 (P)</button>
           <button class="zone-btn" style="background:#7e22ce;border-color:#e9d5ff;color:#fff;padding:10px;" id="openGachaBtn">🌠 星緣抽卡 (G)</button>
           <button class="zone-btn" style="background:#be185d;border-color:#fbcfe8;color:#fff;padding:10px;" id="openRelicBtn">🚩 旗幟聖遺物 (V)</button>
           <button class="zone-btn btn-amber" style="padding:10px;" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
@@ -1109,7 +1134,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v74_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v75_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1139,6 +1164,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v74_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v73_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v72_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v71_${currentAccount.toLowerCase()}`)
@@ -2107,7 +2133,7 @@
     function enterZone(zid) {
       currentZoneId = zid;
       document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.classList.toggle('active', b.dataset.zone === zid));
-      ['resultOverlay','craftOverlay','profileOverlay','npcOverlay','mainMenuOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => {
+      ['resultOverlay','craftOverlay','profileOverlay','npcOverlay','mainMenuOverlay','charPageOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => {
         const el = document.getElementById(id);
         if (el && el.classList) el.classList.add('hidden');
       });
@@ -3000,6 +3026,54 @@
       player.stamina = Math.max(0, player.stamina - DASH_STAMINA_COST);
       player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0;
     }
+    // ===== 角色專屬脫手／非攻擊技能映射（v7.5：取代單純隨機召喚） =====
+    const CHARACTER_SKILL_MODES = {
+      berserker:    { kind: 'flame_aura_buff',   desc: '全身燃起烈焰，6 秒內攻擊力＋防禦力＋移速全面提升！' },
+      mage:         { kind: 'summon', summonId: 'frost_totem',  desc: '召喚無限血量「寒冰圖騰」，定期給周圍小怪掛冰元素' },
+      pyromancer:   { kind: 'summon', summonId: 'flame_sprite', desc: '召喚無限血量「熾炎火精靈」，定期給周圍小怪掛火元素' },
+      thundergod:   { kind: 'summon', summonId: 'storm_orb',    desc: '召喚無限血量「雷雲法球」，定期給周圍小怪掛雷元素' },
+      warrior:      { kind: 'summon', summonId: 'thunder_bot',  desc: '召喚有限血量高傷「雷霆戰偶」協同作戰' },
+      dragonknight: { kind: 'summon', summonId: 'fire_golem',   desc: '召喚有限血量高傷「烈焰巨像」衝陣壓制' },
+      assassin:     { kind: 'shadow_cloak_buff', desc: '暗影隱身護體，4 秒無敵＋高速＋爆發攻擊！' },
+      valkyrie:     { kind: 'frost_ward_buff',   desc: '凝結極霜護壁，獲得護盾與防禦強化！' },
+      ranger:       { kind: 'wind_blessing_buff',desc: '疾風祝禱，回滿體力並回復生命與移速！' },
+      sniper:       { kind: 'eagle_eye_buff',    desc: '鷹眼專注，獲得護盾並提升遠程攻擊力！' }
+    };
+    function triggerCharacterSkillMode(ch) {
+      if (!ch || !player) return null;
+      const mode = CHARACTER_SKILL_MODES[ch.id];
+      if (!mode) return null;
+      if (mode.kind === 'flame_aura_buff') {
+        player.flameAuraTimer = 360;
+        player.atkBuffTimer = Math.max(player.atkBuffTimer || 0, 360);
+        player.defBuffTimer = Math.max(player.defBuffTimer || 0, 360);
+        player.hasteTimer = Math.max(player.hasteTimer || 0, 360);
+        addText(player.x, player.z - 154, '🔥 燃焰戰魂：攻／防／速全面強化!', '#fb923c');
+        spawnSparks(player.x, player.z - 42, '#f97316', 18);
+      } else if (mode.kind === 'summon' && mode.summonId) {
+        spawnSummon(mode.summonId);
+      } else if (mode.kind === 'shadow_cloak_buff') {
+        player.invincibleTimer = Math.max(player.invincibleTimer || 0, 240);
+        player.atkBuffTimer = Math.max(player.atkBuffTimer || 0, 240);
+        player.hasteTimer = Math.max(player.hasteTimer || 0, 240);
+        addText(player.x, player.z - 154, '🌑 暗影護體：隱身＋加速＋爆發!', '#c084fc');
+      } else if (mode.kind === 'frost_ward_buff') {
+        player.shield = (player.shield || 0) + Math.round(player.maxHp * 0.35);
+        player.defBuffTimer = Math.max(player.defBuffTimer || 0, 360);
+        addText(player.x, player.z - 154, '❄️ 極霜護壁：護盾＋防禦強化!', '#67e8f9');
+      } else if (mode.kind === 'wind_blessing_buff') {
+        player.stamina = player.maxStamina;
+        player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.32));
+        player.hasteTimer = Math.max(player.hasteTimer || 0, 300);
+        addText(player.x, player.z - 154, '🍃 疾風祝禱：回血＋回體＋加速!', '#4ade80');
+      } else if (mode.kind === 'eagle_eye_buff') {
+        player.shield = (player.shield || 0) + Math.round(player.maxHp * 0.25);
+        player.atkBuffTimer = Math.max(player.atkBuffTimer || 0, 360);
+        addText(player.x, player.z - 154, '🎯 鷹眼專注：護盾＋攻擊強化!', '#fde047');
+      }
+      return mode;
+    }
+
     // ===== 技能多樣化（控場 cc / 防禦 def / 狂暴 berserk / 回血 heal） =====
     const SKILL_ARCHETYPES = {
       warrior: 'def', assassin: 'berserk', thundergod: 'cc', berserker: 'berserk',
@@ -3012,6 +3086,7 @@
       const ch = getCurrentCharacter(), wp = getCurrentWeapon();
       const cat = ch.weaponCategory;
       const aimAngle = getAutoLockAngle(wp, false);
+      triggerCharacterSkillMode(ch);
       const arch = SKILL_ARCHETYPES[ch.id] || ['cc', 'def', 'berserk', 'heal'][Math.abs(ch.id.length) % 4];
       if (arch === 'cc') {
         for (const en of enemies) {
@@ -3722,6 +3797,77 @@
         grid.appendChild(card);
       });
     }
+    let activeCharPageTab = 'stats';
+    function openCharPage(tab = 'stats') {
+      if (appMode === 'login') return;
+      document.getElementById('mainMenuOverlay').classList.add('hidden');
+      appMode = 'charpage';
+      activeCharPageTab = tab;
+      renderCharPage(tab);
+      document.getElementById('charPageOverlay').classList.remove('hidden');
+    }
+    function renderCharPage(tab = activeCharPageTab) {
+      activeCharPageTab = tab;
+      const listEl = document.getElementById('charPageList');
+      listEl.innerHTML = '';
+      Object.values(CHARACTERS).forEach((ch) => {
+        const unlocked = (saveData.unlockedChars || []).includes(ch.id);
+        const item = document.createElement('div');
+        item.className = `option-card ${saveData.selectedChar === ch.id ? 'active' : ''}`;
+        item.style.marginBottom = '6px';
+        item.style.opacity = unlocked ? '1' : '0.5';
+        item.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name}</span><span>${'★'.repeat(ch.rarity || 4)}</span></div>`;
+        item.onclick = () => {
+          if (unlocked) { selectCharacter(ch.id); renderCharPage(activeCharPageTab); }
+        };
+        listEl.appendChild(item);
+      });
+
+      const cur = getCurrentCharacter();
+      const prog = getCharProgress(cur.id);
+      const wp = getCurrentWeapon();
+      const titleEl = document.getElementById('charPortraitTitle');
+      titleEl.textContent = `${cur.icon} ${cur.name} · ${'★'.repeat(cur.rarity || 4)} · Lv.${prog.level}/${prog.cap}`;
+
+      const pc = document.getElementById('charPortraitCanvas');
+      if (pc && typeof pc.getContext === 'function') {
+        const pctx = pc.getContext('2d');
+        pctx.clearRect(0, 0, pc.width, pc.height);
+        pctx.save();
+        pctx.translate(pc.width / 2, pc.height - 46);
+        pctx.strokeStyle = cur.color || '#38bdf8';
+        pctx.lineWidth = 2.5;
+        pctx.beginPath(); pctx.arc(0, -105, 86, 0, Math.PI * 2); pctx.stroke();
+        pctx.scale(2.4, 2.4);
+        pctx.lineWidth = 3.5; pctx.lineCap = 'round';
+        pctx.beginPath(); pctx.arc(0, -68, 10, 0, Math.PI * 2); pctx.moveTo(0, -58); pctx.lineTo(0, -28); pctx.moveTo(0, -28); pctx.lineTo(-12, 0); pctx.moveTo(0, -28); pctx.lineTo(12, 0); pctx.moveTo(0, -48); pctx.lineTo(18, -58); pctx.moveTo(0, -48); pctx.lineTo(-16, -40); pctx.stroke();
+        pctx.restore();
+      }
+
+      const body = document.getElementById('charPageRightBody');
+      const pb = getPromotionBonus(cur.id);
+      const rb = getRelicBonus(cur.id);
+      const talent = getActiveTalent();
+      const skMode = CHARACTER_SKILL_MODES[cur.id];
+      const eqRelics = (saveData.charRelics && saveData.charRelics[cur.id]) || [];
+      if (tab === 'stats') {
+        body.innerHTML = `<b>基礎屬性</b><br>等級：Lv.${prog.level} / ${prog.cap}<br>生命上限：${getMaxHp()}<br>防禦力：${getDefense()}<br>移動速度：${getSpeed().toFixed(2)}<br>攻擊倍率：×${getBaseMult(wp).toFixed(2)}<br>轉職加成：攻+${Math.round(pb.atkBonus*100)}% 防+${pb.defBonus} 速+${pb.spdBonus.toFixed(1)}`;
+      } else if (tab === 'weapon') {
+        body.innerHTML = `<b>當前適配武器</b><br>${wp.icon} ${wp.name}（${WEAPON_CATEGORIES[wp.category]?.name || wp.category}）<br>基礎傷害：${wp.dmg}<br>射程：${wp.range}<br>特性：${wp.traitLabel || '無'}<br>${wp.desc || ''}`;
+      } else if (tab === 'relic') {
+        const listStr = eqRelics.length ? eqRelics.map((rid, i) => `槽位 ${i+1}：${RELICS[rid]?.icon || ''} ${RELICS[rid]?.name || rid}`).join('<br>') : '尚未裝備任何聖遺物';
+        body.innerHTML = `<b>旗幟聖遺物（${eqRelics.length}/5）</b><br>套裝：${rb.setSummary.join('、') || '無'}<br>總加成：攻+${Math.round(rb.atkBonus*100)}% 防+${rb.defBonus} 速+${rb.spdBonus.toFixed(2)}<br><br>${listStr}`;
+      } else if (tab === 'talent') {
+        body.innerHTML = talent
+          ? `<b>已覺醒天賦</b><br>${TALENT_TIERS[talent.tier]?.icon || ''} 【${TALENT_TIERS[talent.tier]?.name || ''}】${talent.name}<br>${talent.desc}`
+          : `<b>隱藏天賦</b><br>??? 尚未覺醒（請於天賦介面使用覺醒石喚醒）`;
+      } else {
+        body.innerHTML = `<b>天生技能 E：${cur.skillName}</b><br>${skMode ? skMode.desc : '專屬武器戰術技'}<br><br><b>終極爆發 Q：${cur.ultName}</b><br>${cur.rarity === 5 ? '🌟 5★ 專屬半螢幕過場演出動畫' : '4★ 無過場演出直放'}`;
+      }
+    }
+    document.getElementById('openCharPageBtn').onclick = () => openCharPage('stats');
+    document.getElementById('closeCharPageBtn').onclick = () => { document.getElementById('charPageOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.querySelectorAll('[data-cptab]').forEach((b) => { b.onclick = () => renderCharPage(b.dataset.cptab); });
     document.getElementById('openMainMenuBtn').onclick = () => { if (appMode === 'login') return; appMode = 'menu'; document.getElementById('mainMenuOverlay').classList.remove('hidden'); };
     document.getElementById('closeMainMenuBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('toggleSfxBtn').onclick = () => { sfxEnabled = !sfxEnabled; document.getElementById('toggleSfxBtn').textContent = sfxEnabled ? '🔊 音效：開' : '🔇 音效：關'; };
@@ -3778,7 +3924,7 @@
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
         if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story') || (e.code === 'KeyL' && appMode === 'worldlevel') || (e.code === 'KeyG' && appMode === 'gacha') || (e.code === 'KeyV' && appMode === 'relic') || (e.code === 'KeyM' && appMode === 'worldmap')) {
-          ['craftOverlay','profileOverlay','npcOverlay','mainMenuOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+          ['craftOverlay','profileOverlay','npcOverlay','mainMenuOverlay','charPageOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => document.getElementById(id).classList.add('hidden'));
           appMode = 'playing';
         }
         return;
@@ -3796,6 +3942,7 @@
       if (e.code === 'KeyG') openGacha();
       if (e.code === 'KeyV') openRelic();
       if (e.code === 'KeyM') openWorldMap();
+      if (e.code === 'KeyP') openCharPage('stats');
       if (e.code === 'KeyZ') spawnSummon();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
@@ -4311,6 +4458,11 @@
       }
       if (player.attackTimer > 0) player.attackTimer--; if (player.attackCooldown > 0) player.attackCooldown--;
       if (player.skillAnim) { player.skillAnim.timer--; if (player.skillAnim.timer <= 0) player.skillAnim = null; }
+      if (player.defBuffTimer > 0) player.defBuffTimer--;
+      if (player.flameAuraTimer > 0) {
+        player.flameAuraTimer--;
+        if (player.flameAuraTimer % 5 === 0) spawnSparks(player.x + (Math.random() - 0.5) * 32, player.z - 28 - Math.random() * 44, '#f97316', 2);
+      }
       if (player.dashCooldown > 0) player.dashCooldown--; if (player.skCooldown > 0) player.skCooldown--;
       if (player.invincibleTimer > 0) player.invincibleTimer--; if (player.hurtTimer > 0) player.hurtTimer--;
       cameraX += (Math.max(0, Math.min(ZONES[currentZoneId].width - canvas.width, player.x - canvas.width / 2)) - cameraX) * 0.12;
