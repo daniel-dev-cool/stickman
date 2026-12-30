@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.6 — 5-Slot Character Gear Panel & Story-Influencing NPCs</title>
+  <title>墨劫．千層天 v7.7 — 玄墨大界 · 斷筆之劫</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.6 — 5-Slot Character Gear Panel & Story-Influencing NPCs</h1>
+    <h1>墨劫．千層天 v7.7 — 玄墨大界 · 斷筆之劫</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -86,16 +86,16 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.6</h2>
+        <h2>🖋️ 《墨劫．千層天》 v7.7</h2>
         <div class="input-group">
-          <label for="accountInput">輸入帳號名稱：</label>
-          <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
+          <label for="accountInput">墨修名號（帳號）：</label>
+          <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / 無名墨修" value="Daniel" />
         </div>
-        <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>角色頁面直切裝備（新，按 <kbd>P</kbd>）</b>：聖遺物分頁內建 <b>5 個互動格子</b>，可直接在面板切換／卸下聖遺物與適配武器！<br>
-          • <b>影響劇情的對話 NPC（新）</b>：主城新增 6 位神秘對話 NPC（占卜師、老兵、帳房、探子、學者、詩人），對話不一定給獎勵，但會影響後續劇情走向！
+        <p style="font-size:11.5px;color:#cbd5e1;line-height:1.7;margin-bottom:10px;">
+          天地初開時，世間唯有<b>「墨（靈力）」</b>與<b>「白紙（凡界）」</b>。上古修士以筆為劍寫下規則，成就<b>「玄墨大界」</b>。<br>
+          三百年前<b>「斷筆之劫」</b>截斷了直通天界的<b>「千層天梯」</b>。身為邊陲<b>「硯台村」</b>的無名墨修，你在<b>「白蝕獸」</b>襲擊時覺醒體內殘缺的<b>「造化之筆」</b>，感應散落各地的<b>殘筆碎片</b>強者，橫跨四大區域查明真相、重續天梯！
         </p>
-        <button id="loginBtn" class="btn">登入帳號並進入主城</button>
+        <button id="loginBtn" class="btn">踏入硯台村 · 執筆破劫</button>
       </div>
     </div>
 
@@ -230,7 +230,7 @@
     <!-- 📖 5 章節主線劇情 -->
     <div id="storyOverlay" class="overlay hidden">
       <div class="panel panel-wide">
-        <h2>📖 主線劇情 — 修仙大世界編年史（5 章節）</h2>
+        <h2>📖 《墨劫．千層天》主線劇情 — 斷筆之劫編年史（15 章節）</h2>
         <div class="status-bar" id="storyStatusBar"></div>
         <div class="option-grid" id="storyGrid"></div>
         <div class="msg" id="storyMsg"></div>
@@ -515,6 +515,14 @@
       }
       summons = summons.filter((s) => s.life > 0 && (s.infiniteHp || s.hp > 0));
     }
+
+    // ===== 《墨劫．千層天》正式世界觀設定 =====
+    const WORLD_LORE = {
+      title: '墨劫．千層天',
+      origin: '天地初開時，世間並無顏色，只有「墨（靈力）」與「白紙（凡界）」。上古修士以筆為劍，在虛空中寫下規則，形成了如今的「玄墨大界」。',
+      calamity: '三百年前，「斷筆之劫」異變降臨——未知力量擦除世界法則，靈氣枯竭、妖獸異變，直通天界的「千層天梯（1～1000 級修煉與每 20 級突破）」被強行截斷。',
+      prologue: '你出生在邊陲「硯台村」的無名墨修，於「白蝕獸」襲擊時意外觸發體內殘缺的「造化之筆」——化墨為兵與元素，感應散落各地身負「殘筆碎片」的強者（小隊切換與抽卡招募），橫跨四大區域重續天梯。'
+    };
 
     const MONSTER_HP_MULT = 3.6;     // v7.2: 怪物與 Boss 血量進一步強化至 3.6 倍
     const ELITE_STAT_MULT = 1.65;    // v7.3: 精英怪再次加強
@@ -1134,7 +1142,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v76_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v77_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1164,6 +1172,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v76_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v75_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v74_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v73_${currentAccount.toLowerCase()}`)
@@ -1268,7 +1277,7 @@
 
     const ZONES = {
       village: {
-        name: '🏮 繁華長街·主城', width: 7500, skyTop: '#171128', skyBottom: '#3b1d36', groundColor: '#3f3632', edgeColor: '#f59e0b', ambient: 'rgba(253,186,116,0.72)', moon: '254,240,138',
+        name: '🏮 硯台村·繁華長街', width: 7500, skyTop: '#171128', skyBottom: '#3b1d36', groundColor: '#3f3632', edgeColor: '#f59e0b', ambient: 'rgba(253,186,116,0.72)', moon: '254,240,138',
         npcs: [
           { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換10角色)', x: 780,  z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
           { id: 'workbench',  name: '工作台 (打造五大武器)',       x: 1800, z: 480, color: '#eab308', icon: '🛠️', isBench: true },
