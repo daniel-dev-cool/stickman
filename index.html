@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.3 — Buffed Elites/Realms & Boss 3+1 Attack Movesets</title>
+  <title>Stickman World v7.4 — Dual-Element Reactions, Off-Field Summons, SFX & City Landmarks</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.3 — Buffed Elites/Realms & Boss 3+1 Attack Movesets</h1>
+    <h1>Stickman World v7.4 — Dual-Element Reactions, Off-Field Summons, SFX & City Landmarks</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -86,15 +86,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.3</h2>
+        <h2>🌍 火柴人修仙大世界 v7.4</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>精英怪與秘境怪再強化（新）</b>：血量與攻擊大幅提升，並各自配備帶前搖與特效的 <b>專屬攻擊動作模組</b>！<br>
-          • <b>9 位 Boss 專屬 3 普攻＋1 技能（新）</b>：每位 Boss 皆擁有至少 3 種獨特攻擊動作與 1 個專屬技能（<b>有前搖與特效、無預警圈與名稱飄字</b>）！<br>
-          • <b>選單體驗修復（新）</b>：由 <b>「☰ 功能選單」</b> 開啟任何子面板時，自動收起底層選單不遮擋畫面！
+          • <b>雙元素反應（新）</b>：須先掛載第 1 種元素（火／冰／雷），再用第 2 種不同元素擊中才觸發 <b>融化 / 超載 / 超導</b>！<br>
+          • <b>脫手召喚物技能（新，按 <kbd>Z</kbd>）</b>：有限血量召喚物（<b>高傷害主力</b>）＋ 無限血量召喚物（<b>定期幫怪掛元素</b>）！<br>
+          • <b>體驗升級（新）</b>：<b>Web Audio 合成音效</b>、<b>存檔匯出/匯入碼</b>、<b>6 座新主城專屬地標</b> 與 <b>切人短暫無敵幀</b>！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -194,6 +194,9 @@
           <button class="zone-btn" style="background:#b45309;border-color:#fde047;color:#fff;padding:10px;" id="openStoryBtn">📖 主線劇情 (J)</button>
           <button class="zone-btn" style="background:#0f766e;border-color:#5eead4;color:#fff;padding:10px;" id="openWorldLevelBtn">🌍 世界/轉職 (L)</button>
           <button class="zone-btn" style="background:#a21caf;border-color:#f0abfc;color:#fff;padding:10px;" id="openDailyBtn">📋 每日委託</button>
+          <button class="zone-btn" style="background:#0f766e;border-color:#99f6e4;color:#fff;padding:10px;" id="toggleSfxBtn">🔊 音效：開</button>
+          <button class="zone-btn" style="background:#334155;border-color:#94a3b8;color:#fff;padding:10px;" id="exportSaveBtn">💾 匯出存檔碼</button>
+          <button class="zone-btn" style="background:#334155;border-color:#94a3b8;color:#fff;padding:10px;" id="importSaveBtn">📥 匯入存檔碼</button>
         </div>
         <button id="closeMainMenuBtn" class="btn btn-secondary">關閉選單 (Esc)</button>
       </div>
@@ -362,6 +365,132 @@
     const COMBO_RESET_FRAMES = 48;   // 約 0.8 秒未攻擊重置連擊
     const MAX_ENEMIES_WILD = 8;      // 野外同場怪物上限提升至 8 隻
     const MAX_CHAR_LEVEL = 100;      // 角色最高 100 級
+    // ===== Web Audio 合成音效系統（無須外部音檔，支援靜音開關） =====
+    let sfxEnabled = true;
+    let audioCtx = null;
+    function playSfx(kind = 'hit') {
+      if (!sfxEnabled) return;
+      try {
+        const AC = typeof AudioContext !== 'undefined' ? AudioContext : (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null);
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const now = audioCtx.currentTime;
+        const map = { hit: [260, 0.06], reaction: [560, 0.14], summon: [390, 0.12], chest: [680, 0.14], gacha: [820, 0.2] };
+        const [freq, dur] = map[kind] || map.hit;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.type = kind === 'reaction' ? 'triangle' : 'sine';
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + dur);
+      } catch {}
+    }
+
+    // ===== Base64 存檔匯出／匯入 =====
+    function exportSaveCode() {
+      try { return btoa(unescape(encodeURIComponent(JSON.stringify(saveData)))); }
+      catch { return ''; }
+    }
+    function importSaveCode(code) {
+      try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(String(code || '').trim()))));
+        if (!decoded || typeof decoded !== 'object') return { ok: false, message: '無效的存檔碼' };
+        saveData = { ...defaultSave(decoded.name || currentAccount), ...decoded };
+        persistSave();
+        return { ok: true, message: '存檔匯入成功！' };
+      } catch {
+        return { ok: false, message: '存檔碼解析失敗' };
+      }
+    }
+
+    // ===== 雙元素反應系統（必須先掛載 1 種元素，再用第 2 種不同元素命中才觸發） =====
+    const ELEMENTAL_REACTIONS = {
+      melt:         { id: 'melt',         name: '融化', mult: 1.85, color: '#fb923c', icon: '💧🔥' },
+      overload:     { id: 'overload',     name: '超載', mult: 1.55, color: '#facc15', icon: '💥⚡' },
+      superconduct: { id: 'superconduct', name: '超導', mult: 1.45, color: '#67e8f9', icon: '❄️⚡' }
+    };
+    function applyElementalAura(en, element) {
+      if (!en || !element || en.hp <= 0) return null;
+      const prev = en.elementAura || null;
+      if (!prev || prev === element) {
+        en.elementAura = element;
+        en.auraTimer = 240;
+        return null;
+      }
+      const pair = [prev, element].sort().join('+');
+      en.elementAura = null;
+      en.auraTimer = 0;
+      let rx = null;
+      if (pair === 'fire+ice') rx = ELEMENTAL_REACTIONS.melt;
+      else if (pair === 'fire+thunder') rx = ELEMENTAL_REACTIONS.overload;
+      else if (pair === 'ice+thunder') rx = ELEMENTAL_REACTIONS.superconduct;
+      if (!rx) return null;
+      const bonusDmg = Math.round(90 * rx.mult);
+      en.hp = Math.max(0, en.hp - bonusDmg);
+      if (rx.id === 'superconduct') en.slowTimer = Math.max(en.slowTimer || 0, 200);
+      if (rx.id === 'overload') shockwaves.push({ x: en.x, z: en.z, radius: 55, alpha: 0.9, color: '250,204,21' });
+      addText(en.x, en.z - 124, `${rx.icon} ${rx.name}! -${bonusDmg}`, rx.color);
+      spawnSparks(en.x, en.z - 48, rx.color, 14);
+      playSfx('reaction');
+      return rx;
+    }
+
+    // ===== 脫手召喚物技能（有限血量高傷主力 / 無限血量定期掛元素） =====
+    const SUMMON_DEFS = {
+      fire_golem:   { id: 'fire_golem',   name: '烈焰巨像',   icon: '🗿', element: 'fire',    infiniteHp: false, hp: 620, dmg: 95,  color: '#f97316', life: 720, cd: 36, desc: '有限血量高傷主力召喚物' },
+      thunder_bot:  { id: 'thunder_bot',  name: '雷霆戰偶',   icon: '🤖', element: 'thunder', infiniteHp: false, hp: 560, dmg: 105, color: '#facc15', life: 720, cd: 34, desc: '有限血量高傷主力召喚物' },
+      frost_totem:  { id: 'frost_totem',  name: '寒冰圖騰',   icon: '🧊', element: 'ice',     infiniteHp: true,  hp: 999999, dmg: 22, color: '#67e8f9', life: 600, cd: 55, desc: '無限血量，定期給小怪掛冰元素' },
+      flame_sprite: { id: 'flame_sprite', name: '熾炎火精靈', icon: '🔥', element: 'fire',    infiniteHp: true,  hp: 999999, dmg: 24, color: '#fb923c', life: 600, cd: 55, desc: '無限血量，定期給小怪掛火元素' },
+      storm_orb:    { id: 'storm_orb',    name: '雷雲法球',   icon: '⚡', element: 'thunder', infiniteHp: true,  hp: 999999, dmg: 24, color: '#fde047', life: 600, cd: 55, desc: '無限血量，定期給小怪掛雷元素' }
+    };
+    let summons = [];
+    let summonCycleIdx = 0;
+    function spawnSummon(defId) {
+      const def = SUMMON_DEFS[defId] || Object.values(SUMMON_DEFS)[summonCycleIdx++ % Object.keys(SUMMON_DEFS).length];
+      if (!def || !player) return null;
+      const sm = {
+        id: def.id, name: def.name, icon: def.icon, element: def.element,
+        infiniteHp: def.infiniteHp, hp: def.hp, maxHp: def.hp, dmg: def.dmg,
+        color: def.color, x: player.x + player.facing * 60, z: player.z,
+        life: def.life, maxLife: def.life, cd: 12, cdMax: def.cd
+      };
+      summons.push(sm);
+      if (summons.length > 3) summons.shift();
+      addText(sm.x, sm.z - 80, `${sm.icon} 召喚「${sm.name}」`, sm.color);
+      playSfx('summon');
+      return sm;
+    }
+    function updateSummons() {
+      for (const sm of summons) {
+        sm.life--;
+        if (sm.cd > 0) sm.cd--;
+        else {
+          sm.cd = sm.cdMax;
+          let target = null, bestD = Infinity;
+          for (const en of enemies) {
+            if (en.hp <= 0) continue;
+            const d = Math.hypot(en.x - sm.x, en.z - sm.z);
+            if (d < bestD) { bestD = d; target = en; }
+          }
+          if (target && bestD < 420) {
+            if (!sm.infiniteHp) {
+              // 有限血量召喚物：主動靠近並造成高傷，自身承受少量反擊磨損
+              sm.x += Math.sign(target.x - sm.x) * Math.min(28, bestD);
+              damageEnemy(target, sm.dmg, sm.color, sm.icon, { sparks: 6 });
+              sm.hp -= Math.max(8, Math.round(target.dmg * 0.4));
+            } else {
+              // 無限血量召喚物：定期給周圍小怪掛元素光環
+              applyElementalAura(target, sm.element);
+              spawnSparks(target.x, target.z - 42, sm.color, 5);
+            }
+          }
+        }
+      }
+      summons = summons.filter((s) => s.life > 0 && (s.infiniteHp || s.hp > 0));
+    }
+
     const MONSTER_HP_MULT = 3.6;     // v7.2: 怪物與 Boss 血量進一步強化至 3.6 倍
     const ELITE_STAT_MULT = 1.65;    // v7.3: 精英怪再次加強
     const REALM_MOB_STAT_MULT = 1.55;// v7.3: 秘境小怪再次加強
@@ -980,7 +1109,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v73_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v74_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1010,6 +1139,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v73_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v72_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v71_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v70_${currentAccount.toLowerCase()}`)
@@ -1817,7 +1947,12 @@
         return false;
       }
       const cid = saveData.squad[slotNum - 1];
-      return selectCharacter(cid);
+      const ok = selectCharacter(cid);
+      if (ok && player) {
+        player.invincibleTimer = Math.max(player.invincibleTimer || 0, 28);
+        spawnSparks(player.x, player.z - 44, '#38bdf8', 10);
+      }
+      return ok;
     }
 
     // ===== 物資背包使用與販賣 =====
@@ -2192,17 +2327,20 @@
       if (trait === 'freeze') {
         en.freezeTimer = Math.max(en.freezeTimer || 0, 120);
         en.slowTimer = Math.max(en.slowTimer || 0, 160);
+        applyElementalAura(en, 'ice');
         addText(en.x, en.z - 108, '❄️ 冰封凍結!', '#67e8f9');
         spawnSparks(en.x, en.z - 45, '#67e8f9', 10);
       } else if (trait === 'burn') {
         en.burnTimer = Math.max(en.burnTimer || 0, 180);
         if (!en.burnTick) en.burnTick = 24;
+        applyElementalAura(en, 'fire');
         addText(en.x, en.z - 108, '🔥 燃燒!', '#fb923c');
         spawnSparks(en.x, en.z - 45, '#f97316', 8);
       } else if (trait === 'shock') {
         en.shockTimer = Math.max(en.shockTimer || 0, 120);
         en.stunTimer = Math.max(en.stunTimer || 0, 18);
         if (!en.shockTick) en.shockTick = 24;
+        applyElementalAura(en, 'thunder');
         addText(en.x, en.z - 108, '⚡ 感電麻痺!', '#facc15');
         spawnSparks(en.x, en.z - 45, '#facc15', 10);
       }
@@ -3586,6 +3724,9 @@
     }
     document.getElementById('openMainMenuBtn').onclick = () => { if (appMode === 'login') return; appMode = 'menu'; document.getElementById('mainMenuOverlay').classList.remove('hidden'); };
     document.getElementById('closeMainMenuBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'playing'; };
+    document.getElementById('toggleSfxBtn').onclick = () => { sfxEnabled = !sfxEnabled; document.getElementById('toggleSfxBtn').textContent = sfxEnabled ? '🔊 音效：開' : '🔇 音效：關'; };
+    document.getElementById('exportSaveBtn').onclick = () => { const code = exportSaveCode(); if (typeof prompt === 'function') prompt('請複製你的存檔備份碼：', code); };
+    document.getElementById('importSaveBtn').onclick = () => { if (typeof prompt === 'function') { const code = prompt('請貼上存檔備份碼：'); if (code) importSaveCode(code); } };
     document.getElementById('openWorldMapBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openWorldMap(); };
     document.getElementById('closeWorldMapBtn').onclick = () => { document.getElementById('worldMapOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeVillagerBtn').onclick = () => { document.getElementById('villagerOverlay').classList.add('hidden'); appMode = 'playing'; };
@@ -3655,6 +3796,7 @@
       if (e.code === 'KeyG') openGacha();
       if (e.code === 'KeyV') openRelic();
       if (e.code === 'KeyM') openWorldMap();
+      if (e.code === 'KeyZ') spawnSummon();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
       if (e.code === 'Digit1') switchSquadSlot(1);
@@ -4173,8 +4315,9 @@
       if (player.invincibleTimer > 0) player.invincibleTimer--; if (player.hurtTimer > 0) player.hurtTimer--;
       cameraX += (Math.max(0, Math.min(ZONES[currentZoneId].width - canvas.width, player.x - canvas.width / 2)) - cameraX) * 0.12;
 
-      // 秘境怪物自動刷新（強於野外怪）
+      // 秘境怪物自動刷新（強於野外怪） & 脫手召喚物更新
       respawnRealmMobIfNeeded(false);
+      updateSummons();
 
       // 野外怪物上限提升至 8 隻，從 8 種普通怪隨機刷新
       if ((currentZoneId === 'wild' || currentZoneId === 'wild_mid') && enemies.length < MAX_ENEMIES_WILD && Math.random() < 0.04) {
@@ -4363,6 +4506,18 @@
       ctx.fillStyle = z.edgeColor; ctx.fillRect(cameraX, hy, canvas.width, 3);
 
       if (currentZoneId === 'village') drawVillageStreet();
+      else if (CITY_IDS.includes(currentZoneId)) drawCityLandmark(currentZoneId);
+      for (const sm of summons) {
+        const bob = Math.sin(worldTime * 0.1 + sm.x) * 4;
+        ctx.save();
+        ctx.fillStyle = sm.color;
+        ctx.beginPath(); ctx.arc(sm.x, sm.z - 36 + bob, sm.infiniteHp ? 14 : 18, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(sm.icon, sm.x, sm.z - 30 + bob);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(sm.infiniteHp ? `${sm.name} ∞` : `${sm.name} ${Math.max(0, Math.round(sm.hp))}`, sm.x, sm.z - 58 + bob);
+        ctx.restore();
+      }
 
       for (const pt of z.portals) { ctx.strokeStyle = pt.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(pt.x, pt.z - 46, 22, 42, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = pt.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.label, pt.x, pt.z - 102); }
 
@@ -4775,6 +4930,27 @@
         ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(`結局過場演出（不可跳過）｜ 剩餘 ${remain} 秒返回主城`, cx, 38);
         ctx.restore();
       }
+    }
+
+    function drawCityLandmark(cid) {
+      const hy = Z_MIN - 14;
+      const spec = {
+        city_iron:    { x: 1600, label: '⚒️ 巨型百煉鍛爐', color: '#fb923c', h: 210 },
+        city_frost:   { x: 1600, label: '❄️ 永凍冰晶尖塔', color: '#67e8f9', h: 240 },
+        city_flame:   { x: 1600, label: '🔥 熾焰聖火熔柱', color: '#ef4444', h: 225 },
+        city_jade:    { x: 1600, label: '🌿 翠玉靈木古樹', color: '#4ade80', h: 230 },
+        city_thunder: { x: 1600, label: '⚡ 雷霆引雷高塔', color: '#facc15', h: 250 },
+        city_star:    { x: 1600, label: '🌠 星穹觀星法陣', color: '#fef08a', h: 235 }
+      }[cid];
+      if (!spec) return;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15,23,42,0.72)';
+      ctx.fillRect(spec.x - 90, hy - spec.h, 180, spec.h);
+      ctx.strokeStyle = spec.color; ctx.lineWidth = 3;
+      ctx.strokeRect(spec.x - 90, hy - spec.h, 180, spec.h);
+      ctx.fillStyle = spec.color; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(spec.label, spec.x, hy - spec.h - 14);
+      ctx.restore();
     }
 
     function drawVillageStreet() {
