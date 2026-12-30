@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.5 — Hero Off-Field/Buff Skills & Genshin-Style Character Page</title>
+  <title>Stickman World v7.6 — 5-Slot Character Gear Panel & Story-Influencing NPCs</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.5 — Hero Off-Field/Buff Skills & Genshin-Style Character Page</h1>
+    <h1>Stickman World v7.6 — 5-Slot Character Gear Panel & Story-Influencing NPCs</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -86,14 +86,14 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.5</h2>
+        <h2>🌍 火柴人修仙大世界 v7.6</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>角色專屬脫手與非攻擊技能（新）</b>：<b>狂戰士</b> 釋放技能後全身燃起火焰，同時提高 <b>攻擊力／防禦力／移速</b>；法師／雷神／火法等直接召喚專屬元素圖騰與戰偶！<br>
-          • <b>原神風格三欄角色頁面（新，按 <kbd>P</kbd>）</b>：左欄角色清單 ＋ 中欄超大動態角色立繪與元素光環 ＋ 右欄五大分頁（屬性／武器／聖遺物／天賦／技能）！
+          • <b>角色頁面直切裝備（新，按 <kbd>P</kbd>）</b>：聖遺物分頁內建 <b>5 個互動格子</b>，可直接在面板切換／卸下聖遺物與適配武器！<br>
+          • <b>影響劇情的對話 NPC（新）</b>：主城新增 6 位神秘對話 NPC（占卜師、老兵、帳房、探子、學者、詩人），對話不一定給獎勵，但會影響後續劇情走向！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -1134,11 +1134,11 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v75_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v76_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
-        wlTrialPassedFor: 0,
+        wlTrialPassedFor: 0, storyFlags: {},
         wishCrystals: 0, pity4: 0, pity5: 0, ultraGodProgress: 0,
         ownedRelics: [], charRelics: {}, relicShards: { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 },
         villagerQuestsAccepted: [], villagerQuestsDone: [],
@@ -1164,6 +1164,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v75_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v74_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v73_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v72_${currentAccount.toLowerCase()}`)
@@ -1186,6 +1187,7 @@
       catch { saveData = defaultSave(currentAccount); }
       if (typeof saveData.storyChapter !== 'number') saveData.storyChapter = 0;
       if (typeof saveData.storyAccepted !== 'boolean') saveData.storyAccepted = false;
+      if (!saveData.storyFlags || typeof saveData.storyFlags !== 'object') saveData.storyFlags = {};
       if (typeof saveData.worldLevel !== 'number' || saveData.worldLevel < 1) saveData.worldLevel = 1;
       if (typeof saveData.wlTrialPassedFor !== 'number') saveData.wlTrialPassedFor = 0;
       saveData.worldLevel = Math.min(5, Math.floor(saveData.worldLevel));
@@ -1415,6 +1417,32 @@
       name: '⚔️ 世界突破試煉場', width: 4200, isTrial: true, skyTop: '#1e1b4b', skyBottom: '#7f1d1d', groundColor: '#1c1917', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71',
       npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '放棄試煉回主城 [R]', color: '#38bdf8' }]
     };
+
+    // ===== 新增 6 位可對話且可能影響後續劇情的 NPC（不一定提供直接獎勵） =====
+    const STORY_NPCS = [
+      { id: 'oracle',   name: '神秘占卜師', icon: '🔮', x: 960,  z: 496, color: '#c084fc', flag: 'met_oracle',   line: '星象正在偏移……你此刻的選擇，將決定終章破曉是否降臨。' },
+      { id: 'veteran',  name: '落魄老兵',   icon: '🪖', x: 2280, z: 500, color: '#94a3b8', flag: 'met_veteran',  line: '當年魔王軍壓境時，沒人聽我的警告。記住，真正的核心藏在秘境深處。' },
+      { id: 'clerk',    name: '商隊帳房',   icon: '📒', x: 3320, z: 498, color: '#fbbf24', flag: 'met_clerk',    line: '七座主城的物價最近異常波動……或許背後有人在暗中收購破界核。' },
+      { id: 'scout',    name: '禁衛探子',   icon: '🕶️', x: 4320, z: 500, color: '#38bdf8', flag: 'met_scout',    line: '噓！我在荒原看見了不屬於六大秘境的黑色裂縫，終戰恐怕比想像更近。' },
+      { id: 'scholar',  name: '古碑學者',   icon: '🗿', x: 5400, z: 496, color: '#4ade80', flag: 'met_scholar',  line: '這些古碑刻著「雙元素共鳴」的禁忌之法，未來劇情或許會用得上。' },
+      { id: 'bard',     name: '流浪詩人',   icon: '🎻', x: 6320, z: 502, color: '#f472b6', flag: 'met_bard',     line: '英雄的故事從不只有一種結局，我會把你遇見的每個人寫進史詩裡。' }
+    ];
+    function talkToStoryNpc(npcId) {
+      const npc = STORY_NPCS.find((n) => n.id === npcId);
+      if (!npc) return { ok: false, message: '找不到該 NPC' };
+      if (!saveData.storyFlags || typeof saveData.storyFlags !== 'object') saveData.storyFlags = {};
+      saveData.storyFlags[npc.flag] = true;
+      persistSave();
+      return { ok: true, npc, line: npc.line, flag: npc.flag };
+    }
+    function getStoryOutcomeNote() {
+      const flags = saveData.storyFlags || {};
+      const count = Object.keys(flags).filter((k) => flags[k]).length;
+      if (count >= 6) return '你已揭開全部六條隱線情報，終章將開啟完整真實史詩結局！';
+      if (count >= 3) return `你已收集 ${count}/6 條關鍵線索，後續劇情對話將出現隱藏細節。`;
+      if (count >= 1) return `你的選擇已影響命運（已觸發 ${count}/6 條劇情線索）。`;
+      return '尚未與城中神秘 NPC 對話，你的選擇將悄然影響後續劇情。';
+    }
 
     // ===== 純觀賞裝飾性 NPC（無須任何功能，營造繁華長街氛圍） =====
     const DECORATIVE_NPCS = [
@@ -3292,6 +3320,20 @@
           return;
         }
       }
+      if (currentZoneId === 'village') {
+        for (const sn of STORY_NPCS) {
+          if (Math.hypot(player.x - sn.x, player.z - sn.z) < 95) {
+            const res = talkToStoryNpc(sn.id);
+            document.getElementById('villagerTitle').textContent = `${sn.icon} ${sn.name}`;
+            document.getElementById('villagerChatText').textContent = res.line;
+            document.getElementById('villagerQuestBox').textContent = getStoryOutcomeNote();
+            document.getElementById('acceptVillagerQuestBtn').style.display = 'none';
+            appMode = 'villager';
+            document.getElementById('villagerOverlay').classList.remove('hidden');
+            return;
+          }
+        }
+      }
     }
 
     function openHeroes() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'heroes'; document.getElementById('heroesMsg').textContent = ''; renderHeroes(); document.getElementById('heroesOverlay').classList.remove('hidden'); }
@@ -3853,10 +3895,29 @@
       if (tab === 'stats') {
         body.innerHTML = `<b>基礎屬性</b><br>等級：Lv.${prog.level} / ${prog.cap}<br>生命上限：${getMaxHp()}<br>防禦力：${getDefense()}<br>移動速度：${getSpeed().toFixed(2)}<br>攻擊倍率：×${getBaseMult(wp).toFixed(2)}<br>轉職加成：攻+${Math.round(pb.atkBonus*100)}% 防+${pb.defBonus} 速+${pb.spdBonus.toFixed(1)}`;
       } else if (tab === 'weapon') {
-        body.innerHTML = `<b>當前適配武器</b><br>${wp.icon} ${wp.name}（${WEAPON_CATEGORIES[wp.category]?.name || wp.category}）<br>基礎傷害：${wp.dmg}<br>射程：${wp.range}<br>特性：${wp.traitLabel || '無'}<br>${wp.desc || ''}`;
+        const compat = (saveData.ownedWeapons || []).filter((wid) => WEAPONS[wid] && WEAPONS[wid].category === cur.weaponCategory);
+        const wBtns = compat.map((wid) => {
+          const w = WEAPONS[wid];
+          const active = saveData.selectedWeapon === wid;
+          return `<button onclick="window.__cpSelectWeapon('${wid}')" style="margin:3px 4px 3px 0;padding:5px 9px;border-radius:6px;border:1px solid ${active ? '#facc15' : '#475569'};background:${active ? '#854d0e' : '#1e293b'};color:#fff;cursor:pointer;">${w.icon} ${w.name}${active ? ' ✓' : ''}</button>`;
+        }).join('');
+        body.innerHTML = `<b>當前適配武器</b><br>${wp.icon} ${wp.name}（${WEAPON_CATEGORIES[wp.category]?.name || wp.category}）<br>基礎傷害：${wp.dmg} ｜ 射程：${wp.range}<br>特性：${wp.traitLabel || '無'}<br><br><b>直接切換已擁有武器：</b><br>${wBtns || '無其他適配武器'}`;
       } else if (tab === 'relic') {
-        const listStr = eqRelics.length ? eqRelics.map((rid, i) => `槽位 ${i+1}：${RELICS[rid]?.icon || ''} ${RELICS[rid]?.name || rid}`).join('<br>') : '尚未裝備任何聖遺物';
-        body.innerHTML = `<b>旗幟聖遺物（${eqRelics.length}/5）</b><br>套裝：${rb.setSummary.join('、') || '無'}<br>總加成：攻+${Math.round(rb.atkBonus*100)}% 防+${rb.defBonus} 速+${rb.spdBonus.toFixed(2)}<br><br>${listStr}`;
+        let slotsHtml = '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0;">';
+        for (let i = 0; i < 5; i++) {
+          const rid = eqRelics[i];
+          const r = rid ? RELICS[rid] : null;
+          slotsHtml += r
+            ? `<button onclick="window.__cpUnequipRelic(${i})" title="點擊卸下" style="padding:6px 4px;border-radius:6px;border:1px solid #facc15;background:#1e293b;color:#fde047;cursor:pointer;font-size:11px;">槽位 ${i+1}<br>${r.icon} ${r.name}<br><span style="color:#94a3b8;">點擊卸下</span></button>`
+            : `<div style="padding:6px 4px;border-radius:6px;border:1px dashed #475569;color:#64748b;text-align:center;font-size:11px;">槽位 ${i+1}<br>空</div>`;
+        }
+        slotsHtml += '</div>';
+        const ownedBtns = [...new Set(saveData.ownedRelics || [])].map((rid) => {
+          const r = RELICS[rid];
+          if (!r) return '';
+          return `<button onclick="window.__cpEquipRelic('${rid}')" style="margin:3px 4px 3px 0;padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;font-size:11px;">${r.icon} 裝入 ${r.name}</button>`;
+        }).join('');
+        body.innerHTML = `<b>旗幟聖遺物（${eqRelics.length}/5）</b> ｜ 套裝：${rb.setSummary.join('、') || '無'}<br>加成：攻+${Math.round(rb.atkBonus*100)}% 防+${rb.defBonus} 速+${rb.spdBonus.toFixed(2)}${slotsHtml}<b>點擊裝入已擁有聖遺物：</b><br>${ownedBtns || '尚未擁有聖遺物'}`;
       } else if (tab === 'talent') {
         body.innerHTML = talent
           ? `<b>已覺醒天賦</b><br>${TALENT_TIERS[talent.tier]?.icon || ''} 【${TALENT_TIERS[talent.tier]?.name || ''}】${talent.name}<br>${talent.desc}`
@@ -3865,6 +3926,9 @@
         body.innerHTML = `<b>天生技能 E：${cur.skillName}</b><br>${skMode ? skMode.desc : '專屬武器戰術技'}<br><br><b>終極爆發 Q：${cur.ultName}</b><br>${cur.rarity === 5 ? '🌟 5★ 專屬半螢幕過場演出動畫' : '4★ 無過場演出直放'}`;
       }
     }
+    window.__cpSelectWeapon = (wid) => { selectWeapon(wid); renderCharPage('weapon'); };
+    window.__cpEquipRelic = (rid) => { equipRelic(saveData.selectedChar, rid); renderCharPage('relic'); };
+    window.__cpUnequipRelic = (idx) => { unequipRelic(saveData.selectedChar, idx); renderCharPage('relic'); };
     document.getElementById('openCharPageBtn').onclick = () => openCharPage('stats');
     document.getElementById('closeCharPageBtn').onclick = () => { document.getElementById('charPageOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.querySelectorAll('[data-cptab]').forEach((b) => { b.onclick = () => renderCharPage(b.dataset.cptab); });
@@ -5194,6 +5258,23 @@
         }
       }
       ctx.restore();
+
+      // 影響後續劇情的 6 位可對話 NPC
+      for (const sn of STORY_NPCS) {
+        if (sn.x < minVis || sn.x > maxVis) continue;
+        const bob = Math.sin(worldTime * 0.05 + sn.x * 0.01) * 2;
+        ctx.save();
+        ctx.strokeStyle = sn.color; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(sn.x, sn.z - 48 - bob, 6.5, 0, Math.PI * 2);
+        ctx.moveTo(sn.x, sn.z - 41 - bob); ctx.lineTo(sn.x, sn.z - 18 - bob);
+        ctx.moveTo(sn.x, sn.z - 18 - bob); ctx.lineTo(sn.x - 6, sn.z);
+        ctx.moveTo(sn.x, sn.z - 18 - bob); ctx.lineTo(sn.x + 6, sn.z);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${sn.icon} ${sn.name} [R]`, sn.x, sn.z - 62 - bob);
+        ctx.restore();
+      }
 
       // 純觀賞裝飾性 NPC（無功能要求，豐富長街氛圍）
       for (const dn of DECORATIVE_NPCS) {
