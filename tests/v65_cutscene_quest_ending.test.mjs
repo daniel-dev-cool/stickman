@@ -169,14 +169,10 @@ test('2. 主線任務必須先與特定 NPC 對話並點選「接受任務」後
   G.tryInteractR();
   assert.equal(G.saveData.storyChapter, 1, '未接受第 2 章任務前即使達成條件也不應推進');
 
-  // 接受第 2 章任務並完成 → 順利推進至第 3 章
+  // 接受第 2 章（五行錯亂）任務並擊敗鬥獸場／論墨大會 Boss → 順利推進至第 3 章
   G.acceptCurrentQuest();
   assert.equal(G.saveData.storyAccepted, true);
-  G.handleKill({ name: '森林史萊姆', x: 600, z: 535 });
-  G.handleKill({ name: '森林史萊姆', x: 620, z: 535 });
-  G.chests[1].opened = false;
-  G.player.x = G.chests[1].x; G.player.z = G.chests[1].z;
-  G.tryInteractR();
+  G.handleKill({ name: '鬥獸場冠軍', isBoss: true, x: 600, z: 535 });
   assert.equal(G.saveData.storyChapter, 2, '接受任務後完成目標應順利推進至第 3 章');
 });
 
@@ -184,8 +180,8 @@ test('3. 完成主線終章後自動強制播放約 30 秒 (1800 幀) 結局過�
   const { html, G, stepFrames } = loadGameHarness();
   assert.ok(!html.includes('skipEndingBtn'), '30 秒結局動畫不應提供跳過按鈕');
 
-  // 設為終章已接受狀態（15 章終章 index = 14）
-  G.saveData.storyChapter = 14;
+  // 設為終章已接受狀態（4 大章節終章 index = 3）
+  G.saveData.storyChapter = 3;
   G.saveData.storyAccepted = true;
   G.enterZone('realm_magma');
   G.appMode = 'playing';

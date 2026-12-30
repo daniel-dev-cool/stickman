@@ -175,19 +175,13 @@ test('2. 10 位角色各有專屬秘境突破材料，突破須同時消耗破�
   assert.ok(realmDrop, '炎魔熔窟 Boss 應必掉炎魔熔窟專屬角色突破材料');
 });
 
-test('3. 5 章節主線劇情可正常推進並領取章節獎勵', () => {
+test('3. 四大章節主線劇情可正常推進並領取章節獎勵', () => {
   const { G } = loadGameHarness();
-  assert.ok(Array.isArray(G.STORY_CHAPTERS) && G.STORY_CHAPTERS.length >= 15, '應定義 15 章節以上史詩主線劇情');
+  assert.ok(Array.isArray(G.STORY_CHAPTERS) && G.STORY_CHAPTERS.length === 4, 'v7.8 應定義 4 大章節主線劇情');
   assert.equal(G.saveData.storyChapter, 0, '新帳號應從第 1 章（index 0）開始');
 
-  // 第 1 章：接受村長任務推進
+  // 第 1 章：接受百曉生任務並擊殺 2 隻怪＋開 1 寶箱推進
   const goldBefore = G.saveData.gold;
-  const ch1 = G.acceptCurrentQuest();
-  assert.equal(ch1, true, '第 1 章應可透過接受村長任務完成並推進');
-  assert.equal(G.saveData.storyChapter, 1);
-  assert.ok(G.saveData.gold > goldBefore, '完成主線章節應獲得獎勵金幣');
-
-  // 第 2 章：接受任務後於低級野外擊殺 2 隻怪 + 開啟 1 個寶箱
   G.acceptCurrentQuest();
   G.enterZone('wild');
   G.appMode = 'playing';
@@ -196,7 +190,8 @@ test('3. 5 章節主線劇情可正常推進並領取章節獎勵', () => {
   const chest = G.chests[0];
   G.player.x = chest.x; G.player.z = chest.z;
   G.tryInteractR();
-  assert.equal(G.saveData.storyChapter, 2, '完成第 2 章野外清剿與開箱後應推進至第 3 章');
+  assert.equal(G.saveData.storyChapter, 1, '完成第 1 章應推進至第 2 章');
+  assert.ok(G.saveData.gold > goldBefore, '完成主線章節應獲得獎勵金幣');
 
   // 渲染主線介面與升級介面無錯誤
   G.renderStory();

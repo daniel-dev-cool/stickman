@@ -139,9 +139,9 @@ test('v6.9: ultra-god talent requires god stones and awakens 1/10 per stone', ()
   assert.ok(Math.abs(tFull.atkBonus - ultra.atkBonus) < 0.001, '10/10 progress should grant full ultra-god bonus');
 });
 
-test('v6.9: story expanded to 15 chapters and wish rewards stay <= 50', () => {
+test('v6.9->v7.8: story chapters stay within <= 50 wish reward cap', () => {
   const { G } = loadGameHarness();
-  assert.ok(G.STORY_CHAPTERS.length >= 15, 'story should be expanded to at least 15 chapters');
+  assert.ok(G.STORY_CHAPTERS.length === 4, 'v7.8 replaced story with 4 Grand Chapters');
   for (const ch of G.STORY_CHAPTERS) {
     assert.ok((ch.wishReward || 0) <= 50, `chapter ${ch.id} wishReward must be <= 50`);
   }

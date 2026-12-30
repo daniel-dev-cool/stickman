@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v7.7 — 玄墨大界 · 斷筆之劫</title>
+  <title>墨劫．千層天 v7.8 — 四大章節史詩主線與雙結局</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v7.7 — 玄墨大界 · 斷筆之劫</h1>
+    <h1>墨劫．千層天 v7.8 — 四大章節史詩主線與雙結局</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -227,12 +227,12 @@
       </div>
     </div>
 
-    <!-- 📖 5 章節主線劇情 -->
+    <!-- 📖 四大章節主線劇情 -->
     <div id="storyOverlay" class="overlay hidden">
-      <div class="panel panel-wide">
-        <h2>📖 《墨劫．千層天》主線劇情 — 斷筆之劫編年史（15 章節）</h2>
+      <div class="panel panel-wide" style="max-height:92vh;overflow-y:auto;">
+        <h2>📖 《墨劫．千層天》主線劇情 — 四大章節（Lv.1–1000）</h2>
         <div class="status-bar" id="storyStatusBar"></div>
-        <div class="option-grid" id="storyGrid"></div>
+        <div class="option-grid" id="storyGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;overflow:visible;"></div>
         <div class="msg" id="storyMsg"></div>
         <button id="storyTalkBtn" class="btn btn-gold" style="margin-bottom:6px;">與指定 NPC 對話 / 接取任務</button>
         <button id="closeStoryBtn" class="btn btn-secondary">關閉主線介面 (Esc / J)</button>
@@ -752,24 +752,80 @@
       sniper:       { style: 'starlight_rail',   heroScale: 4.7, bgTop: '#14532d', bgBot: '#365314', accent: '#fef08a', tagline: '鎖定蒼穹・星隕貫光' }
     };
 
-    // ===== 5 章節主線劇情（須與指定 NPC 對話並按下「接受任務」後才會開始累計進度） =====
+    // ===== 四大章節主線劇情（硯台微光 / 五行錯亂 / 破紙而出 / 千層天啟） =====
     const STORY_CHAPTERS = [
-      { id: 0,  title: '第一章：暗潮湧動',     npcId: 'elder',      npcName: '👑 村長',            wishReward: 25, dialogue: '勇者！魔潮即將吞噬大陸，你願意接受拯救世界的使命，啟程前往野外清剿魔物嗎？', goal: '向【村長】對話並接受任務', rewardText: '+200G +1秘境鑰匙 +25星緣結晶', reward: () => { saveData.gold += 200; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 25; }, done: () => false },
-      { id: 1,  title: '第二章：野外清剿',     npcId: 'alchemist',  npcName: '🔮 煉丹師 / 流浪商人', wishReward: 30, dialogue: '低級野外最近出現大批魔物，你能幫我們清剿 2 隻怪並開啟 1 個寶箱嗎？', goal: '接取任務後於低級野外擊殺 2 隻怪並開 1 寶箱', rewardText: '+300G +1破界核 +30星緣結晶', reward: () => { saveData.gold += 300; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.inventory.exp_scroll = (saveData.inventory.exp_scroll || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1 },
-      { id: 2,  title: '第三章：荒原試煉',     npcId: 'blacksmith', npcName: '🔨 鐵匠',            wishReward: 30, dialogue: '想挑戰更強的秘境，得先在中級荒原證明你的鋒芒！是否接受討伐 1 隻荒原怪物的任務？', goal: '接取任務後於中級荒原擊殺 1 隻荒原怪物', rewardText: '+400G +1秘境鑰匙 +30星緣結晶', reward: () => { saveData.gold += 400; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.storyMidKills || 0) >= 1 },
-      { id: 3,  title: '第四章：破盾初戰',     npcId: 'scroll_npc', npcName: '📘 武技導師',        wishReward: 30, dialogue: '精英盾牌怪正在荒原肆虐，去擊敗 1 隻精英怪驗證破盾技法吧！', goal: '累計擊敗 1 隻精英怪', rewardText: '+420G +30星緣結晶', reward: () => { saveData.gold += 420; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; }, done: () => (saveData.eliteKills || 0) >= 1 },
-      { id: 4,  title: '第五章：鬥獸封王',     npcId: 'hero_hall',  npcName: '🏛️ 英雄殿堂',        wishReward: 35, dialogue: '鬥獸場冠軍是王國最強的守關者，你是否接受挑戰、贏得王者稱號與秘境情報？', goal: '接取任務後於鬥獸場擊敗「鬥獸場冠軍」', rewardText: '+600G +2破界核 +35星緣結晶', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.storyArenaBossKills || 0) >= 1 },
-      { id: 5,  title: '第六章：聖遺物覺醒',   npcId: 'blacksmith', npcName: '🔨 鐵匠',            wishReward: 35, dialogue: '傳說中的旗幟聖遺物能提升攻防速，去收集或購買至少 1 件聖遺物吧！', goal: '擁有至少 1 件聖遺物', rewardText: '+450G +35星緣結晶', reward: () => { saveData.gold += 450; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.ownedRelics || []).length >= 1 },
-      { id: 6,  title: '第七章：炎魔熔窟探勘', npcId: 'elder',      npcName: '👑 村長',            wishReward: 35, dialogue: '第一座封印就在炎魔熔窟，勇者請擊敗 1 位秘境 Boss！', goal: '擊敗 1 位秘境 Boss', rewardText: '+550G +1秘境鑰匙 +35星緣結晶', reward: () => { saveData.gold += 550; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 35; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 },
-      { id: 7,  title: '第八章：世界升階試煉', npcId: 'hero_hall',  npcName: '🏛️ 英雄殿堂',        wishReward: 40, dialogue: '大陸法則即將重塑，提升世界等級至 WL2 才能突破 20 級枷鎖！', goal: '世界等級達到 WL2 以上', rewardText: '+600G +1破界核 +40星緣結晶', reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.worldLevel || 1) >= 2 },
-      { id: 8,  title: '第九章：精英獵手',     npcId: 'scroll_npc', npcName: '📘 武技導師',        wishReward: 40, dialogue: '秘境外的精英怪蠢蠢欲動，累計擊敗 5 隻精英怪以保衛長街！', goal: '累計擊敗 5 隻精英怪', rewardText: '+650G +40星緣結晶', reward: () => { saveData.gold += 650; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.eliteKills || 0) >= 5 },
-      { id: 9,  title: '第十章：尋寶遠征',     npcId: 'alchemist',  npcName: '🔮 煉丹師',          wishReward: 40, dialogue: '野外擴張後出現了更多秘寶，累計開啟 5 個寶箱吧！', goal: '累計開啟 5 個野外寶箱', rewardText: '+700G +40星緣結晶', reward: () => { saveData.gold += 700; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; }, done: () => (saveData.storyChestsOpened || 0) >= 5 },
-      { id: 10, title: '第十一章：霜雷雙秘境', npcId: 'elder',      npcName: '👑 村長',            wishReward: 45, dialogue: '極霜與雷霆之力正在共鳴，再擊敗累計 3 位 Boss 穩定結界！', goal: '累計擊敗 3 位 Boss', rewardText: '+800G +1秘境鑰匙 +45星緣結晶', reward: () => { saveData.gold += 800; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; }, done: () => (saveData.bossKills || 0) >= 3 },
-      { id: 11, title: '第十二章：幽影深淵',   npcId: 'reporter',   npcName: '📝 報告員',          wishReward: 45, dialogue: '新開啟的幽影深淵與狂風祭壇危機四伏，世界等級需達 WL3 才足以抗衡！', goal: '世界等級達到 WL3 以上', rewardText: '+850G +2破界核 +45星緣結晶', reward: () => { saveData.gold += 850; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; }, done: () => (saveData.worldLevel || 1) >= 3 },
-      { id: 12, title: '第十三章：聖旗齊聚',   npcId: 'blacksmith', npcName: '🔨 鐵匠',            wishReward: 45, dialogue: '為你的主力裝備滿 4 件以上的聖遺物套裝，迎接終極決戰！', goal: '擁有至少 4 件聖遺物', rewardText: '+900G +45星緣結晶', reward: () => { saveData.gold += 900; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; }, done: () => (saveData.ownedRelics || []).length >= 4 },
-      { id: 13, title: '第十四章：星辰聖域',   npcId: 'hero_hall',  npcName: '🏛️ 英雄殿堂',        wishReward: 50, dialogue: '魔王前哨已現身星辰聖域，累計擊敗 6 位 Boss 揭開最終之戰！', goal: '累計擊敗 6 位 Boss', rewardText: '+1000G +2秘境鑰匙 +50星緣結晶', reward: () => { saveData.gold += 1000; saveData.realmKeys = (saveData.realmKeys || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 50; }, done: () => (saveData.bossKills || 0) >= 6 },
-      { id: 14, title: '終章：封印秘境魔源',   npcId: 'elder',      npcName: '👑 村長',            wishReward: 50, dialogue: '最終的時刻到了！魔王化身就潛藏在六大秘境深處。勇者，你願意接受最後的討伐任務嗎？', goal: '累計擊敗 1 位秘境 Boss 完成最終封印', rewardText: '+1500G +3破界核 +2秘境鑰匙 +50星緣結晶 + 30秒結局動畫', reward: () => { saveData.gold += 1500; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 50; }, done: () => (saveData.storyRealmBossKills || 0) >= 1 }
+      {
+        id: 0,
+        title: '第一章：硯台微光（Lv. 1 – Lv. 200）',
+        stage: '青墨山脈、硯台村、初級秘境「藏經殘閣」',
+        npcId: 'reporter', npcName: '📝 百曉生（記者 NPC）', wishReward: 30,
+        dialogue: '百曉生展開捲軸道：「世界各地的靈脈正在變成『空白』！唯有擊敗守護靈脈的異變妖王、開啟上古寶箱封印，才能奪回被擦除的墨色！」',
+        climax: '突破第 200 級瓶頸，在藏經殘閣擊敗第一尊守護者「枯筆魔猿」，得知「斷筆之劫」並非天災，而是有人刻意想將玄墨大界「重寫」。',
+        twist: '',
+        ending: '',
+        goal: '向【百曉生】接取任務，於藏經殘閣擊敗「枯筆魔猿」',
+        rewardText: '+300G +1秘境鑰匙 +30星緣結晶',
+        reward: () => { saveData.gold += 300; saveData.realmKeys = (saveData.realmKeys || 0) + 1; saveData.wishCrystals = (saveData.wishCrystals || 0) + 30; },
+        done: () => (saveData.storyWildKills || 0) >= 2 && (saveData.storyChestsOpened || 0) >= 1
+      },
+      {
+        id: 1,
+        title: '第二章：五行錯亂（Lv. 201 – Lv. 500）',
+        stage: '赤炎荒原、玄冰澤、雷鳴峽谷',
+        npcId: 'elder', npcName: '👑 村長', wishReward: 40,
+        dialogue: '金、木、水、火、土五種本源墨色失衡，元素暴動席捲大界！召集四人小隊，平息赤炎荒原、玄冰澤與雷鳴峽谷的災厄吧！',
+        climax: '組建四人小隊，聯手平息各地失衡的元素暴動。',
+        twist: '在玄冰澤深處發現「天機閣」的秘密——世間流傳的 32 人「論墨大會（32 人競技場）」，實際上是天機閣篩選並收割最強「墨魂」的試煉場。',
+        ending: '',
+        goal: '平息高階野外元素暴動並擊敗鬥獸場／論墨大會強敵',
+        rewardText: '+600G +2破界核 +40星緣結晶',
+        reward: () => { saveData.gold += 600; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 40; },
+        done: () => (saveData.storyArenaBossKills || 0) >= 1 || (saveData.bossKills || 0) >= 2
+      },
+      {
+        id: 2,
+        title: '第三章：破紙而出（Lv. 501 – Lv. 800）',
+        stage: '天機閣總壇、鏡像秘境',
+        npcId: 'hero_hall', npcName: '🏛️ 英雄殿堂', wishReward: 45,
+        dialogue: '閣主「墨衡」坦言：「玄墨大界正被某個『域外之手』（畫外之人 / 創造者）不斷修改與重塑！為了真正的自由，我要先一步抹除一切、自立為天！」',
+        climax: '小隊打進論墨大會決賽並聯手擊敗「墨衡」，接手千層天梯最後一段封印，獲得打造神兵的終極圖紙。',
+        twist: '原來「斷筆之劫」的背後，藏著對畫外創造者的反抗。',
+        ending: '',
+        goal: '揭穿並擊敗天機閣閣主「墨衡」（高階秘境 Boss）',
+        rewardText: '+900G +3破界核 +45星緣結晶',
+        reward: () => { saveData.gold += 900; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.wishCrystals = (saveData.wishCrystals || 0) + 45; },
+        done: () => (saveData.bossKills || 0) >= 4
+      },
+      {
+        id: 3,
+        title: '第四章：千層天啟（Lv. 801 – Lv. 1000）',
+        stage: '白紙荒原、千層天梯之巔',
+        npcId: 'elder', npcName: '👑 村長', wishReward: 50,
+        dialogue: '踏入第 800 級後，風景剝落露出原始的「空白畫布」。在天梯之巔戰勝心魔與歷代墨影，做出最後的抉擇！',
+        climax: '抵達千層天梯之巔，完成終極封印並選擇新世界的命運。',
+        twist: '是成為新的執筆者重寫世界，還是留下空白讓萬物自由生長？',
+        ending: '無論選擇哪一條，百曉生都會將這一戰載入《玄墨新紀》，並開啟無盡的「輪迴秘境」與跨服論墨。',
+        goal: '擊敗終極秘境 Boss，於天梯之巔選擇雙結局之一',
+        rewardText: '+1500G +3破界核 +2秘境鑰匙 +50星緣結晶 + 30秒結局動畫',
+        reward: () => { saveData.gold += 1500; saveData.inventory.break_core = (saveData.inventory.break_core || 0) + 3; saveData.realmKeys = (saveData.realmKeys || 0) + 2; saveData.wishCrystals = (saveData.wishCrystals || 0) + 50; },
+        done: () => (saveData.storyRealmBossKills || 0) >= 1
+      }
     ];
+    function chooseFinalEnding(choice) {
+      if (choice !== 'rewrite' && choice !== 'blank') return { ok: false, message: '無效的結局選項' };
+      saveData.endingChoice = choice;
+      saveData.storyChapter = STORY_CHAPTERS.length;
+      persistSave();
+      const ch = getCurrentCharacter();
+      endingCutscene = {
+        timer: 1800, maxTimer: 1800, choice,
+        heroName: ch.name, heroIcon: ch.icon, heroColor: ch.color
+      };
+      const message = choice === 'rewrite'
+        ? '🖋️ 你成為新的執筆者重寫了玄墨大界——百曉生已將這一戰記錄於《玄墨新紀》，開啟無盡輪迴秘境！'
+        : '📜 你留下了純白畫布讓萬物自由生長——百曉生已將這一戰記錄於《玄墨新紀》，開啟跨服論墨新篇！';
+      return { ok: true, choice, message };
+    }
 
     function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
 
@@ -1142,7 +1198,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v77_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v78_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1172,6 +1228,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v77_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v76_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v75_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v74_${currentAccount.toLowerCase()}`)
@@ -3421,15 +3478,15 @@
       const grid = document.getElementById('storyGrid');
       const cur = getCurrentStoryChapter();
       bar.innerHTML = cur
-        ? `<span>目前進度：<b>${cur.title}</b></span><span>目標：${cur.goal}</span><span>獎勵：${cur.rewardText}</span>`
-        : `<span style="color:#4ade80;">🎉 恭喜！你已完成全部 5 章節主線劇情！</span>`;
+        ? `<span>目前進度：<b>${cur.title}</b></span><span>舞台：${cur.stage || ''}</span><span>獎勵：${cur.rewardText}</span>`
+        : `<span style="color:#4ade80;">🎉 恭喜！你已完成《墨劫．千層天》全部四大章節！${saveData.endingChoice ? `（結局：${saveData.endingChoice === 'rewrite' ? '新執筆者' : '留白自由'}）` : ''}</span>`;
       grid.innerHTML = '';
       STORY_CHAPTERS.forEach((ch, idx) => {
         const done = idx < saveData.storyChapter;
         const active = idx === saveData.storyChapter;
         const c = document.createElement('div');
         c.className = `option-card ${done ? 'active' : (active ? 'mythic' : 'locked')}`;
-        c.innerHTML = `<div class="option-title"><span>${done ? '✅' : (active ? '▶️' : '🔒')} ${ch.title}</span><span>${done ? '已完成' : (active ? '進行中' : '未解鎖')}</span></div><div class="option-desc">目標：${ch.goal}<br>獎勵：${ch.rewardText}</div>`;
+        c.innerHTML = `<div class="option-title"><span>${done ? '✅' : (active ? '▶️' : '🔒')} ${ch.title}</span><span>${done ? '已完成' : (active ? '進行中' : '未解鎖')}</span></div><div class="option-desc"><b>舞台：</b>${ch.stage || ''}<br><b>劇情：</b>${ch.dialogue}<br>${ch.climax ? `<b>高潮：</b>${ch.climax}<br>` : ''}${ch.twist ? `<b>轉折：</b>${ch.twist}<br>` : ''}${ch.ending ? `<b>結局：</b>${ch.ending}<br>` : ''}<b>獎勵：</b>${ch.rewardText}</div>`;
         grid.appendChild(c);
       });
     }
