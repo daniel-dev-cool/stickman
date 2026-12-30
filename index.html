@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.2 — Auto-Lock, Tougher Monsters, WL Trial & Diversified Skills</title>
+  <title>Stickman World v7.3 — Buffed Elites/Realms & Boss 3+1 Attack Movesets</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.2 — Auto-Lock, Tougher Monsters, WL Trial & Diversified Skills</h1>
+    <h1>Stickman World v7.3 — Buffed Elites/Realms & Boss 3+1 Attack Movesets</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -86,15 +86,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.2</h2>
+        <h2>🌍 火柴人修仙大世界 v7.3</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>自動鎖定攻擊（新）</b>：除 <b>大劍重擊、弓箭重擊、投擲物重擊</b> 外，其餘所有攻擊皆自動鎖定最近敵人！<br>
-          • <b>怪物再強化 &amp; 世界突破試煉場（新）</b>：怪物全面強化；升階世界等級前須通過極難的 <b>「世界突破試煉場」</b>（3 隻強化精英＋守護神 Boss）！<br>
-          • <b>技能多樣化（新）</b>：每位角色技能具備明確定位——<b>控場（冰封/暈眩）</b>、<b>防禦（護盾＋減傷）</b>、<b>狂暴（高攻高移速）</b>、<b>回血（生命回復）</b>！
+          • <b>精英怪與秘境怪再強化（新）</b>：血量與攻擊大幅提升，並各自配備帶前搖與特效的 <b>專屬攻擊動作模組</b>！<br>
+          • <b>9 位 Boss 專屬 3 普攻＋1 技能（新）</b>：每位 Boss 皆擁有至少 3 種獨特攻擊動作與 1 個專屬技能（<b>有前搖與特效、無預警圈與名稱飄字</b>）！<br>
+          • <b>選單體驗修復（新）</b>：由 <b>「☰ 功能選單」</b> 開啟任何子面板時，自動收起底層選單不遮擋畫面！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -363,6 +363,173 @@
     const MAX_ENEMIES_WILD = 8;      // 野外同場怪物上限提升至 8 隻
     const MAX_CHAR_LEVEL = 100;      // 角色最高 100 級
     const MONSTER_HP_MULT = 3.6;     // v7.2: 怪物與 Boss 血量進一步強化至 3.6 倍
+    const ELITE_STAT_MULT = 1.65;    // v7.3: 精英怪再次加強
+    const REALM_MOB_STAT_MULT = 1.55;// v7.3: 秘境小怪再次加強
+
+    // ===== 精英怪專屬攻擊動作模組（有前搖與特效，無預警圈與名稱飄字） =====
+    const ELITE_ATTACK_MODULES = {
+      shield_knight: { id: 'shield_bash',   windup: 22, dmgMult: 1.15, range: 95,  color: '#38bdf8', slashStyle: 'pierce_slash', lunge: 26 },
+      axe_warlord:   { id: 'axe_cleave',    windup: 26, dmgMult: 1.32, range: 118, color: '#f97316', slashStyle: 'arc_down',     lunge: 22 },
+      storm_magus:   { id: 'storm_bolt',    windup: 24, dmgMult: 1.25, range: 360, color: '#facc15', projectile: true, speed: 7.5 },
+      flame_captain: { id: 'flame_sweep',   windup: 25, dmgMult: 1.30, range: 125, color: '#ef4444', slashStyle: 'cross',        lunge: 24, shockwave: '249,115,22' },
+      frost_archer:  { id: 'frost_volley',  windup: 22, dmgMult: 1.20, range: 400, color: '#67e8f9', projectile: true, speed: 8.2, count: 2 }
+    };
+    // ===== 秘境小怪專屬攻擊動作模組 =====
+    const REALM_MOB_ATTACK_MODULES = {
+      realm_magma:   { id: 'magma_slam',    windup: 24, dmgMult: 1.25, range: 105, color: '#fb923c', slashStyle: 'slam',         shockwave: '251,146,60' },
+      realm_frost:   { id: 'frost_lance',   windup: 22, dmgMult: 1.22, range: 130, color: '#67e8f9', slashStyle: 'pierce_slash', lunge: 24 },
+      realm_thunder: { id: 'thunder_arc',   windup: 20, dmgMult: 1.28, range: 280, color: '#fde047', projectile: true, speed: 8.4 },
+      realm_shadow:  { id: 'shadow_blink',  windup: 18, dmgMult: 1.32, range: 115, color: '#c084fc', slashStyle: 'cross',        lunge: 34 },
+      realm_gale:    { id: 'gale_cut',      windup: 19, dmgMult: 1.24, range: 320, color: '#4ade80', projectile: true, speed: 9.0 },
+      realm_star:    { id: 'star_pulse',    windup: 23, dmgMult: 1.35, range: 140, color: '#fef08a', slashStyle: 'spin_ring',    shockwave: '254,240,138' }
+    };
+    // ===== 全部 9 位 Boss 專屬招式組（每位至少 3 獨特攻擊動作 + 1 技能動作；無預警圈、無名稱飄字） =====
+    const BOSS_MOVE_SETS = {
+      '鬥獸場冠軍': {
+        attacks: [
+          { id: 'champ_slash',  name: '冠軍斬',   windup: 22, dmgMult: 1.15, range: 135, color: '#facc15', slashStyle: 'arc_down', lunge: 28 },
+          { id: 'champ_lunge',  name: '衝鋒刺',   windup: 24, dmgMult: 1.25, range: 165, color: '#fb923c', slashStyle: 'mega_thrust', lunge: 48 },
+          { id: 'champ_spin',   name: '迴旋劈',   windup: 26, dmgMult: 1.30, range: 150, color: '#fde047', slashStyle: 'spin_ring' }
+        ],
+        skill: { id: 'champ_skill', name: '霸者震地', windup: 36, dmgMult: 1.65, range: 230, color: '#facc15', isSkill: true, shockwave: '250,204,21', count: 3 }
+      },
+      '炎魔領主': {
+        attacks: [
+          { id: 'magma_claw',   name: '熔岩爪',   windup: 22, dmgMult: 1.20, range: 140, color: '#fb923c', slashStyle: 'cross', lunge: 24 },
+          { id: 'magma_slam',   name: '爆炎重砸', windup: 28, dmgMult: 1.35, range: 160, color: '#ef4444', slashStyle: 'slam', shockwave: '239,68,68' },
+          { id: 'magma_orb',    name: '炎彈連射', windup: 24, dmgMult: 1.15, range: 440, color: '#f97316', projectile: true, speed: 7.8, count: 2 }
+        ],
+        skill: { id: 'magma_skill', name: '炎獄噴發', windup: 38, dmgMult: 1.75, range: 270, color: '#ef4444', isSkill: true, shockwave: '249,115,22', projectile: true, speed: 6.5, count: 5 }
+      },
+      '寒霜女皇': {
+        attacks: [
+          { id: 'frost_slash',  name: '冰晶斬',   windup: 22, dmgMult: 1.18, range: 135, color: '#67e8f9', slashStyle: 'arc_up', lunge: 20 },
+          { id: 'frost_shard',  name: '霜刺齊射', windup: 24, dmgMult: 1.22, range: 440, color: '#38bdf8', projectile: true, speed: 8.6, count: 3 },
+          { id: 'frost_sweep',  name: '極冰橫掃', windup: 26, dmgMult: 1.30, range: 165, color: '#a5f3fc', slashStyle: 'spin_ring' }
+        ],
+        skill: { id: 'frost_skill', name: '冰封王座', windup: 38, dmgMult: 1.70, range: 260, color: '#67e8f9', isSkill: true, shockwave: '103,232,249', freeze: true }
+      },
+      '天罰雷帝': {
+        attacks: [
+          { id: 'thunder_palm', name: '雷鳴斬',   windup: 20, dmgMult: 1.22, range: 145, color: '#facc15', slashStyle: 'pierce_slash', lunge: 32 },
+          { id: 'thunder_bolt', name: '電光矢',   windup: 22, dmgMult: 1.26, range: 460, color: '#fde047', projectile: true, speed: 9.2, count: 2 },
+          { id: 'thunder_slam', name: '天雷落',   windup: 26, dmgMult: 1.35, range: 175, color: '#eab308', slashStyle: 'slam', shockwave: '250,204,21' }
+        ],
+        skill: { id: 'thunder_skill', name: '萬雷審判', windup: 36, dmgMult: 1.80, range: 290, color: '#facc15', isSkill: true, shockwave: '253,224,71', projectile: true, speed: 8.0, count: 5 }
+      },
+      '暗夜魔君': {
+        attacks: [
+          { id: 'shadow_cut',   name: '暗影裂',   windup: 18, dmgMult: 1.25, range: 140, color: '#c084fc', slashStyle: 'cross', lunge: 38 },
+          { id: 'shadow_dash',  name: '幽影突',   windup: 20, dmgMult: 1.30, range: 175, color: '#a855f7', slashStyle: 'mega_thrust', lunge: 54 },
+          { id: 'shadow_orb',   name: '夜幕彈',   windup: 22, dmgMult: 1.20, range: 450, color: '#e879f9', projectile: true, speed: 8.4, count: 3 }
+        ],
+        skill: { id: 'shadow_skill', name: '深淵吞噬', windup: 36, dmgMult: 1.82, range: 280, color: '#a855f7', isSkill: true, shockwave: '168,85,247', count: 4 }
+      },
+      '蒼風領主': {
+        attacks: [
+          { id: 'gale_blade',   name: '風刃斬',   windup: 19, dmgMult: 1.22, range: 150, color: '#4ade80', slashStyle: 'arc_down', lunge: 30 },
+          { id: 'gale_volley',  name: '疾風矢',   windup: 21, dmgMult: 1.24, range: 470, color: '#22c55e', projectile: true, speed: 9.8, count: 3 },
+          { id: 'gale_vortex',  name: '旋風割',   windup: 24, dmgMult: 1.32, range: 170, color: '#86efac', slashStyle: 'spin_ring' }
+        ],
+        skill: { id: 'gale_skill', name: '狂風亂舞', windup: 35, dmgMult: 1.78, range: 300, color: '#4ade80', isSkill: true, shockwave: '74,222,128', projectile: true, speed: 9.2, count: 5 }
+      },
+      '星穹審判官': {
+        attacks: [
+          { id: 'star_cleave',  name: '星耀斬',   windup: 22, dmgMult: 1.28, range: 155, color: '#fef08a', slashStyle: 'cross', lunge: 28 },
+          { id: 'star_beam',    name: '星輝彈',   windup: 24, dmgMult: 1.30, range: 480, color: '#fde047', projectile: true, speed: 9.0, count: 3 },
+          { id: 'star_slam',    name: '隕星落',   windup: 28, dmgMult: 1.40, range: 185, color: '#facc15', slashStyle: 'slam', shockwave: '254,240,138' }
+        ],
+        skill: { id: 'star_skill', name: '群星裁決', windup: 38, dmgMult: 1.90, range: 320, color: '#fef08a', isSkill: true, shockwave: '254,240,138', projectile: true, speed: 8.5, count: 6 }
+      },
+      '終焉魔王': {
+        attacks: [
+          { id: 'final_slash',  name: '終焉裂斬', windup: 22, dmgMult: 1.35, range: 170, color: '#ef4444', slashStyle: 'cross', lunge: 36 },
+          { id: 'final_thrust', name: '滅世貫刺', windup: 24, dmgMult: 1.40, range: 200, color: '#f97316', slashStyle: 'mega_thrust', lunge: 58 },
+          { id: 'final_orb',    name: '魔炎齊發', windup: 24, dmgMult: 1.30, range: 500, color: '#dc2626', projectile: true, speed: 8.8, count: 4 }
+        ],
+        skill: { id: 'final_skill', name: '末日崩壞', windup: 40, dmgMult: 2.05, range: 340, color: '#ef4444', isSkill: true, shockwave: '239,68,68', projectile: true, speed: 7.5, count: 7 }
+      },
+      '界域試煉守護神': {
+        attacks: [
+          { id: 'trial_slash',  name: '試煉聖斬', windup: 22, dmgMult: 1.28, range: 155, color: '#facc15', slashStyle: 'arc_down', lunge: 30 },
+          { id: 'trial_thrust', name: '界域突刺', windup: 24, dmgMult: 1.32, range: 185, color: '#38bdf8', slashStyle: 'mega_thrust', lunge: 48 },
+          { id: 'trial_wave',   name: '審判光彈', windup: 24, dmgMult: 1.26, range: 460, color: '#fde047', projectile: true, speed: 8.8, count: 3 }
+        ],
+        skill: { id: 'trial_skill', name: '界域威壓', windup: 36, dmgMult: 1.85, range: 300, color: '#facc15', isSkill: true, shockwave: '250,204,21', projectile: true, speed: 7.8, count: 5 }
+      }
+    };
+
+    function triggerEnemyAction(en, forceSkill = false) {
+      if (!en || en.windupTimer > 0) return false;
+      let move = null;
+      const bossSet = BOSS_MOVE_SETS[en.name];
+      if (bossSet) {
+        if (forceSkill || Math.random() < 0.28) move = bossSet.skill;
+        else move = bossSet.attacks[Math.floor(Math.random() * bossSet.attacks.length)];
+      } else if (en.isElite && ELITE_ATTACK_MODULES[en.eliteType]) {
+        move = ELITE_ATTACK_MODULES[en.eliteType];
+      } else if (en.isRealmMob && REALM_MOB_ATTACK_MODULES[currentZoneId]) {
+        move = REALM_MOB_ATTACK_MODULES[currentZoneId];
+      }
+      if (!move) return false;
+      en.activeMove = move;
+      en.windupTimer = move.windup || 22;
+      en.cd = move.isSkill ? 110 : 72;
+      // 僅保留前搖特效粒子，絕不產生預警圈或招式名稱飄字！
+      spawnSparks(en.x, en.z - 48, move.color || en.color, move.isSkill ? 14 : 6);
+      return true;
+    }
+
+    function executeEnemyMove(en) {
+      const move = en.activeMove;
+      if (!move || !player) return;
+      const dir = player.x >= en.x ? 1 : -1;
+      en.facing = dir;
+      if (move.lunge) {
+        en.x = Math.max(40, Math.min((ZONES[currentZoneId]?.width || 2000) - 40, en.x + dir * move.lunge));
+      }
+      if (move.slashStyle) {
+        slashes.push({
+          x: en.x + dir * 28, y: en.z - 48, angle: dir === 1 ? 0 : Math.PI,
+          facing: dir, radius: move.range || 120, color: move.color || en.color,
+          style: move.slashStyle, life: 16, maxLife: 16
+        });
+      }
+      if (move.shockwave) {
+        shockwaves.push({ x: en.x, z: en.z, radius: move.isSkill ? 65 : 42, alpha: 0.95, color: move.shockwave });
+        if (move.isSkill) skillEffects.push({ type: 'rune_circle', x: en.x, z: en.z, radius: move.range * 0.7, color: move.color || en.color, life: 26, maxLife: 26 });
+      }
+      if (move.projectile) {
+        const cnt = move.count || 1;
+        const spd = move.speed || 7.6;
+        for (let i = 0; i < cnt; i++) {
+          const offset = cnt === 1 ? 0 : (i - (cnt - 1) / 2) * 0.22;
+          const baseAng = Math.atan2((player.z - en.z) * 0.5, player.x - en.x) + offset;
+          enemyProjectiles.push({
+            x: en.x, z: en.z, h: 42,
+            vx: Math.cos(baseAng) * spd, vz: Math.sin(baseAng) * spd * 0.55,
+            vh: move.isSkill ? 3.5 : 2.2,
+            dmg: Math.round(en.dmg * (move.dmgMult || 1) * 0.75),
+            life: 120
+          });
+        }
+      }
+      const dist = Math.hypot(player.x - en.x, player.z - en.z);
+      if (dist <= (move.range || 90) && player.invincibleTimer <= 0 && !move.projectile) {
+        const raw = Math.max(4, Math.round(en.dmg * (move.dmgMult || 1)) - Math.floor(getDefense() * 0.25));
+        if (player.shield > 0) {
+          const abs = Math.min(player.shield, raw);
+          player.shield -= abs;
+          player.hp = Math.max(0, player.hp - (raw - abs));
+        } else {
+          player.hp = Math.max(0, player.hp - raw);
+        }
+        player.hurtTimer = 12;
+        spawnSparks(player.x, player.z - 42, move.color || en.color, 10);
+        if (player.hp <= 0) triggerDeath();
+      }
+      en.activeMove = null;
+    }
     const DASH_STAMINA_COST = 25;
     const HEAVY_STAMINA_COST = 20;
     const STAMINA_REGEN = 0.38;
@@ -813,7 +980,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v72_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v73_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -843,6 +1010,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v72_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v71_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v70_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v69_${currentAccount.toLowerCase()}`)
@@ -923,7 +1091,10 @@
       if (saveData.squad.length === 0) saveData.squad = [saveData.selectedChar];
       persistSave();
     }
-    function persistSave() { localStorage.setItem(dbKey(currentAccount), JSON.stringify(saveData)); }
+    function persistSave() {
+      try { localStorage.setItem(dbKey(currentAccount), JSON.stringify(saveData)); }
+      catch {}
+    }
 
     const REPORTS_KEY = 'stickman_reports_v58';
     function loadReports() { try { return JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]'); } catch { return []; } }
@@ -1145,10 +1316,10 @@
       if (!z || !z.isRealm) return false;
       if (!force && (enemies.length >= 9 || Math.random() > 0.02)) return false;
       const wl = saveData.worldLevel || 1;
-      const mHp = Math.round(z.mobHp * MONSTER_HP_MULT * getWorldHpMult(wl));
-      const mDmg = Math.round(z.mobDmg * getWorldDmgMult(wl));
+      const mHp = Math.round(z.mobHp * MONSTER_HP_MULT * REALM_MOB_STAT_MULT * getWorldHpMult(wl));
+      const mDmg = Math.round(z.mobDmg * REALM_MOB_STAT_MULT * getWorldDmgMult(wl));
       enemies.push({
-        name: z.mobName,
+        name: z.mobName, isRealmMob: true,
         x: Math.max(120, Math.min(z.width - 120, (player ? player.x : 1200) + (Math.random() < 0.5 ? -420 : 420))),
         z: Z_MIN + 35 + Math.random() * 140, h: 0, vx: 0, vz: 0,
         hp: mHp, maxHp: mHp, dmg: mDmg, color: z.mobColor, scale: 1.1,
@@ -1513,8 +1684,8 @@
     function spawnEliteShieldEnemy(x, z) {
       const wl = saveData.worldLevel || 1;
       const spec = ELITE_TYPES[Math.floor(Math.random() * ELITE_TYPES.length)];
-      const hp = Math.round(520 * spec.hpMult * MONSTER_HP_MULT * getWorldHpMult(wl));
-      const dmg = Math.round(24 * spec.dmgMult * getWorldDmgMult(wl));
+      const hp = Math.round(520 * spec.hpMult * MONSTER_HP_MULT * ELITE_STAT_MULT * getWorldHpMult(wl));
+      const dmg = Math.round(24 * spec.dmgMult * ELITE_STAT_MULT * getWorldDmgMult(wl));
       const shieldHp = Math.round(240 * spec.shieldMult * getWorldHpMult(wl));
       const elite = {
         name: spec.name, eliteType: spec.id, isElite: true, hasShield: true, shieldHp, maxShieldHp: shieldHp,
@@ -1801,7 +1972,10 @@
     function enterZone(zid) {
       currentZoneId = zid;
       document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.classList.toggle('active', b.dataset.zone === zid));
-      document.getElementById('resultOverlay').classList.add('hidden');
+      ['resultOverlay','craftOverlay','profileOverlay','npcOverlay','mainMenuOverlay','heroesOverlay','talentOverlay','bagOverlay','upgradeOverlay','storyOverlay','worldLevelOverlay','dailyOverlay','gachaOverlay','relicOverlay','worldMapOverlay','villagerOverlay'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && el.classList) el.classList.add('hidden');
+      });
       player = createPlayer(); enemies = []; projectiles = []; enemyProjectiles = []; slashes = []; floatingTexts = []; particles = []; shockwaves = []; aoeBursts = []; skillEffects = []; stuckArrows = []; lootDrops = []; cameraX = 0;
       terrainPlatforms = []; traps = []; chests = [];
       resetCombatStates();
@@ -1851,11 +2025,11 @@
       if (z && z.isRealm && z.boss) {
         const bHp = Math.round(z.boss.hp * MONSTER_HP_MULT * getWorldHpMult());
         const bDmg = Math.round(z.boss.dmg * getWorldDmgMult());
-        const mHp = Math.round(z.mobHp * MONSTER_HP_MULT * getWorldHpMult());
-        const mDmg = Math.round(z.mobDmg * getWorldDmgMult());
+        const mHp = Math.round(z.mobHp * MONSTER_HP_MULT * REALM_MOB_STAT_MULT * getWorldHpMult());
+        const mDmg = Math.round(z.mobDmg * REALM_MOB_STAT_MULT * getWorldDmgMult());
         enemies.push({ name: z.boss.name, isBoss: true, isRealmBoss: true, godChance: z.boss.godChance, x: 4140, z: Z_MID, h: 0, vx: 0, vz: 0, hp: bHp, maxHp: bHp, dmg: bDmg, color: z.boss.color, scale: z.boss.scale, cd: 48, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         for (let i = 0; i < 4; i++) {
-          enemies.push({ name: z.mobName, x: 1600 + i * 620, z: Z_MIN + 45 + (i % 3) * 58, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: mDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+          enemies.push({ name: z.mobName, isRealmMob: true, x: 1600 + i * 620, z: Z_MIN + 45 + (i % 3) * 58, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: mDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         }
         spawnEliteShieldEnemy(3100, Z_MID + 20);
       }
@@ -2907,7 +3081,7 @@
       }
     }
 
-    function openHeroes() { if (appMode === 'login') return; appMode = 'heroes'; document.getElementById('heroesMsg').textContent = ''; renderHeroes(); document.getElementById('heroesOverlay').classList.remove('hidden'); }
+    function openHeroes() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'heroes'; document.getElementById('heroesMsg').textContent = ''; renderHeroes(); document.getElementById('heroesOverlay').classList.remove('hidden'); }
     function renderHeroes() {
       const curCh = getCurrentCharacter(), curCat = WEAPON_CATEGORIES[curCh.weaponCategory];
       const squadList = (saveData.squad || []).map((id, i) => `${i + 1}:${CHARACTERS[id]?.name || ''}`).join(' ｜ ');
@@ -2947,7 +3121,7 @@
     }
 
     // ===== 物資背包 (B) =====
-    function openBag() { if (appMode === 'login') return; appMode = 'bag'; document.getElementById('bagMsg').textContent = ''; renderBag(); document.getElementById('bagOverlay').classList.remove('hidden'); }
+    function openBag() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'bag'; document.getElementById('bagMsg').textContent = ''; renderBag(); document.getElementById('bagOverlay').classList.remove('hidden'); }
     function renderBag() {
       const bar = document.getElementById('bagStatusBar');
       const grid = document.getElementById('bagGrid');
@@ -2977,7 +3151,7 @@
     }
 
     // ===== 5 章節主線劇情面板 (J) =====
-    function openStory() { if (appMode === 'login') return; appMode = 'story'; document.getElementById('storyMsg').textContent = ''; renderStory(); document.getElementById('storyOverlay').classList.remove('hidden'); }
+    function openStory() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'story'; document.getElementById('storyMsg').textContent = ''; renderStory(); document.getElementById('storyOverlay').classList.remove('hidden'); }
     function renderStory() {
       const bar = document.getElementById('storyStatusBar');
       const grid = document.getElementById('storyGrid');
@@ -3169,7 +3343,7 @@
       document.getElementById('npcOverlay').classList.remove('hidden');
     }
 
-    function openTalent() { if (appMode === 'login') return; appMode = 'talent'; document.getElementById('talentMsg').textContent = ''; renderTalent(); document.getElementById('talentOverlay').classList.remove('hidden'); }
+    function openTalent() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'talent'; document.getElementById('talentMsg').textContent = ''; renderTalent(); document.getElementById('talentOverlay').classList.remove('hidden'); }
     function renderTalent() {
       const box = document.getElementById('talentStatusBox');
       const grid = document.getElementById('talentStoneGrid');
@@ -3252,7 +3426,25 @@
 
 
 
-    document.getElementById('loginBtn').onclick = () => { loadAccount(document.getElementById('accountInput').value); document.getElementById('loginOverlay').classList.add('hidden'); appMode = 'playing'; enterZone('village'); };
+    function performLogin() {
+      const inp = document.getElementById('accountInput');
+      const rawName = (inp && typeof inp.value === 'string') ? inp.value : 'Daniel';
+      try {
+        loadAccount(rawName);
+      } catch {
+        currentAccount = (rawName || 'Daniel').trim() || 'Daniel';
+        saveData = defaultSave(currentAccount);
+        persistSave();
+      }
+      const loginOv = document.getElementById('loginOverlay');
+      if (loginOv && loginOv.classList) loginOv.classList.add('hidden');
+      appMode = 'playing';
+      enterZone('village');
+    }
+    document.getElementById('loginBtn').onclick = performLogin;
+    document.getElementById('accountInput').addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.key === 'Enter') { e.preventDefault(); performLogin(); }
+    });
     document.getElementById('resultVillageBtn').onclick = () => enterZone('village');
     document.getElementById('resultRetryBtn').onclick = () => enterZone(currentZoneId);
     document.getElementById('openHeroesBtn').onclick = openHeroes;
@@ -3397,9 +3589,9 @@
     document.getElementById('openWorldMapBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openWorldMap(); };
     document.getElementById('closeWorldMapBtn').onclick = () => { document.getElementById('worldMapOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeVillagerBtn').onclick = () => { document.getElementById('villagerOverlay').classList.add('hidden'); appMode = 'playing'; };
-    document.getElementById('openRelicBtn').onclick = openRelic;
+    document.getElementById('openRelicBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openRelic(); };
     document.getElementById('closeRelicBtn').onclick = () => { document.getElementById('relicOverlay').classList.add('hidden'); appMode = 'playing'; };
-    document.getElementById('openGachaBtn').onclick = openGacha;
+    document.getElementById('openGachaBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openGacha(); };
     document.getElementById('closeGachaBtn').onclick = () => { document.getElementById('gachaOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('wishOneBtn').onclick = () => {
       const res = performWish(1);
@@ -3418,7 +3610,7 @@
       appMode = 'playing';
       enterZone('wl_trial');
     };
-    document.getElementById('openWorldLevelBtn').onclick = openWorldLevel;
+    document.getElementById('openWorldLevelBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openWorldLevel(); };
     document.getElementById('closeWorldLevelBtn').onclick = () => { document.getElementById('worldLevelOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('ascendWorldBtn').onclick = () => {
       const res = attemptWorldLevelUp();
@@ -3426,18 +3618,22 @@
       document.getElementById('worldLevelMsg').textContent = res.message;
       renderWorldLevel();
     };
-    document.getElementById('openDailyBtn').onclick = openDaily;
+    document.getElementById('openDailyBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openDaily(); };
     document.getElementById('closeDailyBtn').onclick = () => { document.getElementById('dailyOverlay').classList.add('hidden'); appMode = 'playing'; };
-    document.getElementById('openUpgradeBtn').onclick = openUpgrade;
+    document.getElementById('openUpgradeBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openUpgrade(); };
     document.getElementById('closeUpgradeBtn').onclick = () => { document.getElementById('upgradeOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeCraftBtn').onclick = () => { document.getElementById('craftOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('closeNpcBtn').onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); appMode = 'playing'; };
-    document.getElementById('openProfileBtn').onclick = openProfile;
+    document.getElementById('openProfileBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openProfile(); };
     document.getElementById('closeProfileBtn').onclick = () => { document.getElementById('profileOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.onclick = () => { if (appMode !== 'login') enterZone(b.dataset.zone); });
 
     const keys = {};
     window.addEventListener('keydown', (e) => {
+      if (appMode === 'login') {
+        if (e.code === 'Enter' || e.key === 'Enter') { e.preventDefault(); performLogin(); }
+        return;
+      }
       if (appMode === 'report') { if (e.code === 'Escape') { document.getElementById('reportOverlay').classList.add('hidden'); appMode = 'playing'; } return; }
       if (appMode !== 'playing') {
         if (e.code === 'Escape' || e.code === 'KeyR' || (e.code === 'KeyH' && appMode === 'heroes') || (e.code === 'KeyC' && appMode === 'profile') || (e.code === 'KeyT' && appMode === 'talent') || (e.code === 'KeyB' && appMode === 'bag') || (e.code === 'KeyU' && appMode === 'upgrade') || (e.code === 'KeyJ' && appMode === 'story') || (e.code === 'KeyL' && appMode === 'worldlevel') || (e.code === 'KeyG' && appMode === 'gacha') || (e.code === 'KeyV' && appMode === 'relic') || (e.code === 'KeyM' && appMode === 'worldmap')) {
@@ -4110,8 +4306,17 @@
           en.vx = Math.abs(dx) > 48 ? Math.sign(dx) * 1.9 * wlSpd * slowFactor : 0;
           en.vz = Math.abs(dz) > 20 ? Math.sign(dz) * 1.2 * wlSpd * slowFactor : 0;
           en.x += en.vx; en.z += en.vz; if (en.vx !== 0 || en.vz !== 0) en.walkCycle += 0.2;
+          if (en.windupTimer > 0) {
+            en.windupTimer--;
+            en.vx = 0; en.vz = 0;
+            if (en.windupTimer % 4 === 0 && en.activeMove) spawnSparks(en.x, en.z - 52, en.activeMove.color || en.color, 2);
+            if (en.windupTimer === 0) executeEnemyMove(en);
+            continue;
+          }
           if (en.cd > 0) en.cd--;
-          else if (en.enemyType === 'thrower' && dist < 440 && dist > 90) {
+          else if ((BOSS_MOVE_SETS[en.name] || en.isElite || en.isRealmMob) && dist < 440) {
+            triggerEnemyAction(en, false);
+          } else if (en.enemyType === 'thrower' && dist < 440 && dist > 90) {
             // 投石哥布林：拋物線扔石塊
             en.cd = 95;
             const rockSpd = 6.2;
