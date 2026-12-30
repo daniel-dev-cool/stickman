@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stickman World v7.1 — Compact Menu, Scythe/Dagger/Throwing, Gadgets & Ambient NPCs</title>
+  <title>Stickman World v7.2 — Auto-Lock, Tougher Monsters, WL Trial & Diversified Skills</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>Stickman World v7.1 — Compact Menu, Scythe/Dagger/Throwing, Gadgets & Ambient NPCs</h1>
+    <h1>Stickman World v7.2 — Auto-Lock, Tougher Monsters, WL Trial & Diversified Skills</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏰 主城</button>
       <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
@@ -86,15 +86,15 @@
     <!-- 多帳號登入 -->
     <div id="loginOverlay" class="overlay">
       <div class="panel">
-        <h2>🌍 火柴人修仙大世界 v7.1</h2>
+        <h2>🌍 火柴人修仙大世界 v7.2</h2>
         <div class="input-group">
           <label for="accountInput">輸入帳號名稱：</label>
           <input id="accountInput" type="text" maxlength="16" placeholder="例如：Daniel / Eamon" value="Daniel" />
         </div>
         <p style="font-size:11.5px;color:#cbd5e1;line-height:1.65;margin-bottom:10px;">
-          • <b>頂部極簡選單（新）</b>：主線劇情、世界轉職與每日委託已整合進 <b>👑 村長</b> 對話框；其餘功能皆收納至 <b>「☰ 功能選單」</b>！<br>
-          • <b>新武器與小道具（新）</b>：新增 <b>鐮刀、匕首、投擲物</b> 共 6 把武器，以及煙霧彈、幸運護符、傳送卷軸、磨刀石、能量糖果 5 種小道具！<br>
-          • <b>熱鬧街景 &amp; 聖遺物升級（新）</b>：新增 12 位純觀賞氛圍 NPC，移除主角遇襲與小遊戲；聖遺物支援 <b>5 槽位顯示與一鍵卸下</b>！
+          • <b>自動鎖定攻擊（新）</b>：除 <b>大劍重擊、弓箭重擊、投擲物重擊</b> 外，其餘所有攻擊皆自動鎖定最近敵人！<br>
+          • <b>怪物再強化 &amp; 世界突破試煉場（新）</b>：怪物全面強化；升階世界等級前須通過極難的 <b>「世界突破試煉場」</b>（3 隻強化精英＋守護神 Boss）！<br>
+          • <b>技能多樣化（新）</b>：每位角色技能具備明確定位——<b>控場（冰封/暈眩）</b>、<b>防禦（護盾＋減傷）</b>、<b>狂暴（高攻高移速）</b>、<b>回血（生命回復）</b>！
         </p>
         <button id="loginBtn" class="btn">登入帳號並進入主城</button>
       </div>
@@ -277,6 +277,7 @@
       <div class="panel panel-wide">
         <h2>🌍 世界等級（WL1～WL5）與職業轉職分支</h2>
         <div class="status-bar" id="worldLevelStatusBar"></div>
+        <button id="enterTrialBtn" class="btn" style="background:#b91c1c;border-color:#fca5a5;margin-bottom:6px;">⚔️ 進入世界突破試煉場（通關後可升階）</button>
         <button id="ascendWorldBtn" class="btn btn-gold" style="margin-bottom:10px;">⬆️ 突破升階世界等級</button>
         <div style="font-size:12px;color:#fde047;margin:6px 0 4px;">⚔️ 當前角色轉職分支（每次提升世界等級可轉職 1 次，需滿足特殊條件）：</div>
         <div class="option-grid" id="promotionGrid"></div>
@@ -361,7 +362,7 @@
     const COMBO_RESET_FRAMES = 48;   // 約 0.8 秒未攻擊重置連擊
     const MAX_ENEMIES_WILD = 8;      // 野外同場怪物上限提升至 8 隻
     const MAX_CHAR_LEVEL = 100;      // 角色最高 100 級
-    const MONSTER_HP_MULT = 2.5;     // 怪物與 Boss 血量統一加厚 2.5 倍
+    const MONSTER_HP_MULT = 3.6;     // v7.2: 怪物與 Boss 血量進一步強化至 3.6 倍
     const DASH_STAMINA_COST = 25;
     const HEAVY_STAMINA_COST = 20;
     const STAMINA_REGEN = 0.38;
@@ -812,10 +813,11 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v71_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v72_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
+        wlTrialPassedFor: 0,
         wishCrystals: 0, pity4: 0, pity5: 0, ultraGodProgress: 0,
         ownedRelics: [], charRelics: {}, relicShards: { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 },
         villagerQuestsAccepted: [], villagerQuestsDone: [],
@@ -841,6 +843,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v71_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v70_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v69_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v68_${currentAccount.toLowerCase()}`)
@@ -860,6 +863,7 @@
       if (typeof saveData.storyChapter !== 'number') saveData.storyChapter = 0;
       if (typeof saveData.storyAccepted !== 'boolean') saveData.storyAccepted = false;
       if (typeof saveData.worldLevel !== 'number' || saveData.worldLevel < 1) saveData.worldLevel = 1;
+      if (typeof saveData.wlTrialPassedFor !== 'number') saveData.wlTrialPassedFor = 0;
       saveData.worldLevel = Math.min(5, Math.floor(saveData.worldLevel));
       if (typeof saveData.pendingPromotions !== 'number') saveData.pendingPromotions = 0;
       if (!saveData.charPromotions || typeof saveData.charPromotions !== 'object') saveData.charPromotions = {};
@@ -1080,6 +1084,10 @@
       name: '👑 最終 Boss 房·魔王殿堂', width: 5200, isFinalBoss: true, skyTop: '#2e0404', skyBottom: '#09090b', groundColor: '#1f0d0d', edgeColor: '#ef4444', ambient: 'rgba(248,113,113,0.75)', moon: '248,113,113',
       npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
     };
+    ZONES.wl_trial = {
+      name: '⚔️ 世界突破試煉場', width: 4200, isTrial: true, skyTop: '#1e1b4b', skyBottom: '#7f1d1d', groundColor: '#1c1917', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71',
+      npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '放棄試煉回主城 [R]', color: '#38bdf8' }]
+    };
 
     // ===== 純觀賞裝飾性 NPC（無須任何功能，營造繁華長街氛圍） =====
     const DECORATIVE_NPCS = [
@@ -1230,6 +1238,7 @@
     function attemptWorldLevelUp() {
       const wl = saveData.worldLevel || 1;
       if (wl >= WORLD_LEVEL_MAX) return { ok: false, message: '已達最高世界等級 WL5！' };
+      if ((saveData.wlTrialPassedFor || 0) < wl) return { ok: false, message: `需先通過「⚔️ 世界突破試煉場 (WL${wl})」擊敗全部試煉精英與守護神 Boss！` };
       const cap = getWorldLevelCap(wl);
       const anyAtCap = (saveData.unlockedChars || ['warrior']).some((cid) => getCharProgress(cid).level >= cap);
       if (!anyAtCap) return { ok: false, message: `需至少有 1 位角色達到 Lv.${cap} 才可升階世界等級！` };
@@ -1244,6 +1253,17 @@
       persistSave();
       if (player) addText(player.x, player.z - 135, `🌍 世界等級升至 WL${saveData.worldLevel}！等級上限 Lv.${getWorldLevelCap()}`, '#5eead4');
       return { ok: true, message: `🌍 世界等級已升至 WL${saveData.worldLevel}！等級上限開放至 Lv.${getWorldLevelCap()}，獲得 1 次職業轉職機會！` };
+    }
+    function checkWorldTrialCleared() {
+      if (currentZoneId !== 'wl_trial') return false;
+      const alive = enemies.some((e) => e.hp > 0);
+      if (!alive) {
+        saveData.wlTrialPassedFor = Math.max(saveData.wlTrialPassedFor || 0, saveData.worldLevel || 1);
+        persistSave();
+        if (player) addText(player.x, player.z - 135, `🏆 通過世界突破試煉！現在可升階至 WL${(saveData.worldLevel || 1) + 1}！`, '#facc15');
+        return true;
+      }
+      return false;
     }
 
     const PROMOTION_OPTIONS = {
@@ -1806,6 +1826,14 @@
         }
       }
       hostages = (HOSTAGE_MAP[zid] || []).filter((h) => !saveData.rescuedChars.includes(h.id) && !saveData.unlockedChars.includes(h.id)).map((h) => ({ ...h, rescued: false }));
+      if (zid === 'wl_trial') {
+        const wl = saveData.worldLevel || 1;
+        const tbHp = Math.round(2800 * MONSTER_HP_MULT * getWorldHpMult(wl));
+        enemies.push({ name: '界域試煉守護神', isBoss: true, isTrialBoss: true, x: 2600, z: Z_MID, h: 0, vx: 0, vz: 0, hp: tbHp, maxHp: tbHp, dmg: Math.round(48 * getWorldDmgMult(wl)), color: '#facc15', scale: 1.55, cd: 44, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: true });
+        spawnEliteShieldEnemy(1400, Z_MID - 30);
+        spawnEliteShieldEnemy(1900, Z_MID + 35);
+        spawnEliteShieldEnemy(2300, Z_MID - 20);
+      }
       if (zid === 'final_boss') {
         const fbHp = Math.round(5200 * MONSTER_HP_MULT * getWorldHpMult());
         const fbDmg = Math.round(62 * getWorldDmgMult());
@@ -1845,6 +1873,27 @@
     function addText(x, y, text, color) { floatingTexts.push({ x, y, text, color, life: 56 }); }
     function spawnSparks(x, y, color, count) { for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5; particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, life: 18 + Math.random() * 12, color }); } }
 
+    function shouldAutoLockAttack(wp, isHeavy = false) {
+      if (!wp) return true;
+      if (isHeavy) {
+        if (wp.category === 'claymore' && wp.subType !== 'scythe') return false; // 大劍重擊手動
+        if (wp.category === 'bow' && wp.subType !== 'throwing') return false;     // 弓箭重擊手動
+        if (wp.subType === 'throwing') return false;                              // 投擲物重擊手動
+      }
+      return true;
+    }
+    function getAutoLockAngle(wp, isHeavy = false) {
+      if (shouldAutoLockAttack(wp, isHeavy) && enemies && enemies.length > 0 && player) {
+        let best = null, bestD = Infinity;
+        for (const en of enemies) {
+          if (en.hp <= 0) continue;
+          const d = Math.hypot(en.x - player.x, en.z - player.z);
+          if (d < bestD) { bestD = d; best = en; }
+        }
+        if (best) return Math.atan2(best.z - player.z, best.x - player.x);
+      }
+      return getAimAngle();
+    }
     function getAimAngle() {
       const startX = player.x, startY = player.z - player.h - 46;
       return hasMouseMoved ? Math.atan2(mouseWorldY - startY, mouseWorldX - startX) : (player.facing === 1 ? 0 : Math.PI);
@@ -2025,7 +2074,7 @@
       player.currentPose = move.pose;
       player.lastActionLabel = move.name;
 
-      const aimAngle = getAimAngle();
+      const aimAngle = getAutoLockAngle(wp, false);
       player.facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
       const cd = Math.max(7, Math.round(wp.cd * (move.cdMult || 1)));
       player.attackTimer = cd;
@@ -2397,7 +2446,7 @@
       const artMult = art ? art.dmgMult : 1;
       const artScale = art ? art.scaleMult : 1;
       const isMythic = !!saveData.weaponMythic[wp.id];
-      const aimAngle = getAimAngle();
+      const aimAngle = getAutoLockAngle(wp, true);
       player.facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
       player.currentPose = heavy.pose;
       player.lastActionLabel = art ? `武技·${art.name} (第${art.tier}階)` : heavy.name;
@@ -2553,6 +2602,7 @@
     function handleKill(en) {
       const isRealmBoss = !!(en && en.isRealmBoss);
       const isBoss = !!(en && (en.isBoss || en.name === '鬥獸場冠軍'));
+      if (currentZoneId === 'wl_trial') checkWorldTrialCleared();
       if (en && en.isElite) { saveData.eliteKills = (saveData.eliteKills || 0) + 1; trackDailyCommission('elite_kill', 1); }
       if (isBoss || isRealmBoss) {
         saveData.bossKills = (saveData.bossKills || 0) + 1;
@@ -2638,12 +2688,42 @@
       player.stamina = Math.max(0, player.stamina - DASH_STAMINA_COST);
       player.spinActive = false; player.thrustActive = false; player.dashTimer = 10; player.dashCooldown = 26; player.invincibleTimer = 14; player.vx = player.facing * 15; player.vz = 0;
     }
+    // ===== 技能多樣化（控場 cc / 防禦 def / 狂暴 berserk / 回血 heal） =====
+    const SKILL_ARCHETYPES = {
+      warrior: 'def', assassin: 'berserk', thundergod: 'cc', berserker: 'berserk',
+      dragonknight: 'def', valkyrie: 'cc', mage: 'heal', pyromancer: 'berserk',
+      ranger: 'heal', sniper: 'cc'
+    };
     // ===== 天生技能（E / Q，不可修改）— 角色與手中武器聯動動畫 + 專屬華麗特效 =====
     function triggerSkill() {
       if (appMode !== 'playing' || learnTimer > 0 || player.skCooldown > 0) return;
       const ch = getCurrentCharacter(), wp = getCurrentWeapon();
       const cat = ch.weaponCategory;
-      const aimAngle = getAimAngle();
+      const aimAngle = getAutoLockAngle(wp, false);
+      const arch = SKILL_ARCHETYPES[ch.id] || ['cc', 'def', 'berserk', 'heal'][Math.abs(ch.id.length) % 4];
+      if (arch === 'cc') {
+        for (const en of enemies) {
+          if (en.hp > 0 && Math.hypot(en.x - player.x, en.z - player.z) < 320) {
+            en.freezeTimer = Math.max(en.freezeTimer || 0, 120);
+            en.stunTimer = Math.max(en.stunTimer || 0, 90);
+          }
+        }
+        addText(player.x, player.z - 140, '🧊 控場：群體凍結暈眩!', '#67e8f9');
+      } else if (arch === 'def') {
+        player.shield = (player.shield || 0) + Math.round(player.maxHp * 0.35);
+        player.defBuffTimer = 360;
+        addText(player.x, player.z - 140, '🛡️ 防禦：堅壁護盾強化!', '#38bdf8');
+      } else if (arch === 'berserk') {
+        player.berserkTimer = 360;
+        player.atkBuffTimer = Math.max(player.atkBuffTimer || 0, 360);
+        player.hasteTimer = Math.max(player.hasteTimer || 0, 360);
+        addText(player.x, player.z - 140, '🔥 狂暴模式：攻速與攻擊暴增!', '#f97316');
+      } else if (arch === 'heal') {
+        const healAmt = Math.round(player.maxHp * 0.38);
+        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+        player.stamina = player.maxStamina;
+        addText(player.x, player.z - 140, `💚 回血：+${healAmt} HP & 滿體力!`, '#4ade80');
+      }
       player.facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
       player.skCooldown = 90;
       player.lastActionLabel = `天生E·${ch.skillName}`;
@@ -3332,6 +3412,11 @@
       document.getElementById('gachaMsg').style.color = res.ok ? '#4ade80' : '#f87171';
       document.getElementById('gachaMsg').textContent = res.message;
       renderGacha(res.ok ? res.results : []);
+    };
+    document.getElementById('enterTrialBtn').onclick = () => {
+      document.getElementById('worldLevelOverlay').classList.add('hidden');
+      appMode = 'playing';
+      enterZone('wl_trial');
     };
     document.getElementById('openWorldLevelBtn').onclick = openWorldLevel;
     document.getElementById('closeWorldLevelBtn').onclick = () => { document.getElementById('worldLevelOverlay').classList.add('hidden'); appMode = 'playing'; };

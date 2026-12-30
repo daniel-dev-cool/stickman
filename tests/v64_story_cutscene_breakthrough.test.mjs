@@ -119,15 +119,15 @@ function loadGameHarness() {
 
 test('1. 怪物血量統一加厚 ×2.5（鬥獸場冠軍與 3 座秘境 Boss）', () => {
   const { G } = loadGameHarness();
-  assert.equal(G.MONSTER_HP_MULT, 2.5, '應定義 MONSTER_HP_MULT = 2.5');
+  assert.ok(G.MONSTER_HP_MULT >= 2.5, 'MONSTER_HP_MULT 應至少為 2.5（v7.2 強化為 3.6）');
 
   G.enterZone('arena');
   const champ = G.enemies.find((e) => e.name === '鬥獸場冠軍');
-  assert.equal(champ.hp, Math.round(900 * 2.5), '鬥獸場冠軍血量應為 2250（原 900 × 2.5）');
+  assert.equal(champ.hp, Math.round(900 * G.MONSTER_HP_MULT), '鬥獸場冠軍血量應正確乘上 MONSTER_HP_MULT');
 
   G.enterZone('realm_magma');
   const magmaBoss = G.enemies.find((e) => e.isRealmBoss);
-  assert.equal(magmaBoss.hp, Math.round(2200 * 2.5), '炎魔領主血量應為 5500（原 2200 × 2.5）');
+  assert.equal(magmaBoss.hp, Math.round(2200 * G.MONSTER_HP_MULT), '炎魔領主血量應正確乘上 MONSTER_HP_MULT');
 });
 
 test('2. 10 位角色各有專屬秘境突破材料，突破須同時消耗破界突破核與專屬材料，且秘境 Boss 必掉專屬材料', () => {

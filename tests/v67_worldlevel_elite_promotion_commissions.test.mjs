@@ -139,7 +139,8 @@ test('v6.7: world level 1-5 caps level at 20/40/60/80/100 and scales HP/ATK 2x p
   const failRes = G.attemptWorldLevelUp();
   assert.equal(failRes.ok, false);
 
-  // Meets requirements -> ascends to WL2, cap becomes 40, unlocks promotion
+  // Meets requirements (including WL1 trial passed) -> ascends to WL2, cap becomes 40, unlocks promotion
+  G.saveData.wlTrialPassedFor = 1;
   G.saveData.eliteKills = 2;
   G.saveData.inventory.break_core = 2;
   const okRes = G.attemptWorldLevelUp();
