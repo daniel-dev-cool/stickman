@@ -149,7 +149,7 @@ test('v6.9->v7.8: story chapters stay within <= 50 wish reward cap', () => {
 
 test('v6.9: 6 secret realms exist with auto-respawning stronger mobs', () => {
   const { G } = loadGameHarness();
-  assert.ok(G.REALM_IDS.length >= 6, 'should have at least 6 secret realms');
+  assert.ok(G.REALM_IDS.length >= 5, 'should have at least 5 chapter-aligned secret realms');
   for (const rid of G.REALM_IDS) {
     const r = G.ZONES[rid];
     assert.ok(r && r.isRealm && r.boss, `realm ${rid} should exist with a Boss`);

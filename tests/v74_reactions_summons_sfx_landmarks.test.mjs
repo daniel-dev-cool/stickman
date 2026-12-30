@@ -178,7 +178,7 @@ test('v7.4: save export/import, Web Audio safe play, 6 city landmarks render, an
   assert.doesNotThrow(() => G.playSfx('reaction'));
 
   G.setAppMode('playing');
-  for (const cid of ['city_iron', 'city_frost', 'city_flame', 'city_jade', 'city_thunder', 'city_star']) {
+  for (const cid of ['village', 'wild_mid', 'wild_blank']) {
     G.enterZone(cid);
     assert.doesNotThrow(() => G.draw(), `city landmark should render cleanly in ${cid}`);
   }

@@ -104,9 +104,9 @@ function loadGameHarness() {
 
 test('v7.0: 7 main cities with distinct merchants, 10 low-tier wilds, 5 high-tier wilds, and 1 final Boss room', () => {
   const { G } = loadGameHarness();
-  assert.equal(G.CITY_IDS.length, 7, 'must have exactly 7 main cities (including village)');
-  assert.equal(G.LOW_WILD_IDS.length, 10, 'must have exactly 10 low-tier wild zones');
-  assert.equal(G.HIGH_WILD_IDS.length, 5, 'must have exactly 5 high-tier wild zones');
+  assert.equal(G.CITY_IDS.length, 1, 'v7.9 streamlines to 1 main city (硯台村)');
+  assert.equal(G.LOW_WILD_IDS.length, 2, 'v7.9 streamlines to 2 low-tier wild zones (青墨山脈, 赤炎荒原)');
+  assert.equal(G.HIGH_WILD_IDS.length, 2, 'v7.9 streamlines to 2 high-tier wild zones (天機閣總壇, 白紙荒原)');
   assert.ok(G.ZONES.final_boss && G.ZONES.final_boss.isFinalBoss, 'must define final_boss room');
 
   // Verify every city has distinct merchants in MERCHANT_CATALOGS

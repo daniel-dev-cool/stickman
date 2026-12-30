@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v7.8 — 四大章節史詩主線與雙結局</title>
+  <title>墨劫．千層天 v7.9 — 主線地圖對齊與雙主角開場</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,12 +70,12 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v7.8 — 四大章節史詩主線與雙結局</h1>
+    <h1>墨劫．千層天 v7.9 — 主線地圖對齊與雙主角開場</h1>
     <div class="zone-bar" id="zoneBar">
-      <button class="zone-btn active" data-zone="village">🏰 主城</button>
-      <button class="zone-btn" data-zone="wild">🌲 低級野外</button>
-      <button class="zone-btn" data-zone="wild_mid">⛰️ 中級荒原</button>
-      <button class="zone-btn" data-zone="arena">⚔️ 鬥獸場</button>
+      <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
+      <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
+      <button class="zone-btn" data-zone="wild_mid">🏛️ 天機閣總壇</button>
+      <button class="zone-btn" data-zone="arena">⚔️ 論墨大會</button>
       <button class="zone-btn btn-purple" id="openMainMenuBtn">☰ 功能選單</button>
     </div>
   </div>
@@ -247,6 +247,27 @@
         <div style="display:flex;gap:10px;">
           <button id="acceptQuestBtn" class="btn btn-gold">✅ 接受任務</button>
           <button id="declineQuestBtn" class="btn btn-secondary" style="margin-top:0;">暫時拒絕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🖋️ 雙主角選擇介面（開場動畫後出現，未選中者將被白蝕獸吞噬） -->
+    <div id="protagonistChoiceOverlay" class="overlay hidden">
+      <div class="panel" style="max-width:660px;text-align:center;border-color:#f8fafc;background:rgba(15,23,42,0.94);">
+        <h2>⚔️ 白蝕劫臨 · 抉擇你的主角</h2>
+        <p style="font-size:13px;line-height:1.7;color:#cbd5e1;margin:10px 0 14px;">
+          白蝕獸張開吞噬萬物的空白巨口！只能有一人攜帶「造化之筆」逃出硯台村——<br>
+          <b style="color:#fda4af;">未選中的另一位主角，將被白蝕獸當場吞噬！</b>
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px;">
+          <button id="chooseMaleBtn" class="btn" style="background:linear-gradient(135deg,#1e3a8a,#0284c7);color:#f8fafc;padding:16px 12px;border:2px solid #38bdf8;border-radius:10px;cursor:pointer;">
+            <div style="font-size:22px;margin-bottom:6px;">🧑‍🦱 墨塵（男主角）</div>
+            <div style="font-size:12px;color:#e0f2fe;line-height:1.5;">執墨少俠 · 玄墨束髮、青衫披風<br>初始定位：單手劍墨修<br><span style="color:#fda4af;">（墨璃將被白蝕獸吞噬）</span></div>
+          </button>
+          <button id="chooseFemaleBtn" class="btn" style="background:linear-gradient(135deg,#881337,#be185d);color:#f8fafc;padding:16px 12px;border:2px solid #f472b6;border-radius:10px;cursor:pointer;">
+            <div style="font-size:22px;margin-bottom:6px;">👧 墨璃（女主角）</div>
+            <div style="font-size:12px;color:#fce7f3;line-height:1.5;">硯靈俠女 · 墨絲雙飄、絳紅披風<br>初始定位：單手劍墨修<br><span style="color:#fda4af;">（墨塵將被白蝕獸吞噬）</span></div>
+          </button>
         </div>
       </div>
     </div>
@@ -620,6 +641,12 @@
         skill: { id: 'trial_skill', name: '界域威壓', windup: 36, dmgMult: 1.85, range: 300, color: '#facc15', isSkill: true, shockwave: '250,204,21', projectile: true, speed: 7.8, count: 5 }
       }
     };
+    // 《墨劫．千層天》章節 Boss 招式映射
+    BOSS_MOVE_SETS['枯筆魔猿'] = BOSS_MOVE_SETS['炎魔領主'];
+    BOSS_MOVE_SETS['寒霜墨皇'] = BOSS_MOVE_SETS['寒霜女皇'];
+    BOSS_MOVE_SETS['墨衡'] = BOSS_MOVE_SETS['暗夜魔君'];
+    BOSS_MOVE_SETS['輪迴審判官'] = BOSS_MOVE_SETS['星穹審判官'];
+    BOSS_MOVE_SETS['斷筆天劫．終焉'] = BOSS_MOVE_SETS['終焉魔王'];
 
     function triggerEnemyAction(en, forceSkill = false) {
       if (!en || en.windupTimer > 0) return false;
@@ -1198,10 +1225,11 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v78_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v79_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
+        protagonistChosen: false, protagonist: null, lostPartner: null,
         wlTrialPassedFor: 0, storyFlags: {},
         wishCrystals: 0, pity4: 0, pity5: 0, ultraGodProgress: 0,
         ownedRelics: [], charRelics: {}, relicShards: { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 },
@@ -1228,6 +1256,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v78_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v77_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v76_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v75_${currentAccount.toLowerCase()}`)
@@ -1332,69 +1361,90 @@
       });
     }
 
+    // ===== 雙主角設定（墨塵／墨璃）— 共用初始墨修強度與單手劍定位，外觀與稱號獨立 =====
+    const PROTAGONISTS = {
+      male: {
+        id: 'male', name: '墨塵', gender: 'male', title: '執墨少俠',
+        hairStyle: 'ponytail', cloakColor: '#1e3a8a', accentColor: '#38bdf8', inkColor: '#0f172a',
+        desc: '玄墨束髮，青衫披風，與墨璃相依於硯台村。'
+      },
+      female: {
+        id: 'female', name: '墨璃', gender: 'female', title: '硯靈俠女',
+        hairStyle: 'twin_ribbon', cloakColor: '#881337', accentColor: '#f472b6', inkColor: '#1e1b4b',
+        desc: '墨絲雙飄，絳紅披風，與墨塵共守硯台村。'
+      }
+    };
+    function getActiveProtagonist() {
+      return (saveData && saveData.protagonist && PROTAGONISTS[saveData.protagonist]) || PROTAGONISTS.male;
+    }
+
     const ZONES = {
       village: {
-        name: '🏮 硯台村·繁華長街', width: 7500, skyTop: '#171128', skyBottom: '#3b1d36', groundColor: '#3f3632', edgeColor: '#f59e0b', ambient: 'rgba(253,186,116,0.72)', moon: '254,240,138',
+        name: '🏮 硯台村·繁華長街', width: 7500, isCity: true, chapter: 1, skyTop: '#171128', skyBottom: '#3b1d36', groundColor: '#3f3632', edgeColor: '#f59e0b', ambient: 'rgba(253,186,116,0.72)', moon: '254,240,138',
         npcs: [
-          { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換10角色)', x: 780,  z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
-          { id: 'workbench',  name: '工作台 (打造五大武器)',       x: 1800, z: 480, color: '#eab308', icon: '🛠️', isBench: true },
-          { id: 'blacksmith', name: '鐵匠 (買五大武器/材料)',     x: 2820, z: 475, color: '#fb923c', icon: '🔨' },
-          { id: 'scroll_npc', name: '武技導師 (購買秘籍)',         x: 3840, z: 475, color: '#a855f7', icon: '📘' },
-          { id: 'alchemist',  name: '煉丹師 (買回血丹)',           x: 4800, z: 475, color: '#4ade80', icon: '🔮' },
-          { id: 'reporter',   name: '報告員 (上報Bug/建議)',       x: 5700, z: 475, color: '#facc15', icon: '📝', isReporter: true },
-          { id: 'elder',      name: '村長 (免費回滿血)',           x: 6540, z: 475, color: '#38bdf8', icon: '👑' }
+          { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換角色)', x: 780,  z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
+          { id: 'workbench',  name: '工作台 (打造武器)',       x: 1800, z: 480, color: '#eab308', icon: '🛠️', isBench: true },
+          { id: 'blacksmith', name: '鐵匠 (買武器/材料)',       x: 2820, z: 475, color: '#fb923c', icon: '🔨' },
+          { id: 'scroll_npc', name: '武技導師 (購買秘籍)',       x: 3840, z: 475, color: '#a855f7', icon: '📘' },
+          { id: 'alchemist',  name: '煉丹師 (買回血丹)',         x: 4800, z: 475, color: '#4ade80', icon: '🔮' },
+          { id: 'reporter',   name: '報告員 (上報Bug/建議)',     x: 5700, z: 475, color: '#facc15', icon: '📝', isReporter: true },
+          { id: 'elder',      name: '百曉生／村長 (回血/主線/委託)', x: 6540, z: 475, color: '#38bdf8', icon: '👑' }
         ],
-        portals: [{ x: 140, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }, { x: 7350, z: Z_MID, target: 'arena', label: '鬥獸場 [R]', color: '#facc15' }]
+        portals: [{ x: 140, z: Z_MID, target: 'wild', label: '青墨山脈 [R]', color: '#4ade80' }, { x: 7350, z: Z_MID, target: 'arena', label: '論墨大會 [R]', color: '#facc15' }]
       },
       wild: {
-        name: '🌲 低級野外', width: 7800, skyTop: '#06332e', skyBottom: '#0f4c45', groundColor: '#1e293b', edgeColor: '#22c55e', ambient: 'rgba(74,222,128,0.65)', moon: '134,239,172',
-        npcs: [{ id: 'alchemist', name: '流浪商人 (交易補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
-        portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 7640, z: Z_MID, target: 'wild_mid', label: '中級荒原 [R]', color: '#fbbf24' }]
+        name: '🏔️ 青墨山脈', width: 7800, isLowWild: true, chapter: 1, skyTop: '#062c30', skyBottom: '#10494c', groundColor: '#1e293b', edgeColor: '#2dd4bf', ambient: 'rgba(94,234,212,0.65)', moon: '153,246,228',
+        npcs: [{ id: 'alchemist', name: '百曉生行囊 (交易補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'village', label: '回硯台村 [R]', color: '#38bdf8' }, { x: 7640, z: Z_MID, target: 'wild_flame', label: '赤炎荒原 [R]', color: '#f97316' }]
+      },
+      wild_flame: {
+        name: '🔥 赤炎荒原', width: 7800, isLowWild: true, chapter: 2, skyTop: '#3b0f0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', ambient: 'rgba(251,146,60,0.68)', moon: '253,186,116',
+        npcs: [{ id: 'alchemist', name: '火域行商 (交易補給)', x: 3960, z: 480, color: '#fb923c', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'wild', label: '青墨山脈 [R]', color: '#2dd4bf' }, { x: 7640, z: Z_MID, target: 'wild_mid', label: '天機閣總壇 [R]', color: '#c084fc' }]
       },
       wild_mid: {
-        name: '⛰️ 中級荒原', width: 7800, skyTop: '#3b2406', skyBottom: '#1c1917', groundColor: '#292524', edgeColor: '#fbbf24', ambient: 'rgba(251,191,36,0.6)', moon: '251,191,36',
-        npcs: [{ id: 'alchemist', name: '流浪商人 (交易補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
-        portals: [{ x: 120, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }]
+        name: '🏛️ 天機閣總壇', width: 7800, isHighWild: true, chapter: 3, skyTop: '#1e1b4b', skyBottom: '#312e81', groundColor: '#1e293b', edgeColor: '#c084fc', ambient: 'rgba(192,132,252,0.62)', moon: '216,180,254',
+        npcs: [{ id: 'alchemist', name: '天機補給官 (交易補給)', x: 3960, z: 480, color: '#c084fc', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'wild_flame', label: '赤炎荒原 [R]', color: '#f97316' }, { x: 7640, z: Z_MID, target: 'wild_blank', label: '白紙荒原 [R]', color: '#f8fafc' }]
+      },
+      wild_blank: {
+        name: '⬜ 白紙荒原', width: 7800, isHighWild: true, chapter: 4, skyTop: '#334155', skyBottom: '#cbd5e1', groundColor: '#e2e8f0', edgeColor: '#94a3b8', ambient: 'rgba(248,250,252,0.72)', moon: '255,255,255',
+        npcs: [{ id: 'alchemist', name: '殘墨行者 (交易補給)', x: 3960, z: 480, color: '#475569', icon: '🎒' }],
+        portals: [{ x: 120, z: Z_MID, target: 'wild_mid', label: '天機閣總壇 [R]', color: '#c084fc' }, { x: 7640, z: Z_MID, target: 'final_boss', label: '千層天梯之巔 [R]', color: '#ef4444' }]
       },
       arena: {
-        name: '⚔️ 鬥獸場', width: 4200, skyTop: '#2c1104', skyBottom: '#5c2608', groundColor: '#292524', edgeColor: '#facc15', ambient: 'rgba(248,113,113,0.65)', moon: '251,146,60',
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
+        name: '⚔️ 論墨大會 (32人競技場)', width: 4200, chapter: 2, skyTop: '#2c1104', skyBottom: '#5c2608', groundColor: '#292524', edgeColor: '#facc15', ambient: 'rgba(248,113,113,0.65)', moon: '251,146,60',
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回硯台村 [R]', color: '#38bdf8' }]
       },
       realm_magma: {
-        name: '🔥 秘境·炎魔熔窟', width: 6000, skyTop: '#450a0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', ambient: 'rgba(251,146,60,0.75)', moon: '251,146,60', isRealm: true,
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
-        mobName: '熔岩魔僕', mobHp: 460, mobDmg: 26, mobColor: '#fb923c',
-        boss: { name: '炎魔領主', hp: 2200, dmg: 36, color: '#ef4444', scale: 1.4, godChance: 0.35 }
+        name: '📜 秘境·藏經殘閣', width: 6000, chapter: 1, skyTop: '#27120e', skyBottom: '#5b2116', groundColor: '#291511', edgeColor: '#f97316', ambient: 'rgba(251,146,60,0.75)', moon: '251,146,60', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回硯台村 [R]', color: '#38bdf8' }],
+        mobName: '枯墨書靈', mobHp: 460, mobDmg: 26, mobColor: '#fb923c',
+        boss: { name: '枯筆魔猿', hp: 2200, dmg: 36, color: '#ef4444', scale: 1.42, godChance: 0.35 }
       },
       realm_frost: {
-        name: '❄️ 秘境·極霜冰宮', width: 6000, skyTop: '#082f49', skyBottom: '#164e63', groundColor: '#172554', edgeColor: '#67e8f9', ambient: 'rgba(103,232,249,0.75)', moon: '165,243,252', isRealm: true,
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
-        mobName: '冰霜衛士', mobHp: 560, mobDmg: 28, mobColor: '#67e8f9',
-        boss: { name: '寒霜女皇', hp: 2600, dmg: 40, color: '#38bdf8', scale: 1.42, godChance: 0.48 }
+        name: '❄️ 秘境·玄冰澤', width: 6000, chapter: 2, skyTop: '#082f49', skyBottom: '#164e63', groundColor: '#172554', edgeColor: '#67e8f9', ambient: 'rgba(103,232,249,0.75)', moon: '165,243,252', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回硯台村 [R]', color: '#38bdf8' }],
+        mobName: '玄冰墨獸', mobHp: 560, mobDmg: 28, mobColor: '#67e8f9',
+        boss: { name: '寒霜墨皇', hp: 2600, dmg: 40, color: '#38bdf8', scale: 1.42, godChance: 0.48 }
       },
       realm_thunder: {
-        name: '⚡ 秘境·雷霆神殿', width: 6000, skyTop: '#1e1b4b', skyBottom: '#3b0764', groundColor: '#1e1b4b', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71', isRealm: true,
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
+        name: '⚡ 秘境·雷鳴峽谷', width: 6000, chapter: 2, skyTop: '#1e1b4b', skyBottom: '#3b0764', groundColor: '#1e1b4b', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回硯台村 [R]', color: '#38bdf8' }],
         mobName: '雷霆守衛', mobHp: 680, mobDmg: 32, mobColor: '#fde047',
         boss: { name: '天罰雷帝', hp: 3200, dmg: 46, color: '#facc15', scale: 1.5, godChance: 0.62 }
       },
       realm_shadow: {
-        name: '🌑 秘境·幽影深淵', width: 6000, skyTop: '#18181b', skyBottom: '#3f3f46', groundColor: '#09090b', edgeColor: '#a855f7', ambient: 'rgba(192,132,252,0.72)', moon: '216,180,254', isRealm: true,
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
-        mobName: '幽影潛行者', mobHp: 740, mobDmg: 35, mobColor: '#a855f7',
-        boss: { name: '暗夜魔君', hp: 3600, dmg: 50, color: '#c084fc', scale: 1.52, godChance: 0.68 }
-      },
-      realm_gale: {
-        name: '🌪️ 秘境·狂風祭壇', width: 6000, skyTop: '#052e16', skyBottom: '#14532d', groundColor: '#064e3b', edgeColor: '#4ade80', ambient: 'rgba(74,222,128,0.72)', moon: '134,239,172', isRealm: true,
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
-        mobName: '風暴獵隼', mobHp: 780, mobDmg: 36, mobColor: '#4ade80',
-        boss: { name: '蒼風領主', hp: 3900, dmg: 52, color: '#22c55e', scale: 1.52, godChance: 0.72 }
+        name: '🪞 秘境·鏡像秘境', width: 6000, chapter: 3, skyTop: '#18181b', skyBottom: '#3f3f46', groundColor: '#09090b', edgeColor: '#a855f7', ambient: 'rgba(192,132,252,0.72)', moon: '216,180,254', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回硯台村 [R]', color: '#38bdf8' }],
+        mobName: '鏡像墨影', mobHp: 740, mobDmg: 35, mobColor: '#a855f7',
+        boss: { name: '墨衡', hp: 3600, dmg: 50, color: '#c084fc', scale: 1.52, godChance: 0.68 }
       },
       realm_star: {
-        name: '🌠 秘境·星辰聖域', width: 6000, skyTop: '#0c0a2e', skyBottom: '#312e81', groundColor: '#1e1b4b', edgeColor: '#fef08a', ambient: 'rgba(254,240,138,0.78)', moon: '254,249,195', isRealm: true,
-        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回主城 [R]', color: '#38bdf8' }],
-        mobName: '星輝守護者', mobHp: 860, mobDmg: 40, mobColor: '#fde047',
-        boss: { name: '星穹審判官', hp: 4400, dmg: 58, color: '#fef08a', scale: 1.56, godChance: 0.80 }
+        name: '♾️ 秘境·輪迴秘境', width: 6000, chapter: 4, skyTop: '#0c0a2e', skyBottom: '#312e81', groundColor: '#1e1b4b', edgeColor: '#fef08a', ambient: 'rgba(254,240,138,0.78)', moon: '254,249,195', isRealm: true,
+        npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '離開秘境回硯台村 [R]', color: '#38bdf8' }],
+        mobName: '輪迴墨靈', mobHp: 860, mobDmg: 40, mobColor: '#fde047',
+        boss: { name: '輪迴審判官', hp: 4400, dmg: 58, color: '#fef08a', scale: 1.56, godChance: 0.80 }
       }
     };
     const STREET_SHOPS = [
@@ -1429,59 +1479,25 @@
         });
       }
     }
-    const REALM_IDS = ['realm_magma', 'realm_frost', 'realm_thunder', 'realm_shadow', 'realm_gale', 'realm_star'];
-    // ===== 7 座主城、10 個低階野外、5 個高階野外、1 個最終 Boss 房 =====
-    const CITY_IDS = ['village', 'city_iron', 'city_frost', 'city_flame', 'city_jade', 'city_thunder', 'city_star'];
-    const LOW_WILD_IDS = ['wild', 'wild_2', 'wild_3', 'wild_4', 'wild_5', 'wild_6', 'wild_7', 'wild_8', 'wild_9', 'wild_10'];
-    const HIGH_WILD_IDS = ['wild_mid', 'high_2', 'high_3', 'high_4', 'high_5'];
-    const EXTRA_CITIES = [
-      { id: 'city_iron',    name: '⚒️ 鐵砧山城', skyTop: '#1c1917', skyBottom: '#44403c', groundColor: '#292524', edgeColor: '#fb923c', merchant: '矮人鐵商' },
-      { id: 'city_frost',   name: '❄️ 寒霜王城', skyTop: '#082f49', skyBottom: '#0c4a6e', groundColor: '#1e293b', edgeColor: '#67e8f9', merchant: '冰原藥商' },
-      { id: 'city_flame',   name: '🔥 熾焰帝都', skyTop: '#450a0a', skyBottom: '#7c2d12', groundColor: '#291511', edgeColor: '#f97316', merchant: '火域軍需官' },
-      { id: 'city_jade',    name: '🌿 翠玉仙都', skyTop: '#052e16', skyBottom: '#14532d', groundColor: '#1e293b', edgeColor: '#4ade80', merchant: '百草仙商' },
-      { id: 'city_thunder', name: '⚡ 雷霆皇城', skyTop: '#1e1b4b', skyBottom: '#312e81', groundColor: '#1e1b4b', edgeColor: '#facc15', merchant: '雷鳴寶商' },
-      { id: 'city_star',    name: '🌠 星辰聖城', skyTop: '#0c0a2e', skyBottom: '#3b0764', groundColor: '#172554', edgeColor: '#fef08a', merchant: '星穹珍商' }
-    ];
-    EXTRA_CITIES.forEach((c) => {
-      ZONES[c.id] = {
-        name: c.name, width: 7500, isCity: true, skyTop: c.skyTop, skyBottom: c.skyBottom, groundColor: c.groundColor, edgeColor: c.edgeColor, ambient: 'rgba(253,224,71,0.65)', moon: '254,240,138',
-        npcs: [
-          { id: 'blacksmith', name: `${c.merchant} (特色商店)`, x: 1800, z: 475, color: c.edgeColor, icon: '🛒' },
-          { id: 'elder', name: '城主 (免費回血/委託)', x: 4200, z: 475, color: '#38bdf8', icon: '👑' }
-        ],
-        portals: [{ x: 140, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 7350, z: Z_MID, target: 'wild', label: '低級野外 [R]', color: '#4ade80' }]
-      };
-    });
+    const REALM_IDS = ['realm_magma', 'realm_frost', 'realm_thunder', 'realm_shadow', 'realm_star'];
+    // ===== 精簡對齊《墨劫．千層天》四大章節核心地圖 =====
+    const CITY_IDS = ['village'];
+    const LOW_WILD_IDS = ['wild', 'wild_flame'];
+    const HIGH_WILD_IDS = ['wild_mid', 'wild_blank'];
     const MERCHANT_CATALOGS = {
-      village:      [{ name: '鍛造材料包', price: 50, desc: '+3 鍛造材料' }],
-      city_iron:    [{ name: '百煉鐵錠包', price: 80, desc: '+5 鍛造材料' }, { name: '赤炎戰旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
-      city_frost:   [{ name: '寒霜止血散', price: 60, desc: '回復 +220 HP' }, { name: '玄鐵守旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
-      city_flame:   [{ name: '炎域狂暴丹', price: 90, desc: '暫時提升攻擊力' }],
-      city_jade:    [{ name: '翠玉靈體露', price: 70, desc: '回復體力與生命' }, { name: '疾風令旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
-      city_thunder: [{ name: '雷鳴秘境鑰', price: 220, desc: '特色雷城物資補給' }],
-      city_star:    [{ name: '星穹萬能包', price: 150, desc: '大量材料與補給' }]
+      village:    [{ name: '鍛造材料包', price: 50, desc: '+3 鍛造材料' }, { name: '赤炎戰旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
+      wild:       [{ name: '青墨回春散', price: 60, desc: '回復 +220 HP' }],
+      wild_flame: [{ name: '赤炎狂暴丹', price: 90, desc: '暫時提升攻擊力' }],
+      wild_mid:   [{ name: '玄鐵守旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
+      wild_blank: [{ name: '殘墨凝露', price: 150, desc: '回復體力與生命' }]
     };
-    LOW_WILD_IDS.slice(1).forEach((wid, idx) => {
-      ZONES[wid] = {
-        name: `🌲 低階野外 ${idx + 2}`, width: 7800, isLowWild: true, skyTop: '#06332e', skyBottom: '#0f4c45', groundColor: '#1e293b', edgeColor: '#22c55e', ambient: 'rgba(74,222,128,0.65)', moon: '134,239,172',
-        npcs: [{ id: 'alchemist', name: '流浪商人 (補給)', x: 3960, z: 480, color: '#eab308', icon: '🎒' }],
-        portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }, { x: 7640, z: Z_MID, target: idx < 8 ? LOW_WILD_IDS[idx + 2] : 'wild_mid', label: '下一區域 [R]', color: '#4ade80' }]
-      };
-    });
-    HIGH_WILD_IDS.slice(1).forEach((wid, idx) => {
-      ZONES[wid] = {
-        name: `⛰️ 高階野外 ${idx + 2}`, width: 7800, isHighWild: true, skyTop: '#3b2406', skyBottom: '#1c1917', groundColor: '#292524', edgeColor: '#fbbf24', ambient: 'rgba(251,191,36,0.6)', moon: '251,191,36',
-        npcs: [{ id: 'alchemist', name: '高階行商 (補給)', x: 3960, z: 480, color: '#f97316', icon: '🎒' }],
-        portals: [{ x: 120, z: Z_MID, target: 'wild_mid', label: '上一區域 [R]', color: '#fbbf24' }, { x: 7640, z: Z_MID, target: idx < 3 ? HIGH_WILD_IDS[idx + 2] : 'final_boss', label: idx < 3 ? '下一高階野外 [R]' : '最終Boss房 [R]', color: '#ef4444' }]
-      };
-    });
     ZONES.final_boss = {
-      name: '👑 最終 Boss 房·魔王殿堂', width: 5200, isFinalBoss: true, skyTop: '#2e0404', skyBottom: '#09090b', groundColor: '#1f0d0d', edgeColor: '#ef4444', ambient: 'rgba(248,113,113,0.75)', moon: '248,113,113',
-      npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回主城 [R]', color: '#38bdf8' }]
+      name: '👑 千層天梯之巔', width: 5200, isFinalBoss: true, chapter: 4, skyTop: '#1e1b4b', skyBottom: '#e2e8f0', groundColor: '#cbd5e1', edgeColor: '#0f172a', ambient: 'rgba(248,250,252,0.85)', moon: '255,255,255',
+      npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回硯台村 [R]', color: '#38bdf8' }]
     };
     ZONES.wl_trial = {
       name: '⚔️ 世界突破試煉場', width: 4200, isTrial: true, skyTop: '#1e1b4b', skyBottom: '#7f1d1d', groundColor: '#1c1917', edgeColor: '#facc15', ambient: 'rgba(250,204,21,0.75)', moon: '253,224,71',
-      npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '放棄試煉回主城 [R]', color: '#38bdf8' }]
+      npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '放棄試煉回硯台村 [R]', color: '#38bdf8' }]
     };
 
     // ===== 新增 6 位可對話且可能影響後續劇情的 NPC（不一定提供直接獎勵） =====
@@ -1582,7 +1598,143 @@
 
     let currentZoneId = 'village', appMode = 'login', cameraX = 0, worldTime = 0, shakeTimer = 0;
     let player = null, enemies = [], hostages = [], projectiles = [], enemyProjectiles = [], slashes = [], floatingTexts = [], particles = [], shockwaves = [], aoeBursts = [], skillEffects = [], stuckArrows = [];
-    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [], ultCutscene = null, endingCutscene = null;
+    let terrainPlatforms = [], traps = [], chests = [], lootDrops = [], ultCutscene = null, endingCutscene = null, introCutscene = null;
+    function startIntroCutscene() {
+      introCutscene = { phase: 'battle', timer: 0, maxTimer: 540, chosen: null, lost: null };
+      appMode = 'intro_cutscene';
+      const ov = document.getElementById('protagonistChoiceOverlay');
+      if (ov && ov.classList) ov.classList.add('hidden');
+      return introCutscene;
+    }
+    function selectProtagonist(gender) {
+      const pick = gender === 'female' ? 'female' : 'male';
+      const other = pick === 'female' ? 'male' : 'female';
+      saveData.protagonist = pick;
+      saveData.lostPartner = PROTAGONISTS[other].name;
+      persistSave();
+      const ov = document.getElementById('protagonistChoiceOverlay');
+      if (ov && ov.classList) ov.classList.add('hidden');
+      introCutscene = { phase: 'devour', timer: 0, maxTimer: 240, chosen: pick, lost: other };
+      appMode = 'intro_cutscene';
+      return { ok: true, protagonist: PROTAGONISTS[pick], lostPartner: PROTAGONISTS[other].name };
+    }
+    function updateIntroCutscene() {
+      if (!introCutscene) return;
+      introCutscene.timer++;
+      if (introCutscene.phase === 'battle' && introCutscene.timer >= introCutscene.maxTimer) {
+        introCutscene.phase = 'choose';
+        const ov = document.getElementById('protagonistChoiceOverlay');
+        if (ov && ov.classList) ov.classList.remove('hidden');
+      } else if (introCutscene.phase === 'devour' && introCutscene.timer >= introCutscene.maxTimer) {
+        saveData.protagonistChosen = true;
+        persistSave();
+        introCutscene = null;
+        const ov = document.getElementById('protagonistChoiceOverlay');
+        if (ov && ov.classList) ov.classList.add('hidden');
+        appMode = 'playing';
+        enterZone('village');
+      }
+    }
+    function renderIntroCutscene() {
+      if (!introCutscene) return;
+      const ic = introCutscene;
+      const t = ic.timer;
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      ctx.save();
+      const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      if (ic.phase === 'devour') { bg.addColorStop(0, '#09090b'); bg.addColorStop(1, '#312e81'); }
+      else { bg.addColorStop(0, '#1e1b4b'); bg.addColorStop(1, '#3b1d36'); }
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 硯台村地面與殘破墨紋
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, cy + 120, canvas.width, canvas.height - (cy + 120));
+      ctx.strokeStyle = 'rgba(248,250,252,0.22)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, cy + 120); ctx.lineTo(canvas.width, cy + 120); ctx.stroke();
+
+      // 繪製白蝕獸（右側巨大白色吞噬漩渦與墨蝕觸手）
+      const bx = ic.phase === 'devour' ? cx + 180 - Math.min(140, t * 0.6) : cx + 260;
+      const by = cy - 10 + Math.sin(t * 0.08) * 14;
+      const bRad = ic.phase === 'devour' ? 110 + t * 0.25 : 96;
+      const aura = ctx.createRadialGradient(bx, by, 10, bx, by, bRad * 1.5);
+      aura.addColorStop(0, 'rgba(255,255,255,0.96)');
+      aura.addColorStop(0.55, 'rgba(226,232,240,0.55)');
+      aura.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(bx, by, bRad * 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(bx, by, bRad * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        const a = t * 0.06 + (i * Math.PI) / 3;
+        ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * bRad * 0.5, by + Math.sin(a) * bRad * 0.5);
+        ctx.lineTo(bx + Math.cos(a + 0.35) * bRad * 1.25, by + Math.sin(a + 0.35) * bRad * 1.25); ctx.stroke();
+      }
+
+      // 簡易雙主角剪影繪製
+      const drawActor = (ax, ay, p, alpha = 1, scale = 1) => {
+        ctx.save(); ctx.globalAlpha = alpha; ctx.translate(ax, ay); ctx.scale(scale, scale);
+        // 披風
+        ctx.fillStyle = p.cloakColor;
+        ctx.beginPath(); ctx.moveTo(-12, -46); ctx.lineTo(-42 - Math.sin(t * 0.14) * 8, 22); ctx.lineTo(6, 18); ctx.closePath(); ctx.fill();
+        // 頭與髮飾（男女區別）
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, -68, 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = p.accentColor;
+        if (p.hairStyle === 'ponytail') {
+          ctx.beginPath(); ctx.moveTo(-12, -74); ctx.lineTo(-34, -56); ctx.lineTo(-22, -48); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.moveTo(-10, -76); ctx.lineTo(-36, -62); ctx.lineTo(-24, -50); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-4, -78); ctx.lineTo(-28, -42); ctx.lineTo(-14, -38); ctx.closePath(); ctx.fill();
+        }
+        // 身體與手腳
+        ctx.beginPath(); ctx.moveTo(0, -52); ctx.lineTo(0, 6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(28, -46); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(-16, 48); ctx.moveTo(0, 6); ctx.lineTo(18, 48); ctx.stroke();
+        // 手持造化之筆墨劍
+        ctx.strokeStyle = p.accentColor; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(28, -46); ctx.lineTo(66, -72); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(p.name, 0, -96);
+        ctx.restore();
+      };
+
+      if (ic.phase === 'battle' || ic.phase === 'choose') {
+        const dash = ic.phase === 'battle' ? Math.sin(t * 0.12) * 28 : 0;
+        drawActor(cx - 210 + dash, cy + 72, PROTAGONISTS.male, 1, 1.15);
+        drawActor(cx - 105 - dash * 0.6, cy + 78, PROTAGONISTS.female, 1, 1.12);
+        // 墨色劍氣飛向白蝕獸
+        if (ic.phase === 'battle') {
+          const px = cx - 60 + ((t * 14) % 300);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(px, cy + 12, 24, -0.8, 0.8); ctx.stroke();
+          ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(px - 40, cy + 28, 20, -0.8, 0.8); ctx.stroke();
+        }
+      } else if (ic.phase === 'devour') {
+        const prog = Math.min(1, t / ic.maxTimer);
+        const keptP = PROTAGONISTS[ic.chosen || 'male'];
+        const lostP = PROTAGONISTS[ic.lost || 'female'];
+        drawActor(cx - 260, cy + 72, keptP, 1, 1.18);
+        drawActor(cx - 60 + prog * (bx - (cx - 60)), cy + 72 - prog * 68, lostP, Math.max(0, 1 - prog * 1.15), Math.max(0.15, 1.1 - prog * 0.9));
+      }
+
+      // 字幕條
+      let sub = '';
+      if (ic.phase === 'battle') {
+        if (t < 180) sub = '三百年斷筆之劫降臨——「白蝕獸」襲擊硯台村！';
+        else if (t < 360) sub = '墨塵與墨璃並肩揮動「造化之筆」，聯手抗衡吞噬萬物的白蝕獸！';
+        else sub = '白蝕獸張開空白巨口，只能有一人逃出生天——請做出你的抉擇！';
+      } else if (ic.phase === 'choose') {
+        sub = '請選擇你要扮演的主角（另一位將被白蝕獸吞噬）……';
+      } else {
+        const lostName = PROTAGONISTS[ic.lost || 'female'].name;
+        const keptName = PROTAGONISTS[ic.chosen || 'male'].name;
+        sub = `「${keptName}，帶著造化之筆活下去！」—— ${lostName}被白蝕獸吞噬，消散於空白之中……`;
+      }
+      ctx.fillStyle = 'rgba(2,6,23,0.82)'; ctx.fillRect(100, canvas.height - 96, canvas.width - 200, 62);
+      ctx.strokeStyle = 'rgba(248,250,252,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(100, canvas.height - 96, canvas.width - 200, 62);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(sub, cx, canvas.height - 58);
+      ctx.restore();
+    }
     let learnTimer = 0, learnArtName = '';
 
     // ===== 主線劇情推進（必須與指定 NPC 對話並接受任務才可推進；終章完成播放 30 秒不可跳過結局動畫） =====
@@ -2266,16 +2418,16 @@
       if (zid === 'final_boss') {
         const fbHp = Math.round(5200 * MONSTER_HP_MULT * getWorldHpMult());
         const fbDmg = Math.round(62 * getWorldDmgMult());
-        enemies.push({ name: '終焉魔王', isBoss: true, isFinalBoss: true, x: 2600, z: Z_MID, h: 0, vx: 0, vz: 0, hp: fbHp, maxHp: fbHp, dmg: fbDmg, color: '#ef4444', scale: 1.65, cd: 45, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
+        enemies.push({ name: '斷筆天劫．終焉', isBoss: true, isFinalBoss: true, x: 2600, z: Z_MID, h: 0, vx: 0, vz: 0, hp: fbHp, maxHp: fbHp, dmg: fbDmg, color: '#ef4444', scale: 1.65, cd: 45, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
       }
       if (zid === 'arena') {
         const chHp = Math.round(900 * MONSTER_HP_MULT * getWorldHpMult());
         const chDmg = Math.round(22 * getWorldDmgMult());
         enemies.push({ name: '鬥獸場冠軍', isBoss: true, x: 2880, z: Z_MID, h: 0, vx: 0, vz: 0, hp: chHp, maxHp: chHp, dmg: chDmg, color: '#facc15', scale: 1.25, cd: 55, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
       }
-      if (zid === 'wild' || zid === 'wild_mid') {
-        spawnEliteShieldEnemy(zid === 'wild' ? 2100 : 2500, Z_MID + 25);
-        spawnEliteShieldEnemy(zid === 'wild' ? 5100 : 5400, Z_MID - 30);
+      if (LOW_WILD_IDS.includes(zid) || HIGH_WILD_IDS.includes(zid)) {
+        spawnEliteShieldEnemy(LOW_WILD_IDS.includes(zid) ? 2100 : 2500, Z_MID + 25);
+        spawnEliteShieldEnemy(LOW_WILD_IDS.includes(zid) ? 5100 : 5400, Z_MID - 30);
       }
       if (z && z.isRealm && z.boss) {
         const bHp = Math.round(z.boss.hp * MONSTER_HP_MULT * getWorldHpMult());
@@ -3477,9 +3629,10 @@
       const bar = document.getElementById('storyStatusBar');
       const grid = document.getElementById('storyGrid');
       const cur = getCurrentStoryChapter();
+      const partnerEcho = saveData.lostPartner ? `<span>🕯️ 被白蝕獸吞噬的夥伴：<b>${saveData.lostPartner}</b></span>` : '';
       bar.innerHTML = cur
-        ? `<span>目前進度：<b>${cur.title}</b></span><span>舞台：${cur.stage || ''}</span><span>獎勵：${cur.rewardText}</span>`
-        : `<span style="color:#4ade80;">🎉 恭喜！你已完成《墨劫．千層天》全部四大章節！${saveData.endingChoice ? `（結局：${saveData.endingChoice === 'rewrite' ? '新執筆者' : '留白自由'}）` : ''}</span>`;
+        ? `<span>目前進度：<b>${cur.title}</b></span><span>舞台：${cur.stage || ''}</span><span>獎勵：${cur.rewardText}</span>${partnerEcho}`
+        : `<span style="color:#4ade80;">🎉 恭喜！你已完成《墨劫．千層天》全部四大章節！${saveData.endingChoice ? `（結局：${saveData.endingChoice === 'rewrite' ? '新執筆者' : '留白自由'}）` : ''}</span>${partnerEcho}`;
       grid.innerHTML = '';
       STORY_CHAPTERS.forEach((ch, idx) => {
         const done = idx < saveData.storyChapter;
@@ -3759,9 +3912,15 @@
       }
       const loginOv = document.getElementById('loginOverlay');
       if (loginOv && loginOv.classList) loginOv.classList.add('hidden');
+      if (!saveData.protagonistChosen) {
+        startIntroCutscene();
+        return;
+      }
       appMode = 'playing';
       enterZone('village');
     }
+    document.getElementById('chooseMaleBtn').onclick = () => selectProtagonist('male');
+    document.getElementById('chooseFemaleBtn').onclick = () => selectProtagonist('female');
     document.getElementById('loginBtn').onclick = performLogin;
     document.getElementById('accountInput').addEventListener('keydown', (e) => {
       if (e.code === 'Enter' || e.key === 'Enter') { e.preventDefault(); performLogin(); }
@@ -4459,6 +4618,10 @@
 
     function update() {
       worldTime++;
+      if (introCutscene) {
+        updateIntroCutscene();
+        return;
+      }
       if (endingCutscene) {
         endingCutscene.timer--;
         if (endingCutscene.timer <= 0) {
@@ -5158,6 +5321,10 @@
         ctx.restore();
       }
 
+      if (introCutscene) {
+        renderIntroCutscene();
+        return;
+      }
       // ===== 30 秒通關結局過場動畫（勇者終於打敗魔王，不可跳過！） =====
       if (endingCutscene) {
         const e = endingCutscene;
@@ -5217,12 +5384,9 @@
     function drawCityLandmark(cid) {
       const hy = Z_MIN - 14;
       const spec = {
-        city_iron:    { x: 1600, label: '⚒️ 巨型百煉鍛爐', color: '#fb923c', h: 210 },
-        city_frost:   { x: 1600, label: '❄️ 永凍冰晶尖塔', color: '#67e8f9', h: 240 },
-        city_flame:   { x: 1600, label: '🔥 熾焰聖火熔柱', color: '#ef4444', h: 225 },
-        city_jade:    { x: 1600, label: '🌿 翠玉靈木古樹', color: '#4ade80', h: 230 },
-        city_thunder: { x: 1600, label: '⚡ 雷霆引雷高塔', color: '#facc15', h: 250 },
-        city_star:    { x: 1600, label: '🌠 星穹觀星法陣', color: '#fef08a', h: 235 }
+        village:    { x: 1600, label: '🏮 硯台村·造化石碑', color: '#f59e0b', h: 195 },
+        wild_mid:   { x: 1600, label: '🏛️ 天機閣總壇·玄墨牌樓', color: '#c084fc', h: 240 },
+        wild_blank: { x: 1600, label: '⬜ 白紙荒原·剝落畫布邊界', color: '#94a3b8', h: 210 }
       }[cid];
       if (!spec) return;
       ctx.save();
