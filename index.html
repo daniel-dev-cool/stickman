@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.0 — 主城招募夥伴與 5+2 多結局</title>
+  <title>墨劫．千層天 v8.1 — 玄墨國風視覺精修</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -22,7 +22,7 @@
     .btn-green { background: #0f766e; border-color: #2dd4bf; color: #fff; }
     .btn-amber { background: #b45309; border-color: #fbbf24; color: #fff; }
     .game-wrapper { position: relative; width: 1360px; max-width: 98vw; }
-    canvas { display: block; width: 100%; height: auto; background: #0f172a; border: 2px solid #38bdf8; border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.72), 0 0 24px rgba(56,189,248,0.18); cursor: crosshair; touch-action: none; }
+    canvas { display: block; width: 100%; height: auto; background: #0f172a; border: 2px solid rgba(250,204,21,0.48); border-radius: 12px; box-shadow: 0 20px 54px rgba(0,0,0,0.78), 0 0 28px rgba(250,204,21,0.16); cursor: crosshair; touch-action: none; }
     .overlay { position: absolute; inset: 0; background: rgba(10,15,28,0.9); backdrop-filter: blur(6px); border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px; flex-wrap: wrap; overflow-y: auto; z-index: 20; }
     .overlay.hidden { display: none; }
     .panel { background: linear-gradient(180deg, rgba(30,41,59,0.97), rgba(15,23,42,0.97)); border: 1px solid #38bdf8; border-radius: 14px; padding: 16px 18px; width: 560px; max-width: 100%; box-shadow: 0 12px 32px rgba(0,0,0,0.55); }
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.0 — 主城招募夥伴與 5+2 多結局</h1>
+    <h1>墨劫．千層天 v8.1 — 玄墨國風視覺精修</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -1276,7 +1276,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v80_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v81_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1308,6 +1308,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v80_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v79_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v78_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v77_${currentAccount.toLowerCase()}`)
@@ -5049,23 +5050,128 @@
       for (const ft of floatingTexts) { ft.y -= 1; ft.life--; } floatingTexts = floatingTexts.filter((ft) => ft.life > 0);
     }
 
+    function drawInkAtmosphere(z) {
+      // 多段玄墨天空漸層
+      const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      g.addColorStop(0, z.skyTop);
+      g.addColorStop(0.52, z.skyBottom);
+      g.addColorStop(1, '#090d16');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 微閃星河與淡金靈點
+      ctx.save();
+      for (const st of stars) {
+        const tw = 0.28 + 0.62 * Math.sin(worldTime * 0.035 + st.twinkle);
+        ctx.fillStyle = st.r > 1.8 ? `rgba(254,240,138,${tw})` : `rgba(226,232,240,${tw})`;
+        ctx.beginPath();
+        ctx.arc((st.x - cameraX * 0.04 + 2720) % 1360, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 暈染明月與淡淡水墨光環
+      ctx.save();
+      const mx = 260, my = 116;
+      const halo = ctx.createRadialGradient(mx, my, 16, mx, my, 150);
+      halo.addColorStop(0, `rgba(${z.moon},0.92)`);
+      halo.addColorStop(0.32, `rgba(${z.moon},0.28)`);
+      halo.addColorStop(0.68, `rgba(${z.moon},0.08)`);
+      halo.addColorStop(1, `rgba(${z.moon},0)`);
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(mx, my, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(${z.moon},0.95)`;
+      ctx.beginPath(); ctx.arc(mx, my, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(${z.moon},0.24)`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(mx, my, 48 + Math.sin(worldTime * 0.02) * 3, -0.4, Math.PI * 1.45); ctx.stroke();
+      ctx.restore();
+
+      // 三層水墨山巒視差（遠山／中峰／近嶺）
+      const layers = [
+        { speed: 0.08, step: 220, baseY: 228, amp: 52, topCol: 'rgba(15,23,42,0.34)', botCol: 'rgba(15,23,42,0.06)' },
+        { speed: 0.14, step: 175, baseY: 268, amp: 44, topCol: 'rgba(15,23,42,0.52)', botCol: 'rgba(15,23,42,0.12)' },
+        { speed: 0.22, step: 140, baseY: 312, amp: 34, topCol: 'rgba(2,6,23,0.72)',   botCol: 'rgba(2,6,23,0.28)' }
+      ];
+      layers.forEach((L, li) => {
+        ctx.save();
+        const lg = ctx.createLinearGradient(0, L.baseY - L.amp, 0, Z_MIN);
+        lg.addColorStop(0, L.topCol);
+        lg.addColorStop(1, L.botCol);
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(0, Z_MIN);
+        const off = -((cameraX * L.speed) % (L.step * 2));
+        for (let x = off - L.step * 2; x <= canvas.width + L.step * 2; x += L.step) {
+          const peak = L.baseY + Math.sin((x + li * 97) * 0.012) * L.amp;
+          ctx.lineTo(x + L.step * 0.5, peak);
+          ctx.lineTo(x + L.step, L.baseY + 56 + (li * 8));
+        }
+        ctx.lineTo(canvas.width, Z_MIN);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 流動宣紙薄霧帶
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const wy = 248 + i * 48;
+        const wx = ((worldTime * (0.28 + i * 0.12) - cameraX * (0.1 + i * 0.05)) % 1800 + 1800) % 1800 - 400;
+        const mg = ctx.createRadialGradient(wx + 240, wy, 20, wx + 240, wy, 260);
+        mg.addColorStop(0, currentZoneId === 'wild_blank' ? 'rgba(248,250,252,0.22)' : 'rgba(226,232,240,0.09)');
+        mg.addColorStop(1, 'rgba(226,232,240,0)');
+        ctx.fillStyle = mg;
+        ctx.fillRect(wx - 20, wy - 36, 520, 72);
+      }
+      ctx.restore();
+
+      // 飄落靈氣光點與墨瓣
+      ctx.save();
+      for (const ap of ambientParticles) {
+        ap.x += ap.vx;
+        ap.y += ap.vy * 0.42;
+        if (ap.x < 0) ap.x = canvas.width;
+        if (ap.x > canvas.width) ap.x = 0;
+        if (ap.y < 0) ap.y = Z_MIN;
+        if (ap.y > Z_MIN) ap.y = 0;
+        ctx.globalAlpha = ap.alpha;
+        ctx.fillStyle = z.ambient;
+        ctx.beginPath();
+        ctx.ellipse(ap.x, ap.y, ap.size * 1.4, ap.size * 0.72, (worldTime * 0.02 + ap.x * 0.05) % Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     function draw() {
       const z = ZONES[currentZoneId];
       ctx.save(); if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-      const g = ctx.createLinearGradient(0, 0, 0, canvas.height); g.addColorStop(0, z.skyTop); g.addColorStop(1, z.skyBottom); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.save(); for (const st of stars) { ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.55 * Math.sin(worldTime * 0.04 + st.twinkle)})`; ctx.beginPath(); ctx.arc((st.x - cameraX * 0.05 + 2720) % 1360, st.y, st.r, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
-      ctx.save(); const halo = ctx.createRadialGradient(260, 115, 18, 260, 115, 110); halo.addColorStop(0, `rgba(${z.moon},0.9)`); halo.addColorStop(0.4, `rgba(${z.moon},0.25)`); halo.addColorStop(1, `rgba(${z.moon},0)`); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(260, 115, 110, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = `rgba(${z.moon},0.95)`; ctx.beginPath(); ctx.arc(260, 115, 34, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      ctx.save(); ctx.fillStyle = 'rgba(15,23,42,0.52)'; ctx.beginPath(); ctx.moveTo(0, Z_MIN); const o1 = -(cameraX * 0.16) % 300; for (let x = o1 - 300; x <= canvas.width + 300; x += 150) { ctx.lineTo(x + 75, 250 + Math.sin(x * 0.015) * 45); ctx.lineTo(x + 150, 340); } ctx.lineTo(canvas.width, Z_MIN); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.save(); ctx.fillStyle = z.ambient; for (const ap of ambientParticles) { ap.x += ap.vx; ap.y += ap.vy * 0.4; if (ap.x < 0) ap.x = canvas.width; if (ap.x > canvas.width) ap.x = 0; if (ap.y < 0) ap.y = Z_MIN; if (ap.y > Z_MIN) ap.y = 0; ctx.globalAlpha = ap.alpha; ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.size, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
+      drawInkAtmosphere(z);
 
       ctx.save(); ctx.translate(-cameraX, 0);
       const hy = Z_MIN - 14;
-      const gg = ctx.createLinearGradient(0, hy, 0, canvas.height); gg.addColorStop(0, '#0b1120'); gg.addColorStop(0.25, z.groundColor); gg.addColorStop(1, '#060911'); ctx.fillStyle = gg; ctx.fillRect(cameraX, hy, canvas.width, canvas.height - hy);
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.5;
+      const gg = ctx.createLinearGradient(0, hy, 0, canvas.height);
+      if (currentZoneId === 'wild_blank' || currentZoneId === 'final_boss') {
+        gg.addColorStop(0, '#cbd5e1'); gg.addColorStop(0.35, z.groundColor); gg.addColorStop(1, '#94a3b8');
+      } else {
+        gg.addColorStop(0, '#0b1120'); gg.addColorStop(0.28, z.groundColor); gg.addColorStop(1, '#060911');
+      }
+      ctx.fillStyle = gg; ctx.fillRect(cameraX, hy, canvas.width, canvas.height - hy);
+      ctx.strokeStyle = currentZoneId === 'wild_blank' ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1.4;
       for (let y = hy; y <= canvas.height; y += 28) { ctx.beginPath(); ctx.moveTo(cameraX, y); ctx.lineTo(cameraX + canvas.width, y); ctx.stroke(); }
       const vx = cameraX + canvas.width / 2, sp = 120, sx = Math.floor((cameraX - 400) / sp) * sp;
       for (let x = sx; x <= cameraX + canvas.width + 400; x += sp) { ctx.beginPath(); ctx.moveTo(x, hy); ctx.lineTo(x + (x - vx) * 0.55, canvas.height); ctx.stroke(); }
+      // 宣紙裂縫與墨蝕紋理（白紙荒原／天梯之巔）
+      if (currentZoneId === 'wild_blank' || currentZoneId === 'final_boss') {
+        ctx.strokeStyle = 'rgba(15,23,42,0.28)'; ctx.lineWidth = 1.8;
+        const cs = Math.max(0, Math.floor(cameraX / 260) * 260);
+        for (let cx0 = cs; cx0 < cameraX + canvas.width + 260; cx0 += 260) {
+          ctx.beginPath(); ctx.moveTo(cx0 + 40, hy + 18); ctx.lineTo(cx0 + 95, hy + 68); ctx.lineTo(cx0 + 70, hy + 128); ctx.stroke();
+        }
+      }
       ctx.fillStyle = z.edgeColor; ctx.fillRect(cameraX, hy, canvas.width, 3);
+      ctx.fillStyle = 'rgba(250,204,21,0.14)'; ctx.fillRect(cameraX, hy + 3, canvas.width, 4);
 
       if (currentZoneId === 'village') drawVillageStreet();
       else if (CITY_IDS.includes(currentZoneId)) drawCityLandmark(currentZoneId);
@@ -5534,55 +5640,77 @@
       }
       ctx.restore();
 
-      // 成排古風飛簷店鋪與木製招牌
+      // 成排古風飛簷店鋪與木製招牌（v8.1 精修：翹角飛簷／瓦線／雕花窗格／燈籠徑向暖光暈）
       for (const sh of STREET_SHOPS) {
         if (sh.x + sh.w < minVis || sh.x > maxVis) continue;
         const baseY = hy + 6;
         const topY = baseY - sh.h;
         ctx.save();
-        // 建築牆面
-        ctx.fillStyle = sh.wall;
+        // 建築牆面陰影漸層
+        const wg = ctx.createLinearGradient(sh.x, topY + 26, sh.x, baseY);
+        wg.addColorStop(0, sh.wall);
+        wg.addColorStop(1, '#1e1612');
+        ctx.fillStyle = wg;
         ctx.fillRect(sh.x, topY + 26, sh.w, sh.h - 26);
-        // 暖色燈火窗格
-        ctx.fillStyle = 'rgba(253,224,71,0.52)';
+        // 暖色燈火雕花窗格
         const cols = 3;
         for (let c = 0; c < cols; c++) {
           const wx = sh.x + 28 + c * ((sh.w - 76) / Math.max(1, cols - 1));
-          ctx.fillRect(wx, topY + 58, 34, 40);
+          const wy = topY + 58;
+          ctx.fillStyle = 'rgba(253,224,71,0.58)';
+          ctx.fillRect(wx, wy, 34, 40);
           ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 2;
-          ctx.strokeRect(wx, topY + 58, 34, 40);
+          ctx.strokeRect(wx, wy, 34, 40);
+          ctx.beginPath();
+          ctx.moveTo(wx + 17, wy); ctx.lineTo(wx + 17, wy + 40);
+          ctx.moveTo(wx, wy + 20); ctx.lineTo(wx + 34, wy + 20);
+          ctx.stroke();
         }
-        // 店面門廊與木柱
-        ctx.fillStyle = '#291a12';
-        ctx.fillRect(sh.x + sh.w / 2 - 26, baseY - 58, 52, 58);
-        ctx.fillStyle = '#7c2d12';
-        ctx.fillRect(sh.x + 10, topY + 28, 10, sh.h - 28);
-        ctx.fillRect(sh.x + sh.w - 20, topY + 28, 10, sh.h - 28);
-        // 飛簷屋頂
+        // 店面門廊與朱紅樑柱
+        ctx.fillStyle = '#24150e';
+        ctx.fillRect(sh.x + sh.w / 2 - 28, baseY - 60, 56, 60);
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
+        ctx.strokeRect(sh.x + sh.w / 2 - 28, baseY - 60, 56, 60);
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(sh.x + 10, topY + 28, 11, sh.h - 28);
+        ctx.fillRect(sh.x + sh.w - 21, topY + 28, 11, sh.h - 28);
+        // 翹角飛簷屋頂
         ctx.fillStyle = sh.roof;
         ctx.beginPath();
-        ctx.moveTo(sh.x - 24, topY + 30);
-        ctx.lineTo(sh.x + 22, topY);
+        ctx.moveTo(sh.x - 32, topY + 26);
+        ctx.quadraticCurveTo(sh.x + 4, topY + 20, sh.x + 22, topY);
         ctx.lineTo(sh.x + sh.w - 22, topY);
-        ctx.lineTo(sh.x + sh.w + 24, topY + 30);
+        ctx.quadraticCurveTo(sh.x + sh.w - 4, topY + 20, sh.x + sh.w + 32, topY + 26);
+        ctx.lineTo(sh.x + sh.w + 22, topY + 33);
+        ctx.lineTo(sh.x - 22, topY + 33);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(250,204,21,0.35)'; ctx.lineWidth = 1.2;
+        for (let tx = sh.x + 26; tx < sh.x + sh.w - 20; tx += 22) {
+          ctx.beginPath(); ctx.moveTo(tx, topY + 2); ctx.lineTo(tx, topY + 31); ctx.stroke();
+        }
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(sh.x - 24, topY + 30); ctx.lineTo(sh.x + sh.w + 24, topY + 30); ctx.stroke();
-        // 木製招牌
-        ctx.fillStyle = '#1c1917';
-        ctx.fillRect(sh.x + sh.w / 2 - 52, topY + 12, 104, 26);
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.8;
-        ctx.strokeRect(sh.x + sh.w / 2 - 52, topY + 12, 104, 26);
+        ctx.moveTo(sh.x - 32, topY + 26);
+        ctx.quadraticCurveTo(sh.x + sh.w * 0.5, topY + 35, sh.x + sh.w + 32, topY + 26);
+        ctx.stroke();
+        // 鎏金雙框招牌
+        ctx.fillStyle = '#0f0d0c';
+        ctx.fillRect(sh.x + sh.w / 2 - 54, topY + 11, 108, 28);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.strokeRect(sh.x + sh.w / 2 - 54, topY + 11, 108, 28);
         ctx.fillStyle = '#fde047'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(sh.sign, sh.x + sh.w / 2, topY + 30);
-        // 屋簷雙側燈籠
+        // 屋簷雙側燈籠與徑向暖光暈
         for (const lx of [sh.x + 18, sh.x + sh.w - 18]) {
+          const lHalo = ctx.createRadialGradient(lx, topY + 48, 4, lx, topY + 48, 46);
+          lHalo.addColorStop(0, 'rgba(253,186,116,0.55)');
+          lHalo.addColorStop(0.5, 'rgba(251,146,60,0.18)');
+          lHalo.addColorStop(1, 'rgba(251,146,60,0)');
+          ctx.fillStyle = lHalo;
+          ctx.beginPath(); ctx.arc(lx, topY + 48, 46, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = sh.lantern;
-          ctx.shadowColor = sh.lantern; ctx.shadowBlur = 12;
           ctx.beginPath(); ctx.ellipse(lx, topY + 46, 8, 11, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.shadowBlur = 0;
         }
         ctx.restore();
       }
