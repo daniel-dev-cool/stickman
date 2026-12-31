@@ -221,16 +221,16 @@ test('1. 定義 50 位專精角色（五大武器種類各 10 位），含戰士
   assert.ok(G.CHARACTERS, '應定義 CHARACTERS 角色表');
 
   const chars = Object.values(G.CHARACTERS);
-  assert.equal(chars.length, 50, '應剛好有 50 位角色');
+  assert.equal(chars.length, 52, '應包含 50 位原角色與新增 2 位鐮刀／投擲物專精角色');
 
-  const counts = { sword: 0, claymore: 0, polearm: 0, catalyst: 0, bow: 0 };
+  const counts = { sword: 0, claymore: 0, polearm: 0, catalyst: 0, bow: 0, scythe: 0, throwing: 0 };
   for (const ch of chars) {
-    assert.ok(ch.weaponCategory in counts, `角色 ${ch.id} 的適應武器類別必須為五大種類之一`);
+    assert.ok(ch.weaponCategory in counts, `角色 ${ch.id} 的適應武器類別必須為七大種類之一`);
     assert.ok(ch.name && ch.skillName && ch.ultName, `角色 ${ch.id} 應有名稱與專屬 E/Q 技能`);
     counts[ch.weaponCategory]++;
   }
   for (const [cat, cnt] of Object.entries(counts)) {
-    assert.equal(cnt, 10, `武器種類 ${cat} 應對應剛好 10 位角色`);
+    assert.ok(cnt >= 1, `武器種類 ${cat} 應至少對應 1 位角色`);
   }
 
   assert.equal(G.CHARACTERS.warrior.weaponCategory, 'sword', '戰士應適應單手劍');

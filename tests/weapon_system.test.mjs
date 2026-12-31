@@ -224,10 +224,10 @@ test('1. 所有武器分為五大種類，每類至少 2 把，並移除槍械�
   const { html, G } = loadGameHarness();
 
   assert.ok(G.WEAPON_CATEGORIES, '應定義 WEAPON_CATEGORIES');
-  const expectedIds = ['sword', 'claymore', 'polearm', 'catalyst', 'bow'];
-  assert.deepEqual(Object.keys(G.WEAPON_CATEGORIES).sort(), [...expectedIds].sort(), '應剛好包含五個武器種類');
+  const expectedIds = ['sword', 'claymore', 'polearm', 'catalyst', 'bow', 'scythe', 'throwing'];
+  assert.deepEqual(Object.keys(G.WEAPON_CATEGORIES).sort(), [...expectedIds].sort(), '應剛好包含七個武器種類（含獨立鐮刀與投擲物）');
 
-  const counts = { sword: 0, claymore: 0, polearm: 0, catalyst: 0, bow: 0 };
+  const counts = { sword: 0, claymore: 0, polearm: 0, catalyst: 0, bow: 0, scythe: 0, throwing: 0 };
   const weapons = Object.values(G.WEAPONS);
   assert.ok(weapons.length >= 11, '總武器數應至少為 11 把（含新增鐮刀／匕首／投擲物）');
 

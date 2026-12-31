@@ -180,7 +180,7 @@ test('v7.9: first login plays unskippable battle intro, prompts choice, then pla
   for (let i = 0; i < devourMax + 5; i++) G.updateIntroCutscene();
   assert.equal(G.saveData.protagonistChosen, true);
   assert.equal(G.appMode, 'playing');
-  assert.equal(G.currentZoneId, 'village');
+  assert.equal(G.currentZoneId, 'world');
 
   // Story overlay echoes swallowed partner
   G.renderStory();
@@ -189,5 +189,5 @@ test('v7.9: first login plays unskippable battle intro, prompts choice, then pla
   // Logging in again with the same account skips intro
   G.performLogin();
   assert.equal(G.appMode, 'playing');
-  assert.equal(G.currentZoneId, 'village');
+  assert.equal(G.currentZoneId, 'world');
 });

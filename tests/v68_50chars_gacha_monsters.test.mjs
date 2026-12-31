@@ -105,13 +105,13 @@ function loadGameHarness() {
 test('v6.8: roster has 50 characters (5 starters + 10 five-star gacha-only + 35 four-star rescuable)', () => {
   const { G } = loadGameHarness();
   const all = Object.values(G.CHARACTERS);
-  assert.equal(all.length, 50, 'total roster should be 50 characters');
+  assert.equal(all.length, 52, 'total roster should be 52 characters (50 + scythe/throwing masters)');
   assert.equal(G.STARTER_CHARS.length, 5, 'must have exactly 5 starter characters');
 
   const fiveStars = all.filter((c) => c.rarity === 5);
   const fourStars = all.filter((c) => c.rarity === 4 && !G.STARTER_CHARS.includes(c.id));
   assert.equal(fiveStars.length, 10, 'must have exactly 10 five-star characters');
-  assert.equal(fourStars.length, 35, 'must have exactly 35 non-starter four-star characters');
+  assert.equal(fourStars.length, 37, 'must have 37 non-starter four-star characters (35 + 2 new)');
 
   // Verify no 5-star appears in HOSTAGE_MAP
   for (const list of Object.values(G.HOSTAGE_MAP)) {

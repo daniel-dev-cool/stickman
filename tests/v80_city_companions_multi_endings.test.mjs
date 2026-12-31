@@ -112,7 +112,7 @@ test('v8.0: after intro, player switches to chosen protagonist (name/style) and 
   assert.equal(G.getCurrentCharacter().id, 'warrior');
   assert.equal(G.getCurrentCharacter().name, '墨璃', 'active character display name must switch to chosen protagonist 墨璃');
   assert.equal(G.saveData.squad.length, 1, 'squad starts with only the chosen protagonist until meeting companions');
-  assert.equal(G.currentZoneId, 'village');
+  assert.equal(G.currentZoneId, 'world');
 
   // Remaining 4 starter companions stand in 硯台村 and can be recruited for free
   assert.equal(G.CITY_COMPANIONS.length, 4);

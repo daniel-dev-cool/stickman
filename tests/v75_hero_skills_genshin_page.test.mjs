@@ -112,9 +112,9 @@ test('v7.5: character skills include non-attack buffs (berserker flame aura boos
   G.player.hasteTimer = 0;
   G.player.skCooldown = 0;
   G.triggerSkill();
-  assert.ok(G.player.atkBuffTimer > 0, 'berserker skill must boost ATK');
-  assert.ok(G.player.defBuffTimer > 0, 'berserker skill must boost DEF');
-  assert.ok(G.player.hasteTimer > 0, 'berserker skill must boost SPD');
+  // v8.2: every skill strictly has ONE trait (berserker boosts ATK/haste via berserk, NOT DEF)
+  assert.ok(G.player.atkBuffTimer > 0 || G.player.berserkTimer > 0, 'berserker skill must boost ATK via berserk');
+  assert.ok(!G.player.defBuffTimer, 'v8.2: single-trait berserk skill must not stack DEF buff');
   assert.ok(G.player.flameAuraTimer > 0, 'berserker skill must ignite visual flame aura');
 
   // Mage triggers infinite-HP frost totem summon directly from character skill

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.1 — 玄墨國風視覺精修</title>
+  <title>墨劫．千層天 v8.2 — 無縫大世界、支線金箭與吸血鐮刀</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.1 — 玄墨國風視覺精修</h1>
+    <h1>墨劫．千層天 v8.2 — 無縫大世界、支線金箭與吸血鐮刀</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -212,7 +212,7 @@
           <button class="zone-btn" style="background:#7e22ce;border-color:#e9d5ff;color:#fff;padding:10px;" id="openGachaBtn">🌠 星緣抽卡 (G)</button>
           <button class="zone-btn" style="background:#be185d;border-color:#fbcfe8;color:#fff;padding:10px;" id="openRelicBtn">🚩 旗幟聖遺物 (V)</button>
           <button class="zone-btn btn-amber" style="padding:10px;" id="openHeroesBtn">🧑‍🤝‍🧑 小隊/角色 (H)</button>
-          <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;padding:10px;" id="openTalentBtn">✨ 天賦覺醒 (T)</button>
+          <button class="zone-btn" style="background:#be123c;border-color:#fda4af;color:#fff;padding:10px;display:none;" id="openTalentBtn">✨ 天賦覺醒 (T)</button>
           <button class="zone-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;padding:10px;" id="openBagBtn">🎒 物資背包 (B)</button>
           <button class="zone-btn" style="background:#4f46e5;border-color:#a5b4fc;color:#fff;padding:10px;" id="openUpgradeBtn">⬆️ 升級突破 (U)</button>
           <button class="zone-btn btn-purple" style="padding:10px;" id="openProfileBtn">👤 裝備/武技 (C)</button>
@@ -734,7 +734,9 @@
       ranger:       'mat_ranger',
       assassin:     'mat_assassin',
       thundergod:   'mat_thundergod',
-      sniper:       'mat_sniper'
+      sniper:       'mat_sniper',
+      reaper_scythe:   'mat_assassin',
+      shuriken_master: 'mat_ranger'
     };
 
     // ===== 獨立物資背包物品表（野怪／寶箱／秘境掉落，可使用或販賣） =====
@@ -910,13 +912,18 @@
     const stars = Array.from({ length: 85 }, () => ({ x: Math.random() * 1360, y: Math.random() * 320, r: 0.7 + Math.random() * 1.8, twinkle: Math.random() * Math.PI * 2 }));
     const ambientParticles = Array.from({ length: 36 }, () => ({ x: Math.random() * 1360, y: Math.random() * 520, vx: -0.35 + Math.random() * 0.7, vy: -0.25 + Math.random() * 0.7, size: 1.5 + Math.random() * 2.5, alpha: 0.35 + Math.random() * 0.55 }));
 
-    // ===== 五大武器種類定義 =====
+    // ===== 系統開關（v8.2：保留武器，捨棄武技／轉職／天賦覺醒） =====
+    const SYSTEMS_ENABLED = { weapons: true, martialArts: false, promotion: false, talentAwakening: false };
+
+    // ===== 七大武器種類定義（鐮刀與投擲物已獨立成類） =====
     const WEAPON_CATEGORIES = {
       sword:    { id: 'sword',    name: '單手劍', icon: '⚔️', color: '#38bdf8', hotkey: '1', starterWeapon: 'sword',      desc: '靈活四連斬｜長按重擊：二連拔刀月牙斬' },
       claymore: { id: 'claymore', name: '雙手劍', icon: '🗡️', color: '#fb923c', hotkey: '2', starterWeapon: 'greatsword', desc: '霸氣四重劈｜長按重擊：持續轉圈旋風斬' },
       polearm:  { id: 'polearm',  name: '長槍',   icon: '🔱', color: '#7dd3fc', hotkey: '3', starterWeapon: 'spear',      desc: '雙手舞槍＋跳刺｜長按重擊：螺旋衝刺突刺' },
       catalyst: { id: 'catalyst', name: '法器',   icon: '✨', color: '#c084fc', hotkey: '4', starterWeapon: 'orb',        desc: '四段法彈連發｜長按重擊：準心範圍法術轟炸' },
-      bow:      { id: 'bow',      name: '弓箭',   icon: '🏹', color: '#4ade80', hotkey: '5', starterWeapon: 'bow',        desc: '四段速射連箭｜長按重擊：蓄力貫穿狙擊箭' }
+      bow:      { id: 'bow',      name: '弓箭',   icon: '🏹', color: '#4ade80', hotkey: '5', starterWeapon: 'bow',        desc: '四段速射連箭｜長按重擊：蓄力貫穿狙擊箭' },
+      scythe:   { id: 'scythe',   name: '鐮刀',   icon: '🌙', color: '#e879f9', hotkey: '6', starterWeapon: 'scythe_reaper', desc: '弧形長柄鉤刃｜大範圍收割與吸血' },
+      throwing: { id: 'throwing', name: '投擲物', icon: '🌀', color: '#22d3ee', hotkey: '7', starterWeapon: 'shuriken_gale', desc: '高速迴旋暗器｜飛鏢／飛刀連擲' }
     };
 
     // ===== 50 位角色陣容（5 初始四星 + 10 五星僅限抽卡 + 35 四星可抽卡/野外營救） =====
@@ -928,6 +935,8 @@
       dragonknight: { id: 'dragonknight', rarity: 4, isStarter: true, name: '龍槍武者',   icon: '🐉', weaponCategory: 'polearm',  color: '#7dd3fc', cosmetic: 'plume',         hpBonus: 55, defBonus: 5, spdBonus: 0.55, atkMult: 1.06, price: 0,   skillName: '龍槍橫掃', ultName: '蒼龍貫天', trait: null,     unlockHint: '初始免費解鎖', desc: '雙手槍術宗師、機動突刺｜僅適應【長槍】' },
       mage:         { id: 'mage',         rarity: 4, isStarter: true, name: '元素法師',   icon: '🔮', weaponCategory: 'catalyst', color: '#a855f7', cosmetic: 'wizard_hat',    hpBonus: 15, defBonus: 2, spdBonus: 0.3,  atkMult: 1.12, price: 0,   skillName: '元素脈衝', ultName: '奧術星爆', trait: 'freeze', unlockHint: '初始免費解鎖', desc: '高傷元素施法與控場｜僅適應【法器】' },
       ranger:       { id: 'ranger',       rarity: 4, isStarter: true, name: '疾風遊俠',   icon: '🏹', weaponCategory: 'bow',      color: '#4ade80', cosmetic: 'hood',          hpBonus: 25, defBonus: 2, spdBonus: 0.9,  atkMult: 1.05, price: 0,   skillName: '疾風散箭', ultName: '萬箭齊發', trait: null,     unlockHint: '初始免費解鎖', desc: '疾速拉打與連發弓術｜僅適應【弓箭】' },
+      reaper_scythe:   { id: 'reaper_scythe',   rarity: 4, name: '死神使者', icon: '💀', weaponCategory: 'scythe',   color: '#e879f9', cosmetic: 'hood',   hpBonus: 45, defBonus: 4, spdBonus: 0.65, atkMult: 1.14, price: 0, skillName: '鐮影收割', ultName: '冥夜大收割', trait: 'lifesteal', unlockHint: '4★ 抽卡 / 野外營救', desc: '弧形長柄鐮刀宗師｜僅適應【鐮刀】' },
+      shuriken_master: { id: 'shuriken_master', rarity: 4, name: '暗器宗師', icon: '🌀', weaponCategory: 'throwing', color: '#22d3ee', cosmetic: 'scarf',  hpBonus: 20, defBonus: 2, spdBonus: 1.1,  atkMult: 1.12, price: 0, skillName: '八方飛鏢', ultName: '幻影暗器雨', trait: null,        unlockHint: '4★ 抽卡 / 野外營救', desc: '疾速暗器投擲大師｜僅適應【投擲物】' },
 
       // --- 5 位既有非初始 4★ 角色 ---
       assassin:     { id: 'assassin',     rarity: 4, name: '影刃刺客',   icon: '🥷', weaponCategory: 'sword',    color: '#c084fc', cosmetic: 'scarf',         hpBonus: 0,  defBonus: 0, spdBonus: 1.0,  atkMult: 1.12, price: 0, skillName: '暗影瞬斬', ultName: '影分身連刃', trait: null,     unlockHint: '4★ 抽卡 / 野外營救', desc: '極致移速與爆發連斬｜僅適應【單手劍】' },
@@ -1076,13 +1085,14 @@
       // 弓箭 (2)
       bow:         { id: 'bow',         category: 'bow',      name: '三連長弓',   icon: '🏹', type: 'ranged', color: '#4ade80', dmg: 32, range: 540, cd: 12, matCost: 3, buyPrice: 0,   trait: null,     traitLabel: '',            desc: '靈巧四段連射｜長按蓄力貫穿狙擊箭', arts: ['連珠箭', '穿楊箭', '扇形箭雨', '追風箭', '萬箭齊發'] },
       crossbow:    { id: 'crossbow',    category: 'bow',      name: '連發重弩',   icon: '🎯', type: 'ranged', color: '#86efac', dmg: 38, range: 580, cd: 10, matCost: 4, buyPrice: 260, trait: null,     traitLabel: '',            desc: '高速重弩連發｜高威貫穿重箭',     arts: ['速弩', '穿透矢', '三連矢', '爆裂弩', '箭雨風暴'] },
-      // 新增：鐮刀 (scythe)、匕首 (dagger)、投擲物 (throwing)
-      scythe_reaper: { id: 'scythe_reaper', subType: 'scythe',   category: 'claymore', name: '死神鐮刀',   icon: '💀', type: 'melee',  color: '#e879f9', dmg: 60, range: 195, cd: 15, matCost: 4, buyPrice: 290, trait: 'burn',   traitLabel: '🔥 魂火灼燒', desc: '【鐮刀】大範圍死神收割橫掃', arts: ['鉤鐮斬', '收割波', '魂火旋風', '死神審判', '冥界大收割'] },
-      scythe_moon:   { id: 'scythe_moon',   subType: 'scythe',   category: 'claymore', name: '幽影月鐮',   icon: '🌙', type: 'melee',  color: '#c084fc', dmg: 56, range: 190, cd: 14, matCost: 4, buyPrice: 270, trait: 'freeze', traitLabel: '❄️ 月華冰封', desc: '【鐮刀】月牙揮砍附帶冰霜減速', arts: ['月牙弧', '寒月斬', '雙月旋舞', '月蝕裂空', '永夜月葬'] },
-      dagger_steel:  { id: 'dagger_steel',  subType: 'dagger',   category: 'sword',    name: '精鋼匕首',   icon: '🔪', type: 'melee',  color: '#cbd5e1', dmg: 34, range: 112, cd: 7,  matCost: 2, buyPrice: 150, trait: null,     traitLabel: '',            desc: '【匕首】超高速突刺連刃', arts: ['疾刺', '反手劃', '連環捅', '影步刺殺', '千刃亂舞'] },
-      dagger_night:  { id: 'dagger_night',  subType: 'dagger',   category: 'sword',    name: '暗夜雙匕',   icon: '🗡️', type: 'melee',  color: '#a855f7', dmg: 40, range: 118, cd: 7,  matCost: 3, buyPrice: 240, trait: 'shock',  traitLabel: '⚡ 毒電麻痺', desc: '【匕首】雙匕閃現高頻連擊', arts: ['暗刺', '毒刃劃', '瞬步雙割', '夜襲絕殺', '幽影滅魂'] },
-      shuriken_gale: { id: 'shuriken_gale', subType: 'throwing', category: 'bow',      name: '疾風手裡劍', icon: '🌀', type: 'ranged', color: '#38bdf8', dmg: 30, range: 520, cd: 8,  matCost: 2, buyPrice: 180, trait: null,     traitLabel: '',            desc: '【投擲物】高速多發迴旋飛鏢', arts: ['飛鏢', '雙連擲', '十字鏢陣', '疾風迴旋', '八方手裡劍'] },
-      kunai_frost:   { id: 'kunai_frost',   subType: 'throwing', category: 'bow',      name: '寒霜飛刀',   icon: '❄️', type: 'ranged', color: '#67e8f9', dmg: 36, range: 540, cd: 9,  matCost: 3, buyPrice: 250, trait: 'freeze', traitLabel: '❄️ 霜刀凍結', desc: '【投擲物】附帶冰封效果的飛刀', arts: ['投刀', '三連飛刀', '扇形飛刀', '冰刃風暴', '萬刀齊發'] }
+      // 獨立類別：鐮刀 (scythe)、匕首 (sword)、投擲物 (throwing)
+      scythe_reaper:    { id: 'scythe_reaper',    subType: 'scythe',   category: 'scythe',   name: '死神鐮刀',   icon: '💀', type: 'melee',  color: '#e879f9', dmg: 60, range: 195, cd: 15, matCost: 4, buyPrice: 290, trait: 'burn',      traitLabel: '🔥 魂火灼燒', desc: '【鐮刀】大範圍死神收割橫掃', arts: [] },
+      scythe_moon:      { id: 'scythe_moon',      subType: 'scythe',   category: 'scythe',   name: '幽影月鐮',   icon: '🌙', type: 'melee',  color: '#c084fc', dmg: 56, range: 190, cd: 14, matCost: 4, buyPrice: 270, trait: 'freeze',    traitLabel: '❄️ 月華冰封', desc: '【鐮刀】月牙揮砍附帶冰霜減速', arts: [] },
+      lifesteal_scythe: { id: 'lifesteal_scythe', subType: 'scythe',   category: 'scythe',   name: '吸血',       icon: '🩸', type: 'melee',  color: '#f43f5e', dmg: 62, range: 200, cd: 14, matCost: 4, buyPrice: 320, trait: 'lifesteal', traitLabel: '🩸 命中吸血', desc: '【鐮刀】弧形血月長鐮，每次命中回復生命', arts: [] },
+      dagger_steel:     { id: 'dagger_steel',     subType: 'dagger',   category: 'sword',    name: '精鋼匕首',   icon: '🔪', type: 'melee',  color: '#cbd5e1', dmg: 34, range: 112, cd: 7,  matCost: 2, buyPrice: 150, trait: null,        traitLabel: '',            desc: '【匕首】超高速突刺連刃', arts: [] },
+      dagger_night:     { id: 'dagger_night',     subType: 'dagger',   category: 'sword',    name: '暗夜雙匕',   icon: '🗡️', type: 'melee',  color: '#a855f7', dmg: 40, range: 118, cd: 7,  matCost: 3, buyPrice: 240, trait: 'shock',     traitLabel: '⚡ 毒電麻痺', desc: '【匕首】雙匕閃現高頻連擊', arts: [] },
+      shuriken_gale:    { id: 'shuriken_gale',    subType: 'throwing', category: 'throwing', name: '疾風手裡劍', icon: '🌀', type: 'ranged', color: '#38bdf8', dmg: 30, range: 520, cd: 8,  matCost: 2, buyPrice: 180, trait: null,        traitLabel: '',            desc: '【投擲物】高速多發迴旋飛鏢', arts: [] },
+      kunai_frost:      { id: 'kunai_frost',      subType: 'throwing', category: 'throwing', name: '寒霜飛刀',   icon: '❄️', type: 'ranged', color: '#67e8f9', dmg: 36, range: 540, cd: 9,  matCost: 3, buyPrice: 250, trait: 'freeze',    traitLabel: '❄️ 霜刀凍結', desc: '【投擲物】附帶冰封效果的飛刀', arts: [] }
     };
 
     const ARMORS = { none: { id: 'none', name: '無盔甲', def: 0, hp: 0, price: 0 }, iron: { id: 'iron', name: '鐵甲', def: 12, hp: 90, price: 120 }, dragon: { id: 'dragon', name: '龍鱗甲', def: 26, hp: 220, price: 320 } };
@@ -1276,12 +1286,13 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v81_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v82_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
         protagonistChosen: false, protagonist: null, lostPartner: null,
         storyChoices: {}, unlockedEndings: [],
+        activeSideQuestId: null, completedSideQuests: [],
         wlTrialPassedFor: 0, storyFlags: {},
         wishCrystals: 0, pity4: 0, pity5: 0, ultraGodProgress: 0,
         ownedRelics: [], charRelics: {}, relicShards: { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 },
@@ -1308,6 +1319,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v81_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v80_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v79_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v78_${currentAccount.toLowerCase()}`)
@@ -1440,8 +1452,7 @@
         npcs: [
           { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換角色)', x: 780,  z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
           { id: 'workbench',  name: '工作台 (打造武器)',       x: 1800, z: 480, color: '#eab308', icon: '🛠️', isBench: true },
-          { id: 'blacksmith', name: '鐵匠 (買武器/材料)',       x: 2820, z: 475, color: '#fb923c', icon: '🔨' },
-          { id: 'scroll_npc', name: '武技導師 (購買秘籍)',       x: 3840, z: 475, color: '#a855f7', icon: '📘' },
+          { id: 'blacksmith', name: '鐵匠 (買武器/吸血鐮刀)',       x: 2820, z: 475, color: '#fb923c', icon: '🔨' },
           { id: 'alchemist',  name: '煉丹師 (買回血丹)',         x: 4800, z: 475, color: '#4ade80', icon: '🔮' },
           { id: 'reporter',   name: '報告員 (上報Bug/建議)',     x: 5700, z: 475, color: '#facc15', icon: '📝', isReporter: true },
           { id: 'elder',      name: '百曉生／村長 (回血/主線/委託)', x: 6540, z: 475, color: '#38bdf8', icon: '👑' }
@@ -1547,6 +1558,95 @@
       wild_mid:   [{ name: '玄鐵守旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
       wild_blank: [{ name: '殘墨凝露', price: 150, desc: '回復體力與生命' }]
     };
+    // ===== 固定秘境傳送門（分佈於單一 22,000px 大地圖各地標） =====
+    const FIXED_REALM_PORTALS = [
+      { id: 'portal_magma',   target: 'realm_magma',   x: 5200,  z: Z_MID, label: '📜 藏經殘閣 [R]', color: '#f97316' },
+      { id: 'portal_frost',   target: 'realm_frost',   x: 9200,  z: Z_MID, label: '❄️ 玄冰澤 [R]',   color: '#67e8f9' },
+      { id: 'portal_thunder', target: 'realm_thunder', x: 11800, z: Z_MID, label: '⚡ 雷鳴峽谷 [R]', color: '#facc15' },
+      { id: 'portal_shadow',  target: 'realm_shadow',  x: 15200, z: Z_MID, label: '🪞 鏡像秘境 [R]', color: '#c084fc' },
+      { id: 'portal_star',    target: 'realm_star',    x: 19600, z: Z_MID, label: '♾️ 輪迴秘境 [R]', color: '#fef08a' }
+    ];
+
+    // ===== 支線任務系統（可由任何 NPC 對話或擊敗怪物觸發接取）＋ 金色導引箭頭 =====
+    const SIDE_QUESTS = [
+      { id: 'sq_ink_herb',     title: '採集青墨靈草', source: 'npc',     targetX: 6200,  targetZ: Z_MID, rewardGold: 180, desc: '前往青墨山脈深處查探靈草異變。' },
+      { id: 'sq_flame_core',   title: '熄滅赤炎餘燼', source: 'monster', targetX: 9800,  targetZ: Z_MID, rewardGold: 260, desc: '擊敗怪物時發現異火線索，前往赤炎荒原處置。' },
+      { id: 'sq_tianji_note',  title: '取回天機密卷', source: 'npc',     targetX: 14600, targetZ: Z_MID, rewardGold: 340, desc: '潛入天機閣總壇附近尋回被抹除的殘卷。' },
+      { id: 'sq_blank_echo',   title: '追尋白蝕殘響', source: 'monster', targetX: 18800, targetZ: Z_MID, rewardGold: 460, desc: '從異變怪物身上察覺熟悉氣息，前往白紙荒原確認。' }
+    ];
+    function acceptSideQuest(qid) {
+      const q = SIDE_QUESTS.find((x) => x.id === qid);
+      if (!q) return { ok: false, message: '找不到該支線任務' };
+      if (!Array.isArray(saveData.completedSideQuests)) saveData.completedSideQuests = [];
+      if (saveData.completedSideQuests.includes(qid)) return { ok: false, message: '此支線任務已完成！' };
+      saveData.activeSideQuestId = qid;
+      persistSave();
+      return { ok: true, quest: q, message: `📜 已接取支線任務：【${q.title}】（跟隨金色箭頭前往目標地點）` };
+    }
+    function getActiveSideQuest() {
+      if (!saveData || !saveData.activeSideQuestId) return null;
+      return SIDE_QUESTS.find((x) => x.id === saveData.activeSideQuestId) || null;
+    }
+    function completeSideQuest(qid) {
+      const q = SIDE_QUESTS.find((x) => x.id === qid);
+      if (!q) return { ok: false, message: '找不到該支線任務' };
+      if (!Array.isArray(saveData.completedSideQuests)) saveData.completedSideQuests = [];
+      if (!saveData.completedSideQuests.includes(qid)) saveData.completedSideQuests.push(qid);
+      saveData.gold += q.rewardGold;
+      if (saveData.activeSideQuestId === qid) saveData.activeSideQuestId = null;
+      persistSave();
+      return { ok: true, quest: q, message: `🎉 完成支線【${q.title}】！獲得 +${q.rewardGold}G` };
+    }
+    function maybeTriggerMonsterSideQuest(force = false) {
+      if (!force && Math.random() > 0.25) return null;
+      if (saveData.activeSideQuestId) return null;
+      const done = Array.isArray(saveData.completedSideQuests) ? saveData.completedSideQuests : [];
+      const pool = SIDE_QUESTS.filter((q) => q.source === 'monster' && !done.includes(q.id));
+      if (!pool.length) return null;
+      return acceptSideQuest(pool[0].id);
+    }
+    function drawQuestArrow() {
+      const q = getActiveSideQuest();
+      if (!q) return;
+      const px = player ? player.x : cameraX + canvas.width / 2;
+      const dx = q.targetX - px;
+      const dir = dx >= 0 ? 1 : -1;
+      const dist = Math.round(Math.abs(dx));
+      const sx = canvas.width / 2 + dir * Math.min(420, Math.max(120, Math.abs(dx) * 0.25));
+      const sy = 112 + Math.sin(worldTime * 0.12) * 5;
+      ctx.save();
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sx + dir * 24, sy);
+      ctx.lineTo(sx - dir * 10, sy - 14);
+      ctx.lineTo(sx - dir * 4, sy);
+      ctx.lineTo(sx - dir * 10, sy + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🧭 ${q.title} (${dist}m)`, sx, sy - 22);
+      ctx.restore();
+    }
+
+    ZONES.world = {
+      name: '🌏 玄墨大界（單一無縫大世界）', width: 22000, isCity: true, isWorld: true, chapter: 1,
+      skyTop: '#171128', skyBottom: '#312e81', groundColor: '#1e293b', edgeColor: '#facc15',
+      ambient: 'rgba(253,224,71,0.68)', moon: '254,240,138',
+      npcs: [
+        { id: 'hero_hall',  name: '英雄殿堂 (解鎖/切換角色)',     x: 780,   z: 480, color: '#facc15', icon: '🏛️', isHeroHall: true },
+        { id: 'workbench',  name: '工作台 (打造武器)',           x: 1800,  z: 480, color: '#eab308', icon: '🛠️', isBench: true },
+        { id: 'blacksmith', name: '鐵匠 (買武器/吸血鐮刀)',       x: 2820,  z: 475, color: '#fb923c', icon: '🔨' },
+        { id: 'alchemist',  name: '煉丹師 (買回血丹)',           x: 4200,  z: 475, color: '#4ade80', icon: '🔮' },
+        { id: 'elder',      name: '百曉生／村長 (主線/委託/支線)', x: 6540,  z: 475, color: '#38bdf8', icon: '👑' }
+      ],
+      portals: FIXED_REALM_PORTALS.map((fp) => ({ x: fp.x, z: fp.z, target: fp.target, label: fp.label, color: fp.color }))
+    };
+
     ZONES.final_boss = {
       name: '👑 千層天梯之巔', width: 5200, isFinalBoss: true, chapter: 4, skyTop: '#1e1b4b', skyBottom: '#e2e8f0', groundColor: '#cbd5e1', edgeColor: '#0f172a', ambient: 'rgba(248,250,252,0.85)', moon: '255,255,255',
       npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '回硯台村 [R]', color: '#38bdf8' }]
@@ -1716,7 +1816,7 @@
         const ov = document.getElementById('protagonistChoiceOverlay');
         if (ov && ov.classList) ov.classList.add('hidden');
         appMode = 'playing';
-        enterZone('village');
+        enterZone('world');
       }
     }
     function renderIntroCutscene() {
@@ -2506,6 +2606,23 @@
         spawnEliteShieldEnemy(1900, Z_MID + 35);
         spawnEliteShieldEnemy(2300, Z_MID - 20);
       }
+      if (zid === 'world') {
+        const wl = saveData.worldLevel || 1;
+        for (let i = 0; i < 8; i++) {
+          const ex = 5600 + i * 1900;
+          const mHp = Math.round((320 + i * 85) * MONSTER_HP_MULT * getWorldHpMult(wl));
+          const mDmg = Math.round((18 + i * 4) * getWorldDmgMult(wl));
+          enemies.push({
+            name: i < 2 ? '青墨妖獸' : (i < 4 ? '赤炎蝕靈' : (i < 6 ? '天機傀儡' : '白蝕獸')),
+            x: ex, z: Z_MIN + 45 + (i % 3) * 52, h: 0, vx: 0, vz: 0,
+            hp: mHp, maxHp: mHp, dmg: mDmg, color: i < 2 ? '#2dd4bf' : (i < 4 ? '#f97316' : (i < 6 ? '#c084fc' : '#f8fafc')),
+            scale: 1.05 + (i % 2) * 0.15, cd: 54, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+            walkCycle: 0, facing: -1, aggro: false
+          });
+        }
+        spawnEliteShieldEnemy(7600, Z_MID + 20);
+        spawnEliteShieldEnemy(14800, Z_MID - 25);
+      }
       if (zid === 'final_boss') {
         const fbHp = Math.round(5200 * MONSTER_HP_MULT * getWorldHpMult());
         const fbDmg = Math.round(62 * getWorldDmgMult());
@@ -2706,6 +2823,11 @@
         applyElementalAura(en, 'thunder');
         addText(en.x, en.z - 108, '⚡ 感電麻痺!', '#facc15');
         spawnSparks(en.x, en.z - 45, '#facc15', 10);
+      } else if (trait === 'lifesteal' && player) {
+        const heal = Math.max(6, Math.round((player.maxHp || 240) * 0.04));
+        player.hp = Math.min(player.maxHp || 240, player.hp + heal);
+        addText(player.x, (player.z || Z_MID) - 110, `🩸 吸血 +${heal}`, '#fb7185');
+        spawnSparks(en.x, en.z - 45, '#f43f5e', 8);
       }
     }
 
@@ -2764,7 +2886,7 @@
       if (move.backstep) player.x = Math.max(40, Math.min(ZONES[currentZoneId].width - 40, player.x - Math.cos(aimAngle) * move.backstep));
       if (move.jump && player.onGround) { player.vh = move.jump; player.onGround = false; }
 
-      if (wp.category === 'sword' || wp.category === 'claymore' || wp.category === 'polearm') {
+      if (wp.category === 'sword' || wp.category === 'claymore' || wp.category === 'polearm' || wp.category === 'scythe') {
         const hitRange = wp.range + (nextStep === 4 ? 32 : 0);
         const hitCount = move.hits || 1;
         slashes.push({
@@ -3417,15 +3539,40 @@
       dragonknight: 'def', valkyrie: 'cc', mage: 'heal', pyromancer: 'berserk',
       ranger: 'heal', sniper: 'cc'
     };
-    // ===== 天生技能（E / Q，不可修改）— 角色與手中武器聯動動畫 + 專屬華麗特效 =====
+    // ===== 每個角色 E 技能嚴格限定【單一特性】：lifesteal | cc | summon | def | berserk | heal =====
+    function getSingleSkillTrait(ch) {
+      if (!ch) return 'cc';
+      if (ch.trait === 'lifesteal' || ch.id === 'reaper_scythe') return 'lifesteal';
+      const mode = CHARACTER_SKILL_MODES[ch.id];
+      if (mode && mode.kind === 'summon') return 'summon';
+      const arch = SKILL_ARCHETYPES[ch.id];
+      if (arch === 'cc' || arch === 'def' || arch === 'berserk' || arch === 'heal' || arch === 'summon' || arch === 'lifesteal') return arch;
+      const pool = ['cc', 'def', 'berserk', 'heal', 'summon', 'lifesteal'];
+      return pool[Math.abs(ch.id.length) % pool.length];
+    }
+
+    // ===== 天生技能（E / Q，不可修改）— 嚴格單一特性 =====
     function triggerSkill() {
       if (appMode !== 'playing' || learnTimer > 0 || player.skCooldown > 0) return;
       const ch = getCurrentCharacter(), wp = getCurrentWeapon();
       const cat = ch.weaponCategory;
       const aimAngle = getAutoLockAngle(wp, false);
-      triggerCharacterSkillMode(ch);
-      const arch = SKILL_ARCHETYPES[ch.id] || ['cc', 'def', 'berserk', 'heal'][Math.abs(ch.id.length) % 4];
-      if (arch === 'cc') {
+      const singleTrait = getSingleSkillTrait(ch);
+
+      if (singleTrait === 'summon') {
+        const mode = CHARACTER_SKILL_MODES[ch.id];
+        spawnSummon((mode && mode.summonId) || undefined);
+        addText(player.x, player.z - 140, `👻 召喚：${ch.name}專屬召喚物`, ch.color);
+      } else if (singleTrait === 'lifesteal') {
+        const healAmt = Math.max(12, Math.round(player.maxHp * 0.22));
+        for (const en of enemies) {
+          if (en.hp > 0 && Math.hypot(en.x - player.x, en.z - player.z) < 280) {
+            damageEnemy(en, Math.round(wp.dmg * 1.4), '#f43f5e', '🩸吸血', { knockback: 8 });
+          }
+        }
+        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+        addText(player.x, player.z - 140, `🩸 吸血回復：+${healAmt} HP`, '#fb7185');
+      } else if (singleTrait === 'cc') {
         for (const en of enemies) {
           if (en.hp > 0 && Math.hypot(en.x - player.x, en.z - player.z) < 320) {
             en.freezeTimer = Math.max(en.freezeTimer || 0, 120);
@@ -3433,20 +3580,24 @@
           }
         }
         addText(player.x, player.z - 140, '🧊 控場：群體凍結暈眩!', '#67e8f9');
-      } else if (arch === 'def') {
+      } else if (singleTrait === 'def') {
         player.shield = (player.shield || 0) + Math.round(player.maxHp * 0.35);
         player.defBuffTimer = 360;
         addText(player.x, player.z - 140, '🛡️ 防禦：堅壁護盾強化!', '#38bdf8');
-      } else if (arch === 'berserk') {
+      } else if (singleTrait === 'berserk') {
         player.berserkTimer = 360;
         player.atkBuffTimer = Math.max(player.atkBuffTimer || 0, 360);
         player.hasteTimer = Math.max(player.hasteTimer || 0, 360);
-        addText(player.x, player.z - 140, '🔥 狂暴模式：攻速與攻擊暴增!', '#f97316');
-      } else if (arch === 'heal') {
+        player.flameAuraTimer = 360;
+        addText(player.x, player.z - 140, '🔥 狂暴：攻速與攻擊暴增!', '#f97316');
+      } else if (singleTrait === 'heal') {
         const healAmt = Math.round(player.maxHp * 0.38);
         player.hp = Math.min(player.maxHp, player.hp + healAmt);
         player.stamina = player.maxStamina;
         addText(player.x, player.z - 140, `💚 回血：+${healAmt} HP & 滿體力!`, '#4ade80');
+      }
+      if (cat === 'scythe' || cat === 'throwing') {
+        skillEffects.push({ kind: cat === 'scythe' ? 'ring' : 'burst', x: player.x + player.facing * 50, z: player.z, y: player.z - 40, r: cat === 'scythe' ? 120 : 80, color: ch.color, timer: 24, maxTimer: 24 });
       }
       player.facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
       player.skCooldown = 90;
@@ -3673,7 +3824,7 @@
         c.className = `option-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
         const traitHtml = ch.trait ? `<span class="trait-badge trait-${ch.trait}">${ch.trait === 'freeze' ? '❄️ 冰封' : (ch.trait === 'burn' ? '🔥 燃燒' : '⚡ 感電')}</span>` : '';
         const sqBadge = squadIdx !== -1 ? `<span class="trait-badge trait-shock">小隊 ${squadIdx + 1}號</span>` : '';
-        c.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name} Lv.${prog.level}</span><span>${active ? '出戰中' : (unlocked ? '點擊出戰/編隊' : `🔒 ${ch.price}G`)}</span></div><div class="badge-row"><span class="cat-badge">限用 ${cat.icon}${cat.name}</span>${sqBadge}${traitHtml}</div><div class="option-desc">天生技能(不可改)：E:${ch.skillName} ｜ Q:${ch.ultName}<br>${unlocked ? ch.desc : ch.unlockHint}</div>`;
+        c.innerHTML = `<div class="option-title"><span>${ch.icon} ${ch.name} Lv.${prog.level}</span><span>${active ? '出戰中' : (unlocked ? '點擊出戰/編隊' : `🔒 ${ch.rarity === 5 ? '5★祈願限定' : '祈願/營救'}`)}</span></div><div class="badge-row"><span class="cat-badge">限用 ${cat.icon}${cat.name}</span>${sqBadge}${traitHtml}</div><div class="option-desc">天生技能(不可改)：E:${ch.skillName} ｜ Q:${ch.ultName}<br>${unlocked ? ch.desc : ch.unlockHint}</div>`;
         c.onclick = () => {
           if (unlocked) {
             if (squadIdx === -1 && (saveData.squad || []).length < 4) toggleSquadMember(ch.id);
@@ -3681,15 +3832,11 @@
             document.getElementById('heroesMsg').style.color = '#4ade80';
             document.getElementById('heroesMsg').textContent = `✅ 已切換為「${ch.name}」（小隊 ${(saveData.squad || []).length}/4）`;
             renderHeroes();
-          } else if (unlockCharacter(ch.id, false)) {
-            if ((saveData.squad || []).length < 4) toggleSquadMember(ch.id);
-            selectCharacter(ch.id);
-            document.getElementById('heroesMsg').style.color = '#facc15';
-            document.getElementById('heroesMsg').textContent = `🎉 解鎖並編入小隊「${ch.name}」！`;
-            renderHeroes();
           } else {
             document.getElementById('heroesMsg').style.color = '#f87171';
-            document.getElementById('heroesMsg').textContent = `💰 金幣不足（需 ${ch.price}G），或前往野外解救人質免費解鎖！`;
+            document.getElementById('heroesMsg').textContent = ch.rarity === 5
+              ? `🌠 「${ch.name}」為 5★ 限定角色，請透過「星緣祈願（抽卡）」獲得！`
+              : `🌠 「${ch.name}」需透過「星緣祈願（抽卡）」或前往大世界營救人質獲得！`;
           }
         };
         grid.appendChild(c);
@@ -4035,7 +4182,7 @@
         return;
       }
       appMode = 'playing';
-      enterZone('village');
+      enterZone('world');
     }
     document.getElementById('chooseMaleBtn').onclick = () => selectProtagonist('male');
     document.getElementById('chooseFemaleBtn').onclick = () => selectProtagonist('female');
@@ -4043,7 +4190,7 @@
     document.getElementById('accountInput').addEventListener('keydown', (e) => {
       if (e.code === 'Enter' || e.key === 'Enter') { e.preventDefault(); performLogin(); }
     });
-    document.getElementById('resultVillageBtn').onclick = () => enterZone('village');
+    document.getElementById('resultVillageBtn').onclick = () => enterZone('world');
     document.getElementById('resultRetryBtn').onclick = () => enterZone(currentZoneId);
     document.getElementById('openHeroesBtn').onclick = openHeroes;
     document.getElementById('closeHeroesBtn').onclick = () => { document.getElementById('heroesOverlay').classList.add('hidden'); appMode = 'playing'; };
@@ -4320,7 +4467,18 @@
     document.getElementById('closeNpcBtn').onclick = () => { document.getElementById('npcOverlay').classList.add('hidden'); appMode = 'playing'; };
     document.getElementById('openProfileBtn').onclick = () => { document.getElementById('mainMenuOverlay').classList.add('hidden'); openProfile(); };
     document.getElementById('closeProfileBtn').onclick = () => { document.getElementById('profileOverlay').classList.add('hidden'); appMode = 'playing'; };
-    document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.onclick = () => { if (appMode !== 'login') enterZone(b.dataset.zone); });
+    document.querySelectorAll('.zone-btn[data-zone]').forEach((b) => b.onclick = () => {
+      if (appMode === 'login') return;
+      const z = b.dataset.zone;
+      const worldX = { village: 800, wild: 5800, wild_mid: 14200, arena: 17500 }[z];
+      if (worldX !== undefined) {
+        if (currentZoneId !== 'world') enterZone('world');
+        if (player) { player.x = worldX; cameraX = Math.max(0, Math.min(ZONES.world.width - canvas.width, worldX - canvas.width / 2)); }
+        document.querySelectorAll('.zone-btn[data-zone]').forEach((btn) => btn.classList.toggle('active', btn.dataset.zone === z));
+      } else {
+        enterZone(z);
+      }
+    });
 
     const keys = {};
     window.addEventListener('keydown', (e) => {
@@ -4350,7 +4508,6 @@
       if (e.code === 'KeyV') openRelic();
       if (e.code === 'KeyM') openWorldMap();
       if (e.code === 'KeyP') openCharPage('stats');
-      if (e.code === 'KeyZ') spawnSummon();
       if (e.code === 'KeyE') triggerSkill();
       if (e.code === 'KeyQ') triggerUlt();
       if (e.code === 'Digit1') switchSquadSlot(1);
@@ -4439,7 +4596,36 @@
     // ===== 武器外觀繪製（按五大種類與個別武器） =====
     function drawWeaponModel(wp, isMythic) {
       const bladeColor = isMythic ? '#f43f5e' : wp.color;
-      if (wp.category === 'bow') {
+      if (wp.category === 'throwing') {
+        // 投擲物：四角迴旋手裡劍／寒霜飛刀
+        ctx.save();
+        ctx.rotate(worldTime * 0.18);
+        ctx.fillStyle = bladeColor;
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(14, 0); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      } else if (wp.category === 'scythe') {
+        // 鐮刀：超長黑柄＋大幅弧形月鉤刃（徹底區別於雙手大劍）
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(-34, 6); ctx.lineTo(58, -14); ctx.stroke();
+        ctx.fillStyle = bladeColor;
+        ctx.shadowColor = bladeColor; ctx.shadowBlur = wp.id === 'lifesteal_scythe' ? 16 : 10;
+        ctx.beginPath();
+        ctx.moveTo(52, -14);
+        ctx.quadraticCurveTo(84, -44, 40, -60);
+        ctx.quadraticCurveTo(64, -30, 34, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = wp.id === 'lifesteal_scythe' ? '#fda4af' : '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(52, -14);
+        ctx.quadraticCurveTo(84, -44, 40, -60);
+        ctx.stroke();
+      } else if (wp.category === 'bow') {
         ctx.strokeStyle = bladeColor; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(-2, 0, wp.id === 'crossbow' ? 14 : 20, -1.25, 1.25); ctx.stroke();
         ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
@@ -5480,6 +5666,7 @@
         drawMinimap();
       }
 
+      drawQuestArrow();
       // ===== 10 角色專屬半螢幕大招過場動畫（角色高度 >= 全螢幕 1/2 = 340px） =====
       if (ultCutscene) {
         const u = ultCutscene;
@@ -5877,7 +6064,7 @@
     }
 
     function loop() { update(); draw(); requestAnimationFrame(loop); }
-    enterZone('village'); appMode = 'login'; loop();
+    enterZone('world'); appMode = 'login'; loop();
   </script>
 </body>
 </html>
