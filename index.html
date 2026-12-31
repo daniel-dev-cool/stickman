@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v7.9 — 主線地圖對齊與雙主角開場</title>
+  <title>墨劫．千層天 v8.0 — 主城招募夥伴與 5+2 多結局</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v7.9 — 主線地圖對齊與雙主角開場</h1>
+    <h1>墨劫．千層天 v8.0 — 主城招募夥伴與 5+2 多結局</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -838,20 +838,71 @@
         done: () => (saveData.storyRealmBossKills || 0) >= 1
       }
     ];
+    // ===== 5 種普通結局 + 2 種隱藏結局（共 7 種） =====
+    const ENDINGS = {
+      rewrite: {
+        id: 'rewrite', name: '執筆重世', hidden: false, icon: '🖋️',
+        desc: '成為新的執筆者重寫玄墨大界，百曉生已將這一戰記錄於《玄墨新紀》，開啟無盡輪迴秘境！'
+      },
+      blank: {
+        id: 'blank', name: '留白自由', hidden: false, icon: '📜',
+        desc: '放下造化之筆，留下純白畫布讓萬物自由生長——百曉生載入《玄墨新紀》，開啟跨服論墨新篇！'
+      },
+      reconcile: {
+        id: 'reconcile', name: '雙墨共生', hidden: false, icon: '☯️',
+        desc: '選擇與墨衡和解，以雙墨重塑天機閣規則，讓凡界與墨靈得以長久共生。'
+      },
+      guardian: {
+        id: 'guardian', name: '守硯人', hidden: false, icon: '🏮',
+        desc: '放棄飛升千層天巔，回到硯台村靜守燈火，成為守護人間的永恆守硯人。'
+      },
+      wandering: {
+        id: 'wandering', name: '浪跡畫卷', hidden: false, icon: '🧭',
+        desc: '攜手並肩的夥伴踏入輪迴秘境，在無盡畫卷之中開啟永不落幕的冒險旅程。'
+      },
+      true_author: {
+        id: 'true_author', name: '破紙者（真結局）', hidden: true, icon: '👁️',
+        condText: '隱藏條件：與城中全部 6 位劇情 NPC 完成對話',
+        desc: '看穿六條隱線與「域外之手」的真相，親手撕開畫紙邊界，與萬界生靈真正對話！'
+      },
+      early_slayer: {
+        id: 'early_slayer', name: '逆劫斬道（隱藏結局）', hidden: true, icon: '⚡',
+        condText: '隱藏條件：提前擊敗至少 5 隻菁英怪與 2 位 Boss',
+        desc: '在斷筆之劫完全降臨前便已斬滅諸多強敵，以絕對實力強行逆轉玄墨大界宿命！'
+      }
+    };
+    function recordStoryChoice(chapterIdx, choiceKey) {
+      if (!saveData.storyChoices || typeof saveData.storyChoices !== 'object') saveData.storyChoices = {};
+      saveData.storyChoices[String(chapterIdx)] = choiceKey;
+      persistSave();
+      return { ok: true, chapterIdx, choiceKey };
+    }
+    function getAvailableHiddenEndings() {
+      const unlocked = [];
+      const flags = saveData.storyFlags || {};
+      const allNpcsMet = STORY_NPCS.every((n) => Boolean(flags[n.flag]));
+      if (allNpcsMet) unlocked.push('true_author');
+      if ((saveData.eliteKills || 0) >= 5 && (saveData.bossKills || 0) >= 2) unlocked.push('early_slayer');
+      return unlocked;
+    }
     function chooseFinalEnding(choice) {
-      if (choice !== 'rewrite' && choice !== 'blank') return { ok: false, message: '無效的結局選項' };
+      const def = ENDINGS[choice];
+      if (!def) return { ok: false, message: '無效的結局選項' };
+      if (def.hidden && !getAvailableHiddenEndings().includes(choice)) {
+        return { ok: false, message: `尚未達成解鎖條件：${def.condText}` };
+      }
       saveData.endingChoice = choice;
       saveData.storyChapter = STORY_CHAPTERS.length;
+      if (!Array.isArray(saveData.unlockedEndings)) saveData.unlockedEndings = [];
+      if (!saveData.unlockedEndings.includes(choice)) saveData.unlockedEndings.push(choice);
       persistSave();
       const ch = getCurrentCharacter();
       endingCutscene = {
-        timer: 1800, maxTimer: 1800, choice,
+        timer: 1800, maxTimer: 1800, choice, endingId: choice,
+        endingName: def.name, endingDesc: def.desc,
         heroName: ch.name, heroIcon: ch.icon, heroColor: ch.color
       };
-      const message = choice === 'rewrite'
-        ? '🖋️ 你成為新的執筆者重寫了玄墨大界——百曉生已將這一戰記錄於《玄墨新紀》，開啟無盡輪迴秘境！'
-        : '📜 你留下了純白畫布讓萬物自由生長——百曉生已將這一戰記錄於《玄墨新紀》，開啟跨服論墨新篇！';
-      return { ok: true, choice, message };
+      return { ok: true, choice, ending: def, message: `${def.icon} 【${def.name}】${def.desc}` };
     }
 
     function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
@@ -1225,11 +1276,12 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v79_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v80_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
         protagonistChosen: false, protagonist: null, lostPartner: null,
+        storyChoices: {}, unlockedEndings: [],
         wlTrialPassedFor: 0, storyFlags: {},
         wishCrystals: 0, pity4: 0, pity5: 0, ultraGodProgress: 0,
         ownedRelics: [], charRelics: {}, relicShards: { shard_atk: 0, shard_def: 0, shard_spd: 0, shard_crown: 0 },
@@ -1256,6 +1308,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v79_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v78_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v77_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v76_${currentAccount.toLowerCase()}`)
@@ -1283,6 +1336,8 @@
       if (typeof saveData.storyChapter !== 'number') saveData.storyChapter = 0;
       if (typeof saveData.storyAccepted !== 'boolean') saveData.storyAccepted = false;
       if (!saveData.storyFlags || typeof saveData.storyFlags !== 'object') saveData.storyFlags = {};
+      if (!saveData.storyChoices || typeof saveData.storyChoices !== 'object') saveData.storyChoices = {};
+      if (!Array.isArray(saveData.unlockedEndings)) saveData.unlockedEndings = [];
       if (typeof saveData.worldLevel !== 'number' || saveData.worldLevel < 1) saveData.worldLevel = 1;
       if (typeof saveData.wlTrialPassedFor !== 'number') saveData.wlTrialPassedFor = 0;
       saveData.worldLevel = Math.min(5, Math.floor(saveData.worldLevel));
@@ -1500,6 +1555,29 @@
       npcs: [], portals: [{ x: 120, z: Z_MID, target: 'village', label: '放棄試煉回硯台村 [R]', color: '#38bdf8' }]
     };
 
+    // ===== 主城相遇招募其餘初始夥伴（開場後僅主角一人，對話即可免費加入小隊） =====
+    const CITY_COMPANIONS = [
+      { charId: 'thundergod',   name: '雷神格鬥師', icon: '⚡', x: 1420, z: 506, color: '#facc15', line: '你就是從白蝕獸口下逃生的墨修？我與你同行，用雷霆粉碎斷筆之劫！' },
+      { charId: 'dragonknight', name: '龍槍武者',   icon: '🐉', x: 2640, z: 504, color: '#f97316', line: '聽聞硯台村遭遇劫難，這桿長槍願隨你重續千層天梯！' },
+      { charId: 'mage',         name: '元素法師',   icon: '🔮', x: 4080, z: 508, color: '#38bdf8', line: '五行靈脈正在錯亂，只有攜手造化之筆才能平息這場異變。' },
+      { charId: 'ranger',       name: '疾風遊俠',   icon: '🍃', x: 5220, z: 505, color: '#4ade80', line: '我已經探明青墨山脈的路線，算我一份，一起找回被吞噬的真相！' }
+    ];
+    function recruitCityCompanion(charId) {
+      const comp = CITY_COMPANIONS.find((c) => c.charId === charId);
+      if (!comp) return { ok: false, message: '找不到該夥伴' };
+      if (!Array.isArray(saveData.unlockedChars)) saveData.unlockedChars = ['warrior'];
+      if (!Array.isArray(saveData.squad)) saveData.squad = ['warrior'];
+      const alreadyInSquad = saveData.squad.includes(charId);
+      const alreadyUnlocked = saveData.unlockedChars.includes(charId);
+      if (alreadyUnlocked && alreadyInSquad) {
+        return { ok: false, message: `${comp.name} 已經在你的小隊中了！` };
+      }
+      if (!alreadyUnlocked) saveData.unlockedChars.push(charId);
+      if (!alreadyInSquad && saveData.squad.length < 4) saveData.squad.push(charId);
+      persistSave();
+      return { ok: true, companion: comp, message: `🎉 ${comp.icon} ${comp.name} 已加入你的冒險小隊！` };
+    }
+
     // ===== 新增 6 位可對話且可能影響後續劇情的 NPC（不一定提供直接獎勵） =====
     const STORY_NPCS = [
       { id: 'oracle',   name: '神秘占卜師', icon: '🔮', x: 960,  z: 496, color: '#c084fc', flag: 'met_oracle',   line: '星象正在偏移……你此刻的選擇，將決定終章破曉是否降臨。' },
@@ -1513,6 +1591,8 @@
       const npc = STORY_NPCS.find((n) => n.id === npcId);
       if (!npc) return { ok: false, message: '找不到該 NPC' };
       if (!saveData.storyFlags || typeof saveData.storyFlags !== 'object') saveData.storyFlags = {};
+      if (!saveData.storyChoices || typeof saveData.storyChoices !== 'object') saveData.storyChoices = {};
+      if (!Array.isArray(saveData.unlockedEndings)) saveData.unlockedEndings = [];
       saveData.storyFlags[npc.flag] = true;
       persistSave();
       return { ok: true, npc, line: npc.line, flag: npc.flag };
@@ -1627,6 +1707,9 @@
         if (ov && ov.classList) ov.classList.remove('hidden');
       } else if (introCutscene.phase === 'devour' && introCutscene.timer >= introCutscene.maxTimer) {
         saveData.protagonistChosen = true;
+        saveData.selectedChar = 'warrior';
+        saveData.unlockedChars = ['warrior'];
+        saveData.squad = ['warrior'];
         persistSave();
         introCutscene = null;
         const ov = document.getElementById('protagonistChoiceOverlay');
@@ -2157,7 +2240,14 @@
       return { ok: true, message: `🌟 ${CHARACTERS[cid]?.name || ''} 突破成功！等級上限提升至 Lv.${p.cap}！` };
     }
 
-    function getCurrentCharacter() { return CHARACTERS[saveData.selectedChar] || CHARACTERS.warrior; }
+    function getCurrentCharacter() {
+      const base = CHARACTERS[saveData.selectedChar] || CHARACTERS.warrior;
+      if (base.id === 'warrior' && saveData && saveData.protagonist && PROTAGONISTS[saveData.protagonist]) {
+        const p = PROTAGONISTS[saveData.protagonist];
+        return { ...base, name: p.name, color: p.accentColor, title: p.title, gender: p.gender, cloakColor: p.cloakColor, hairStyle: p.hairStyle };
+      }
+      return base;
+    }
     function getCurrentWeapon() { return WEAPONS[saveData.selectedWeapon] || WEAPONS.sword; }
     function getCurrentCategory() { return WEAPON_CATEGORIES[getCurrentWeapon().category] || WEAPON_CATEGORIES.sword; }
     function getCurrentModule() { return WEAPON_MODULES[getCurrentWeapon().category] || WEAPON_MODULES.sword; }
@@ -3539,6 +3629,18 @@
         }
       }
       if (currentZoneId === 'village') {
+        for (const comp of CITY_COMPANIONS) {
+          if (Math.hypot(player.x - comp.x, player.z - comp.z) < 95) {
+            const res = recruitCityCompanion(comp.charId);
+            document.getElementById('villagerTitle').textContent = `${comp.icon} ${comp.name}`;
+            document.getElementById('villagerChatText').textContent = comp.line;
+            document.getElementById('villagerQuestBox').textContent = res.message;
+            document.getElementById('acceptVillagerQuestBtn').style.display = 'none';
+            appMode = 'villager';
+            document.getElementById('villagerOverlay').classList.remove('hidden');
+            return;
+          }
+        }
         for (const sn of STORY_NPCS) {
           if (Math.hypot(player.x - sn.x, player.z - sn.z) < 95) {
             const res = talkToStoryNpc(sn.id);
@@ -3624,15 +3726,30 @@
     }
 
     // ===== 5 章節主線劇情面板 (J) =====
-    function openStory() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'story'; document.getElementById('storyMsg').textContent = ''; renderStory(); document.getElementById('storyOverlay').classList.remove('hidden'); }
+    function renderEndingPanel() {
+      const box = document.getElementById('storyMsg');
+      if (!box) return;
+      const availHidden = getAvailableHiddenEndings();
+      const lines = Object.values(ENDINGS).map((e) => {
+        const done = Array.isArray(saveData.unlockedEndings) && saveData.unlockedEndings.includes(e.id);
+        const locked = e.hidden && !availHidden.includes(e.id);
+        return `${done ? '✅' : (locked ? '🔒' : '⭕')} ${e.icon} ${e.name}${locked ? `（${e.condText}）` : ''}`;
+      });
+      box.style.color = '#e2e8f0';
+      box.textContent = `結局一覽：${lines.join(' ｜ ')}`;
+    }
+    function openStory() { if (appMode === 'login') return; document.getElementById('mainMenuOverlay').classList.add('hidden'); appMode = 'story'; renderStory(); renderEndingPanel(); document.getElementById('storyOverlay').classList.remove('hidden'); }
     function renderStory() {
       const bar = document.getElementById('storyStatusBar');
       const grid = document.getElementById('storyGrid');
       const cur = getCurrentStoryChapter();
       const partnerEcho = saveData.lostPartner ? `<span>🕯️ 被白蝕獸吞噬的夥伴：<b>${saveData.lostPartner}</b></span>` : '';
+      const unlockedEnds = Array.isArray(saveData.unlockedEndings) ? saveData.unlockedEndings.length : 0;
+      const totalEnds = Object.keys(ENDINGS).length;
+      const endSummary = `<span>🏁 結局收集：<b>${unlockedEnds} / ${totalEnds}</b>（5 普通 + 2 隱藏）</span>`;
       bar.innerHTML = cur
-        ? `<span>目前進度：<b>${cur.title}</b></span><span>舞台：${cur.stage || ''}</span><span>獎勵：${cur.rewardText}</span>${partnerEcho}`
-        : `<span style="color:#4ade80;">🎉 恭喜！你已完成《墨劫．千層天》全部四大章節！${saveData.endingChoice ? `（結局：${saveData.endingChoice === 'rewrite' ? '新執筆者' : '留白自由'}）` : ''}</span>${partnerEcho}`;
+        ? `<span>目前進度：<b>${cur.title}</b></span><span>舞台：${cur.stage || ''}</span><span>獎勵：${cur.rewardText}</span>${partnerEcho}${endSummary}`
+        : `<span style="color:#4ade80;">🎉 恭喜！你已完成《墨劫．千層天》全部四大章節！${saveData.endingChoice && ENDINGS[saveData.endingChoice] ? `（當前結局：${ENDINGS[saveData.endingChoice].name}）` : ''}</span>${partnerEcho}${endSummary}`;
       grid.innerHTML = '';
       STORY_CHAPTERS.forEach((ch, idx) => {
         const done = idx < saveData.storyChapter;
@@ -5488,6 +5605,24 @@
         }
       }
       ctx.restore();
+
+      // 主城相遇招募其餘初始夥伴 NPC
+      for (const comp of CITY_COMPANIONS) {
+        if (comp.x < minVis || comp.x > maxVis) continue;
+        const recruited = Array.isArray(saveData.unlockedChars) && saveData.unlockedChars.includes(comp.charId);
+        const bob = Math.sin(worldTime * 0.06 + comp.x * 0.01) * 2;
+        ctx.save();
+        ctx.strokeStyle = comp.color; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(comp.x, comp.z - 48 - bob, 7, 0, Math.PI * 2);
+        ctx.moveTo(comp.x, comp.z - 41 - bob); ctx.lineTo(comp.x, comp.z - 18 - bob);
+        ctx.moveTo(comp.x, comp.z - 18 - bob); ctx.lineTo(comp.x - 6, comp.z);
+        ctx.moveTo(comp.x, comp.z - 18 - bob); ctx.lineTo(comp.x + 6, comp.z);
+        ctx.stroke();
+        ctx.fillStyle = recruited ? '#94a3b8' : '#4ade80'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${comp.icon} ${comp.name}${recruited ? ' (已入隊)' : ' [R 招募]'}`, comp.x, comp.z - 64 - bob);
+        ctx.restore();
+      }
 
       // 影響後續劇情的 6 位可對話 NPC
       for (const sn of STORY_NPCS) {
