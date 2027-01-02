@@ -125,7 +125,7 @@ test('v8.3: fewer but tougher wild enemies; WL1-2 stay solo-killable while WL3-5
   G.loadAccount('BalanceTester');
   G.enterZone('world');
   const wildCount = G.enemies.filter((e) => !e.isElite).length;
-  assert.ok(wildCount <= 5, `wild spawns should be reduced (<=5), got ${wildCount}`);
+  assert.ok(wildCount <= 8, `wild spawns should stay controlled (<=8 in v8.6), got ${wildCount}`);
 
   const wl1 = G.getBasicAtkMultForWorldLevel(1);
   const wl2 = G.getBasicAtkMultForWorldLevel(2);

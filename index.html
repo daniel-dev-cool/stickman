@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.5 — 純2D畫面、全NPC對話、室內小地圖與試用關卡</title>
+  <title>墨劫．千層天 v8.6 — 調高跳台高度與略增野怪刷新</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.5 — 純2D畫面、全NPC對話、室內小地圖與試用關卡</h1>
+    <h1>墨劫．千層天 v8.6 — 調高跳台高度與略增野怪刷新</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -1366,7 +1366,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v85_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v86_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1399,6 +1399,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v85_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v84_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v83_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v82_${currentAccount.toLowerCase()}`)
@@ -1644,6 +1645,7 @@
     // ===== 城牆與城門（安全區／野外邊界） =====
     const CITY_GATE_X = 4800;
     const PARALYZE_CHANCE = 0.10;
+    const PLATFORM_HEIGHT_BONUS = 48;
     function isInsideSafeZone(x) { return x <= CITY_GATE_X; }
     function getBasicAtkMultForWorldLevel(wl = (saveData && saveData.worldLevel) || 1) {
       return ({ 1: 0.65, 2: 0.55, 3: 0.36, 4: 0.30, 5: 0.24 }[Math.max(1, Math.min(5, Math.floor(wl)))] || 0.36);
@@ -2775,7 +2777,7 @@
         for (let i = 0; i < segCount; i++) {
           const px = Math.round(480 + (span / segCount) * i + 120);
           const pz = [510, 565, 495, 540, 520, 555][i % 6];
-          const ph = [52, 78, 56, 62, 70, 58][i % 6];
+          const ph = [52, 78, 56, 62, 70, 58][i % 6] + PLATFORM_HEIGHT_BONUS;
           terrainPlatforms.push({ x: px, w: 220, z: pz, h: ph, color: i % 2 === 0 ? '#475569' : '#334155' });
           chests.push({ x: px + 110, z: pz, h: ph, opened: false, label: labels[i % labels.length] });
           traps.push(i % 2 === 0
@@ -2794,9 +2796,9 @@
       }
       if (zid === 'world') {
         const wl = saveData.worldLevel || 1;
-        // v8.3: 少而強（僅刷 5 隻強敵，嚴格位於城門外 x > CITY_GATE_X）
-        for (let i = 0; i < 5; i++) {
-          const ex = 5600 + i * 3200;
+        // v8.6: 略增野外怪刷新數量（8 隻，嚴格位於城門外 x > CITY_GATE_X）
+        for (let i = 0; i < 8; i++) {
+          const ex = 5500 + i * 2000;
           const mHp = Math.round((560 + i * 180) * MONSTER_HP_MULT * getWorldHpMult(wl));
           const mDmg = Math.round((24 + i * 7) * getWorldDmgMult(wl));
           enemies.push({
