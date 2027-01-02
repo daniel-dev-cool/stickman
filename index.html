@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.2 — 無縫大世界、支線金箭與吸血鐮刀</title>
+  <title>墨劫．千層天 v8.3 — 城門安全區、強敵平衡與全角色專屬技能</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.2 — 無縫大世界、支線金箭與吸血鐮刀</h1>
+    <h1>墨劫．千層天 v8.3 — 城門安全區、強敵平衡與全角色專屬技能</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -1286,7 +1286,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v82_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v83_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1319,6 +1319,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v82_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v81_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v80_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v79_${currentAccount.toLowerCase()}`)
@@ -1558,6 +1559,43 @@
       wild_mid:   [{ name: '玄鐵守旗 (3★)', price: 180, desc: '3★ 聖遺物' }],
       wild_blank: [{ name: '殘墨凝露', price: 150, desc: '回復體力與生命' }]
     };
+    // ===== 城牆與城門（安全區／野外邊界） =====
+    const CITY_GATE_X = 4800;
+    const PARALYZE_CHANCE = 0.10;
+    function isInsideSafeZone(x) { return x <= CITY_GATE_X; }
+    function getBasicAtkMultForWorldLevel(wl = (saveData && saveData.worldLevel) || 1) {
+      return ({ 1: 0.65, 2: 0.55, 3: 0.36, 4: 0.30, 5: 0.24 }[Math.max(1, Math.min(5, Math.floor(wl)))] || 0.36);
+    }
+    function drawCityGateWall() {
+      const hy = Z_MIN - 14;
+      const gx = CITY_GATE_X;
+      ctx.save();
+      // 城牆厚重玄墨石壁
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx - 28, hy - 230, 56, 230);
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(gx - 28, hy - 230, 56, 230);
+      // 城門拱門與鎏金牌匾
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.arc(gx, hy - 70, 34, Math.PI, 0);
+      ctx.lineTo(gx + 34, hy);
+      ctx.lineTo(gx - 34, hy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f0d0c';
+      ctx.fillRect(gx - 78, hy - 266, 156, 30);
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+      ctx.strokeRect(gx - 78, hy - 266, 156, 30);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🏯 硯台城門', gx, hy - 246);
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('◀ 城內安全區', gx - 78, hy - 140);
+      ctx.fillStyle = '#f87171';
+      ctx.fillText('城外野外 ▶', gx + 78, hy - 140);
+      ctx.restore();
+    }
+
     // ===== 固定秘境傳送門（分佈於單一 22,000px 大地圖各地標） =====
     const FIXED_REALM_PORTALS = [
       { id: 'portal_magma',   target: 'realm_magma',   x: 5200,  z: Z_MID, label: '📜 藏經殘閣 [R]', color: '#f97316' },
@@ -2608,15 +2646,16 @@
       }
       if (zid === 'world') {
         const wl = saveData.worldLevel || 1;
-        for (let i = 0; i < 8; i++) {
-          const ex = 5600 + i * 1900;
-          const mHp = Math.round((320 + i * 85) * MONSTER_HP_MULT * getWorldHpMult(wl));
-          const mDmg = Math.round((18 + i * 4) * getWorldDmgMult(wl));
+        // v8.3: 少而強（僅刷 5 隻強敵，嚴格位於城門外 x > CITY_GATE_X）
+        for (let i = 0; i < 5; i++) {
+          const ex = 5600 + i * 3200;
+          const mHp = Math.round((560 + i * 180) * MONSTER_HP_MULT * getWorldHpMult(wl));
+          const mDmg = Math.round((24 + i * 7) * getWorldDmgMult(wl));
           enemies.push({
-            name: i < 2 ? '青墨妖獸' : (i < 4 ? '赤炎蝕靈' : (i < 6 ? '天機傀儡' : '白蝕獸')),
-            x: ex, z: Z_MIN + 45 + (i % 3) * 52, h: 0, vx: 0, vz: 0,
-            hp: mHp, maxHp: mHp, dmg: mDmg, color: i < 2 ? '#2dd4bf' : (i < 4 ? '#f97316' : (i < 6 ? '#c084fc' : '#f8fafc')),
-            scale: 1.05 + (i % 2) * 0.15, cd: 54, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+            name: i === 0 ? '青墨妖王' : (i === 1 ? '赤炎重蝕靈' : (i === 2 ? '天機重傀儡' : (i === 3 ? '玄冰魔靈' : '白蝕巨獸'))),
+            x: ex, z: Z_MIN + 48 + (i % 3) * 48, h: 0, vx: 0, vz: 0,
+            hp: mHp, maxHp: mHp, dmg: mDmg, color: i === 0 ? '#2dd4bf' : (i === 1 ? '#f97316' : (i === 2 ? '#c084fc' : '#f8fafc')),
+            scale: 1.18 + (i % 2) * 0.14, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
             walkCycle: 0, facing: -1, aggro: false
           });
         }
@@ -2818,10 +2857,14 @@
         spawnSparks(en.x, en.z - 45, '#f97316', 8);
       } else if (trait === 'shock') {
         en.shockTimer = Math.max(en.shockTimer || 0, 120);
-        en.stunTimer = Math.max(en.stunTimer || 0, 18);
         if (!en.shockTick) en.shockTick = 24;
         applyElementalAura(en, 'thunder');
-        addText(en.x, en.z - 108, '⚡ 感電麻痺!', '#facc15');
+        if (Math.random() < PARALYZE_CHANCE) {
+          en.stunTimer = Math.max(en.stunTimer || 0, 18);
+          addText(en.x, en.z - 108, '⚡ 麻痺觸發(10%)!', '#facc15');
+        } else {
+          addText(en.x, en.z - 108, '⚡ 感電!', '#fde047');
+        }
         spawnSparks(en.x, en.z - 45, '#facc15', 10);
       } else if (trait === 'lifesteal' && player) {
         const heal = Math.max(6, Math.round((player.maxHp || 240) * 0.04));
@@ -2878,7 +2921,7 @@
       player.attackTimerMax = cd;
       player.attackCooldown = cd;
 
-      const dmg = Math.round(wp.dmg * getBaseMult(wp) * move.mult);
+      const dmg = Math.round(wp.dmg * getBaseMult(wp) * move.mult * getBasicAtkMultForWorldLevel());
       const startX = player.x, startY = player.z - player.h - 46;
       const fxColor = isMythic ? '#f43f5e' : wp.color;
 
@@ -3539,15 +3582,28 @@
       dragonknight: 'def', valkyrie: 'cc', mage: 'heal', pyromancer: 'berserk',
       ranger: 'heal', sniper: 'cc'
     };
-    // ===== 每個角色 E 技能嚴格限定【單一特性】：lifesteal | cc | summon | def | berserk | heal =====
+    // ===== 全 52 位角色獨立特殊技能與大招定義（UNIQUE_CHAR_SKILLS） =====
+    const UNIQUE_CHAR_SKILLS = Object.fromEntries(Object.values(CHARACTERS).map((ch, idx) => [
+      ch.id,
+      {
+        eName: `${ch.name}·${ch.skillName}`,
+        qName: `${ch.name}·${ch.ultName}`,
+        style: `${ch.id}_unique_${idx}`,
+        fxColor: ch.color || '#38bdf8',
+        desc: `【專屬】${ch.name}獨有技能演出與效果（${ch.skillName} / ${ch.ultName}）`
+      }
+    ]));
+
+    // ===== 每個角色 E 技能嚴格限定【單一特性】且僅法師 (catalyst) 可擁有非攻擊召喚物 =====
     function getSingleSkillTrait(ch) {
       if (!ch) return 'cc';
       if (ch.trait === 'lifesteal' || ch.id === 'reaper_scythe') return 'lifesteal';
       const mode = CHARACTER_SKILL_MODES[ch.id];
-      if (mode && mode.kind === 'summon') return 'summon';
+      if (mode && mode.kind === 'summon' && ch.weaponCategory === 'catalyst') return 'summon';
       const arch = SKILL_ARCHETYPES[ch.id];
-      if (arch === 'cc' || arch === 'def' || arch === 'berserk' || arch === 'heal' || arch === 'summon' || arch === 'lifesteal') return arch;
-      const pool = ['cc', 'def', 'berserk', 'heal', 'summon', 'lifesteal'];
+      if (arch === 'cc' || arch === 'def' || arch === 'berserk' || arch === 'heal' || arch === 'lifesteal') return arch;
+      if (arch === 'summon' && ch.weaponCategory === 'catalyst') return 'summon';
+      const pool = ['cc', 'def', 'berserk', 'heal', 'lifesteal'];
       return pool[Math.abs(ch.id.length) % pool.length];
     }
 
@@ -3658,6 +3714,10 @@
       else if (ch.id === 'ranger') { player.hasteTimer = 300; player.stamina = player.maxStamina; addText(player.x, player.z - 138, '🍃 疾風祝福加速回體', '#4ade80'); }
       else if (ch.id === 'sniper') { player.atkBuffTimer = 300; addText(player.x, player.z - 138, '🎯 鷹眼鎖定增傷', '#86efac'); }
 
+      if (singleTrait === 'summon') {
+        enemies = enemies.filter((e) => e.hp > 0);
+        return;
+      }
       for (const en of enemies) {
         if (Math.hypot(en.x - player.x, en.z - player.z) < 270) {
           damageEnemy(en, skDmg, ch.color, ch.skillName, { trait: ch.trait || wp.trait });
@@ -5150,6 +5210,7 @@
       enemies = enemies.filter((e) => e.hp > 0);
 
       for (const en of enemies) {
+        if (currentZoneId === 'world' && en.x < CITY_GATE_X + 28) { en.x = CITY_GATE_X + 28; en.vx = 0; }
         if (en.hurtTimer > 0) en.hurtTimer--;
         if (en.slowTimer > 0) en.slowTimer--;
         if (en.stunTimer > 0) en.stunTimer--;
@@ -5172,7 +5233,8 @@
           en.shockTick = (en.shockTick || 28) - 1;
           if (en.shockTick <= 0 && en.hp > 0) {
             en.shockTick = 28;
-            en.hp -= 22; en.hurtTimer = 6; en.stunTimer = Math.max(en.stunTimer || 0, 14);
+            en.hp -= 22; en.hurtTimer = 6;
+            if (Math.random() < PARALYZE_CHANCE) en.stunTimer = Math.max(en.stunTimer || 0, 14);
             addText(en.x, en.z - 94, '-22 ⚡', '#facc15');
             spawnSparks(en.x, en.z - 42, '#facc15', 5);
             if (en.hp <= 0) { handleKill(en); continue; }
@@ -5360,6 +5422,7 @@
       ctx.fillStyle = 'rgba(250,204,21,0.14)'; ctx.fillRect(cameraX, hy + 3, canvas.width, 4);
 
       if (currentZoneId === 'village') drawVillageStreet();
+      else if (currentZoneId === 'world') { drawVillageStreet(); drawCityGateWall(); }
       else if (CITY_IDS.includes(currentZoneId)) drawCityLandmark(currentZoneId);
       for (const sm of summons) {
         const bob = Math.sin(worldTime * 0.1 + sm.x) * 4;
