@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.3 — 城門安全區、強敵平衡與全角色專屬技能</title>
+  <title>墨劫．千層天 v8.4 — 自動存檔、世界論壇與純 2D 橫版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.3 — 城門安全區、強敵平衡與全角色專屬技能</h1>
+    <h1>墨劫．千層天 v8.4 — 自動存檔、世界論壇與純 2D 橫版</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -220,10 +220,26 @@
           <button class="zone-btn" style="background:#0f766e;border-color:#5eead4;color:#fff;padding:10px;" id="openWorldLevelBtn">🌍 世界/轉職 (L)</button>
           <button class="zone-btn" style="background:#a21caf;border-color:#f0abfc;color:#fff;padding:10px;" id="openDailyBtn">📋 每日委託</button>
           <button class="zone-btn" style="background:#0f766e;border-color:#99f6e4;color:#fff;padding:10px;" id="toggleSfxBtn">🔊 音效：開</button>
+          <button class="zone-btn" style="background:#1d4ed8;border-color:#93c5fd;color:#fff;padding:10px;" id="openForumBtn">💬 世界論壇</button>
           <button class="zone-btn" style="background:#334155;border-color:#94a3b8;color:#fff;padding:10px;" id="exportSaveBtn">💾 匯出存檔碼</button>
           <button class="zone-btn" style="background:#334155;border-color:#94a3b8;color:#fff;padding:10px;" id="importSaveBtn">📥 匯入存檔碼</button>
         </div>
         <button id="closeMainMenuBtn" class="btn btn-secondary">關閉選單 (Esc)</button>
+      </div>
+    </div>
+
+    <!-- 💬 世界論壇（每發一條消息立即觸發自動存檔） -->
+    <div id="forumOverlay" class="overlay hidden">
+      <div class="panel panel-wide" style="max-height:88vh;overflow-y:auto;">
+        <h2>💬 世界論壇（玄墨大界交流廳 · 每發一則自動存檔）</h2>
+        <div class="status-bar" id="forumStatusBar"></div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input id="forumInput" type="text" placeholder="輸入訊息發佈至世界論壇..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;" />
+          <button id="forumPostBtn" class="btn btn-gold" style="width:auto;padding:8px 18px;margin:0;">發佈並存檔</button>
+        </div>
+        <div id="forumList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;max-height:360px;overflow-y:auto;"></div>
+        <div class="msg" id="forumMsg"></div>
+        <button id="closeForumBtn" class="btn btn-secondary">關閉論壇 (Esc)</button>
       </div>
     </div>
 
@@ -907,7 +923,71 @@
       return { ok: true, choice, ending: def, message: `${def.icon} 【${def.name}】${def.desc}` };
     }
 
-    function getZScale(z) { return 0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3; }
+    // ===== v8.4：純 2D 橫版模式 + 定時自動存檔 + 世界論壇 =====
+    const IS_PURE_2D = true;
+    const GROUND_Y = 530;
+    const AUTO_SAVE_INTERVAL_FRAMES = 600; // 每 10 秒自動存檔
+    let autoSaveTimer = 0, autoSaveCount = 0, lastAutoSaveTime = '';
+    function autoSaveNow(reason = 'auto') {
+      try { persistSave(); } catch {}
+      autoSaveCount++;
+      lastAutoSaveTime = new Date().toLocaleTimeString();
+      return { ok: true, count: autoSaveCount, time: lastAutoSaveTime, reason };
+    }
+    const WORLD_FORUM_KEY = 'stickman_world_forum_v1';
+    function loadForumPosts() {
+      try {
+        const raw = localStorage.getItem(WORLD_FORUM_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch { return []; }
+    }
+    function saveForumPosts(list) {
+      try { localStorage.setItem(WORLD_FORUM_KEY, JSON.stringify(list)); } catch {}
+    }
+    function postForumMessage(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return { ok: false, message: '請先輸入訊息內容！' };
+      const list = loadForumPosts();
+      const post = {
+        id: `p_${Date.now()}_${list.length}`,
+        author: (saveData && saveData.name) || currentAccount || '無名墨修',
+        text: clean,
+        time: new Date().toLocaleTimeString(),
+        likes: 0,
+        replies: []
+      };
+      list.unshift(post);
+      saveForumPosts(list);
+      autoSaveNow('forum_post');
+      return { ok: true, post, message: '✅ 已發佈至世界論壇並完成自動存檔！' };
+    }
+    function replyForumMessage(postId, text) {
+      const clean = String(text || '').trim();
+      if (!clean) return { ok: false, message: '請先輸入回覆內容！' };
+      const list = loadForumPosts();
+      const target = list.find((p) => p.id === postId);
+      if (!target) return { ok: false, message: '找不到該貼文' };
+      const reply = {
+        author: (saveData && saveData.name) || currentAccount || '無名墨修',
+        text: clean,
+        time: new Date().toLocaleTimeString()
+      };
+      target.replies.push(reply);
+      saveForumPosts(list);
+      autoSaveNow('forum_reply');
+      return { ok: true, reply, post: target, message: '✅ 已回覆並完成自動存檔！' };
+    }
+    function likeForumMessage(postId) {
+      const list = loadForumPosts();
+      const target = list.find((p) => p.id === postId);
+      if (!target) return { ok: false, message: '找不到該貼文' };
+      target.likes = (target.likes || 0) + 1;
+      saveForumPosts(list);
+      autoSaveNow('forum_like');
+      return { ok: true, post: target };
+    }
+    function getZScale(z) { return IS_PURE_2D ? 1 : (0.85 + Math.max(0, Math.min(1, (z - Z_MIN) / (Z_MAX - Z_MIN))) * 0.3); }
 
     const stars = Array.from({ length: 85 }, () => ({ x: Math.random() * 1360, y: Math.random() * 320, r: 0.7 + Math.random() * 1.8, twinkle: Math.random() * Math.PI * 2 }));
     const ambientParticles = Array.from({ length: 36 }, () => ({ x: Math.random() * 1360, y: Math.random() * 520, vx: -0.35 + Math.random() * 0.7, vy: -0.25 + Math.random() * 0.7, size: 1.5 + Math.random() * 2.5, alpha: 0.35 + Math.random() * 0.55 }));
@@ -1286,7 +1366,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v83_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v84_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1319,6 +1399,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v83_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v82_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v81_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v80_${currentAccount.toLowerCase()}`)
@@ -2686,6 +2767,12 @@
           enemies.push({ name: z.mobName, isRealmMob: true, x: 1600 + i * 620, z: Z_MIN + 45 + (i % 3) * 58, h: 0, vx: 0, vz: 0, hp: mHp, maxHp: mHp, dmg: mDmg, color: z.mobColor, scale: 1.08, cd: 52, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0, walkCycle: 0, facing: -1, aggro: false });
         }
         spawnEliteShieldEnemy(3100, Z_MID + 20);
+      }
+      if (IS_PURE_2D) {
+        if (player) player.z = GROUND_Y;
+        for (const en of enemies) en.z = GROUND_Y;
+        for (const tr of traps) tr.z = GROUND_Y;
+        for (const ch of chests) ch.z = GROUND_Y;
       }
       if (appMode !== 'login') appMode = 'playing';
     }
@@ -4980,8 +5067,58 @@
       }
     }
 
+    function openForum() {
+      if (appMode === 'login') return;
+      document.getElementById('mainMenuOverlay').classList.add('hidden');
+      appMode = 'forum';
+      renderForum();
+      document.getElementById('forumOverlay').classList.remove('hidden');
+    }
+    function renderForum() {
+      const listEl = document.getElementById('forumList');
+      const bar = document.getElementById('forumStatusBar');
+      const posts = loadForumPosts();
+      if (bar) bar.innerHTML = `<span>貼文總數：<b>${posts.length}</b></span><span>自動存檔次數：<b>${autoSaveCount}</b></span><span>最近存檔：<b>${lastAutoSaveTime || '尚未'}</b></span>`;
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      if (!posts.length) {
+        listEl.innerHTML = '<div style="color:#94a3b8;text-align:center;padding:18px;">還沒有訊息，成為第一位在世界論壇發言的墨修吧！</div>';
+        return;
+      }
+      posts.forEach((p) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:10px;padding:10px 12px;';
+        const reps = (p.replies || []).map((r) => `<div style="margin-top:4px;padding-left:10px;border-left:2px solid #38bdf8;font-size:12px;color:#cbd5e1;"><b>${r.author}</b> (${r.time})：${r.text}</div>`).join('');
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12px;color:#fde047;"><span><b>${p.author}</b></span><span style="color:#94a3b8;">${p.time}</span></div><div style="margin:6px 0;color:#f8fafc;font-size:13px;">${p.text}</div>${reps}<div style="margin-top:6px;display:flex;gap:8px;"><button class="zone-btn" data-like="${p.id}">👍 ${p.likes || 0}</button></div>`;
+        const likeBtn = card.querySelector && card.querySelector(`[data-like="${p.id}"]`);
+        if (likeBtn) likeBtn.onclick = () => { likeForumMessage(p.id); renderForum(); };
+        listEl.appendChild(card);
+      });
+    }
+    const _openForumBtn = document.getElementById('openForumBtn');
+    if (_openForumBtn) _openForumBtn.onclick = openForum;
+    const _closeForumBtn = document.getElementById('closeForumBtn');
+    if (_closeForumBtn) _closeForumBtn.onclick = () => { document.getElementById('forumOverlay').classList.add('hidden'); appMode = 'playing'; };
+    const _forumPostBtn = document.getElementById('forumPostBtn');
+    if (_forumPostBtn) _forumPostBtn.onclick = () => {
+      const inp = document.getElementById('forumInput');
+      const res = postForumMessage(inp ? inp.value : '');
+      const msg = document.getElementById('forumMsg');
+      if (msg) { msg.style.color = res.ok ? '#4ade80' : '#f87171'; msg.textContent = res.message; }
+      if (res.ok && inp) inp.value = '';
+      renderForum();
+    };
+
     function update() {
       worldTime++;
+      if (appMode === 'playing') {
+        autoSaveTimer++;
+        if (autoSaveTimer >= AUTO_SAVE_INTERVAL_FRAMES) {
+          autoSaveTimer = 0;
+          autoSaveNow('periodic_10s');
+        }
+        if (IS_PURE_2D && player) player.z = GROUND_Y;
+      }
       if (introCutscene) {
         updateIntroCutscene();
         return;
@@ -5059,7 +5196,8 @@
         player.stamina = Math.max(0, player.stamina - 0.25);
         const spd = getSpeed() * 0.65;
         player.vx = (keys['KeyA'] ? -spd : (keys['KeyD'] ? spd : 0));
-        player.vz = (keys['KeyW'] ? -spd * 0.72 : (keys['KeyS'] ? spd * 0.72 : 0));
+        player.vz = IS_PURE_2D ? 0 : (keys['KeyW'] ? -spd * 0.72 : (keys['KeyS'] ? spd * 0.72 : 0));
+        if (IS_PURE_2D && keys['KeyW'] && player.onGround) { player.vh = 14; player.onGround = false; }
         if (player.spinTickTimer <= 0) { tickClaymoreSpin(); player.spinTickTimer = heavy.tickFrames; }
         else player.spinTickTimer--;
         if (!isMouseDown || player.spinTimer >= heavy.maxFrames || player.stamina <= 0) finishClaymoreSpin();
@@ -5068,7 +5206,8 @@
         else {
           const spd = getSpeed();
           player.vx = (keys['KeyA'] ? -spd : (keys['KeyD'] ? spd : 0));
-          player.vz = (keys['KeyW'] ? -spd * 0.72 : (keys['KeyS'] ? spd * 0.72 : 0));
+          player.vz = IS_PURE_2D ? 0 : (keys['KeyW'] ? -spd * 0.72 : (keys['KeyS'] ? spd * 0.72 : 0));
+        if (IS_PURE_2D && keys['KeyW'] && player.onGround) { player.vh = 14; player.onGround = false; }
           if (player.vx !== 0) player.facing = Math.sign(player.vx);
           if (player.vx !== 0 || player.vz !== 0) player.walkCycle += 0.24;
         }
