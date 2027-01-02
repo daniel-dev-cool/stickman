@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.4 — 自動存檔、世界論壇與純 2D 橫版</title>
+  <title>墨劫．千層天 v8.5 — 純2D畫面、全NPC對話、室內小地圖與試用關卡</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.4 — 自動存檔、世界論壇與純 2D 橫版</h1>
+    <h1>墨劫．千層天 v8.5 — 純2D畫面、全NPC對話、室內小地圖與試用關卡</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -1366,7 +1366,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v84_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v85_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1399,6 +1399,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v84_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v83_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v82_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v81_${currentAccount.toLowerCase()}`)
@@ -2460,7 +2461,73 @@
       return { ok: true, message: `🌟 ${CHARACTERS[cid]?.name || ''} 突破成功！等級上限提升至 Lv.${p.cap}！` };
     }
 
+    // ===== v8.5：全主城房屋室內小地圖 (HOUSE_INTERIORS) ＋ 角色試用關卡 (trial_stage) =====
+    const HOUSE_INTERIORS = {};
+    let lastExteriorPos = { zoneId: 'world', x: 800 };
+    STREET_SHOPS.forEach((sh, idx) => {
+      const zid = `interior_${idx}`;
+      HOUSE_INTERIORS[sh.sign] = zid;
+      ZONES[zid] = {
+        name: `🏠 ${sh.sign}（室內）`, width: 1200, isInterior: true, shopSign: sh.sign,
+        doorX: sh.x + Math.round(sh.w / 2),
+        skyTop: '#24150e', skyBottom: '#452c1e', groundColor: '#3b2416', edgeColor: '#facc15',
+        ambient: 'rgba(253,186,116,0.5)', moon: '254,240,138',
+        npcs: [{ id: 'alchemist', name: `${sh.sign}掌櫃 (閒聊/補給)`, x: 760, z: GROUND_Y, color: '#fde047', icon: '🧑‍💼' }],
+        portals: [{ x: 140, z: GROUND_Y, target: 'world', label: `走出${sh.sign} [R]`, color: '#38bdf8', isExitDoor: true }]
+      };
+    });
+    function enterHouseInterior(shopSign) {
+      const zid = HOUSE_INTERIORS[shopSign];
+      if (!zid || !ZONES[zid]) return { ok: false, message: '找不到該房屋室內地圖' };
+      lastExteriorPos = { zoneId: currentZoneId, x: player ? player.x : ZONES[zid].doorX };
+      enterZone(zid);
+      if (player) { player.x = 240; player.z = GROUND_Y; }
+      return { ok: true, zoneId: zid, shopSign };
+    }
+    function exitHouseInterior() {
+      const retZone = lastExteriorPos.zoneId && !String(lastExteriorPos.zoneId).startsWith('interior_') ? lastExteriorPos.zoneId : 'world';
+      const retX = lastExteriorPos.x || 800;
+      enterZone(retZone);
+      if (player) { player.x = retX; player.z = GROUND_Y; }
+      return { ok: true, zoneId: retZone };
+    }
+
+    let activeTrialCharId = null;
+    let savedBeforeTrial = null;
+    ZONES.trial_stage = {
+      name: '🧪 角色試用關卡（試用角色不會真正獲得）', width: 2200, isTrialStage: true,
+      skyTop: '#1e1b4b', skyBottom: '#312e81', groundColor: '#1e293b', edgeColor: '#38bdf8',
+      ambient: 'rgba(56,189,248,0.65)', moon: '186,230,253',
+      npcs: [],
+      portals: [{ x: 120, z: GROUND_Y, target: 'world', label: '結束試用回大世界 [R]', color: '#facc15' }]
+    };
+    function startCharacterTrial(charId) {
+      const ch = CHARACTERS[charId];
+      if (!ch) return { ok: false, message: '找不到該試用角色' };
+      if (!activeTrialCharId) {
+        savedBeforeTrial = { zoneId: currentZoneId === 'trial_stage' ? 'world' : currentZoneId, charId: saveData.selectedChar, weaponId: saveData.selectedWeapon };
+      }
+      activeTrialCharId = charId;
+      enterZone('trial_stage');
+      enemies = [{
+        name: '試用訓練木樁', x: 980, z: GROUND_Y, h: 0, vx: 0, vz: 0,
+        hp: 99999, maxHp: 99999, dmg: 0, color: '#94a3b8', scale: 1.2,
+        cd: 999, hurtTimer: 0, slowTimer: 0, freezeTimer: 0, burnTimer: 0, burnTick: 0, shockTimer: 0, shockTick: 0, stunTimer: 0,
+        walkCycle: 0, facing: -1, aggro: false
+      }];
+      if (player) { player.x = 420; player.z = GROUND_Y; }
+      return { ok: true, charId, message: `🧪 正在試用「${ch.name}」（試用結束後不會保留擁有）` };
+    }
+    function exitCharacterTrial() {
+      const restore = savedBeforeTrial || { zoneId: 'world' };
+      activeTrialCharId = null;
+      savedBeforeTrial = null;
+      enterZone(restore.zoneId || 'world');
+      return { ok: true, zoneId: restore.zoneId || 'world' };
+    }
+
     function getCurrentCharacter() {
+      if (activeTrialCharId && CHARACTERS[activeTrialCharId]) return CHARACTERS[activeTrialCharId];
       const base = CHARACTERS[saveData.selectedChar] || CHARACTERS.warrior;
       if (base.id === 'warrior' && saveData && saveData.protagonist && PROTAGONISTS[saveData.protagonist]) {
         const p = PROTAGONISTS[saveData.protagonist];
@@ -3927,9 +3994,9 @@
           return;
         }
       }
-      if (currentZoneId === 'village') {
+      if (currentZoneId === 'village' || currentZoneId === 'world') {
         for (const comp of CITY_COMPANIONS) {
-          if (Math.hypot(player.x - comp.x, player.z - comp.z) < 95) {
+          if (Math.hypot(player.x - comp.x, player.z - comp.z) < 110) {
             const res = recruitCityCompanion(comp.charId);
             document.getElementById('villagerTitle').textContent = `${comp.icon} ${comp.name}`;
             document.getElementById('villagerChatText').textContent = comp.line;
@@ -3941,7 +4008,7 @@
           }
         }
         for (const sn of STORY_NPCS) {
-          if (Math.hypot(player.x - sn.x, player.z - sn.z) < 95) {
+          if (Math.hypot(player.x - sn.x, player.z - sn.z) < 110) {
             const res = talkToStoryNpc(sn.id);
             document.getElementById('villagerTitle').textContent = `${sn.icon} ${sn.name}`;
             document.getElementById('villagerChatText').textContent = res.line;
@@ -3952,6 +4019,32 @@
             return;
           }
         }
+        for (const dn of DECORATIVE_NPCS) {
+          if (Math.abs(player.x - dn.x) < 110) {
+            document.getElementById('villagerTitle').textContent = `${dn.icon} ${dn.name}`;
+            document.getElementById('villagerChatText').textContent = `你好，少俠！今天的硯台村依舊熱鬧非凡，出城門前記得先檢查裝備喔。`;
+            document.getElementById('villagerQuestBox').textContent = '（主城居民閒聊）';
+            document.getElementById('acceptVillagerQuestBtn').style.display = 'none';
+            appMode = 'villager';
+            document.getElementById('villagerOverlay').classList.remove('hidden');
+            return;
+          }
+        }
+        for (const sh of STREET_SHOPS) {
+          const doorX = sh.x + Math.round(sh.w / 2);
+          if (Math.abs(player.x - doorX) < 68) {
+            enterHouseInterior(sh.sign);
+            return;
+          }
+        }
+      }
+      if (ZONES[currentZoneId] && ZONES[currentZoneId].isInterior && Math.abs(player.x - 140) < 95) {
+        exitHouseInterior();
+        return;
+      }
+      if (currentZoneId === 'trial_stage' && Math.abs(player.x - 120) < 95) {
+        exitCharacterTrial();
+        return;
       }
     }
 
@@ -5536,19 +5629,22 @@
       drawInkAtmosphere(z);
 
       ctx.save(); ctx.translate(-cameraX, 0);
-      const hy = Z_MIN - 14;
+      const hy = IS_PURE_2D ? GROUND_Y : (Z_MIN - 14);
       const gg = ctx.createLinearGradient(0, hy, 0, canvas.height);
       if (currentZoneId === 'wild_blank' || currentZoneId === 'final_boss') {
         gg.addColorStop(0, '#cbd5e1'); gg.addColorStop(0.35, z.groundColor); gg.addColorStop(1, '#94a3b8');
       } else {
-        gg.addColorStop(0, '#0b1120'); gg.addColorStop(0.28, z.groundColor); gg.addColorStop(1, '#060911');
+        gg.addColorStop(0, z.groundColor); gg.addColorStop(1, '#060911');
       }
       ctx.fillStyle = gg; ctx.fillRect(cameraX, hy, canvas.width, canvas.height - hy);
+      // 純 2D 橫版地層磚紋（移除 2.5D 放射透視網格）
       ctx.strokeStyle = currentZoneId === 'wild_blank' ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.08)';
       ctx.lineWidth = 1.4;
-      for (let y = hy; y <= canvas.height; y += 28) { ctx.beginPath(); ctx.moveTo(cameraX, y); ctx.lineTo(cameraX + canvas.width, y); ctx.stroke(); }
-      const vx = cameraX + canvas.width / 2, sp = 120, sx = Math.floor((cameraX - 400) / sp) * sp;
-      for (let x = sx; x <= cameraX + canvas.width + 400; x += sp) { ctx.beginPath(); ctx.moveTo(x, hy); ctx.lineTo(x + (x - vx) * 0.55, canvas.height); ctx.stroke(); }
+      const bStart = Math.floor(cameraX / 80) * 80;
+      for (let x = bStart; x <= cameraX + canvas.width + 80; x += 80) {
+        ctx.strokeRect(x, hy + 10, 80, 26);
+        ctx.strokeRect(x - 40, hy + 36, 80, 26);
+      }
       // 宣紙裂縫與墨蝕紋理（白紙荒原／天梯之巔）
       if (currentZoneId === 'wild_blank' || currentZoneId === 'final_boss') {
         ctx.strokeStyle = 'rgba(15,23,42,0.28)'; ctx.lineWidth = 1.8;
