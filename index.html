@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨劫．千層天 v8.6 — 調高跳台高度與略增野怪刷新</title>
+  <title>墨劫．千層天 v8.7 — 多樣2D地形、自由攀爬與長按E蓄力技能</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -70,7 +70,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>墨劫．千層天 v8.6 — 調高跳台高度與略增野怪刷新</h1>
+    <h1>墨劫．千層天 v8.7 — 多樣2D地形、自由攀爬與長按E蓄力技能</h1>
     <div class="zone-bar" id="zoneBar">
       <button class="zone-btn active" data-zone="village">🏮 硯台村</button>
       <button class="zone-btn" data-zone="wild">🏔️ 青墨山脈</button>
@@ -1366,7 +1366,7 @@
 
     let currentAccount = 'Daniel';
     let activeCraftFilter = 'all';
-    function dbKey(name) { return `stickman_db_v86_${name.toLowerCase()}`; }
+    function dbKey(name) { return `stickman_db_v87_${name.toLowerCase()}`; }
     function defaultSave(name) {
       return {
         name, gold: 1000, level: 1, exp: 0, materials: 14, realmKeys: 1,
@@ -1399,6 +1399,7 @@
       currentAccount = name.trim() || 'Daniel';
       try {
         const raw = localStorage.getItem(dbKey(currentAccount))
+          || localStorage.getItem(`stickman_db_v86_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v85_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v84_${currentAccount.toLowerCase()}`)
           || localStorage.getItem(`stickman_db_v83_${currentAccount.toLowerCase()}`)
@@ -1646,6 +1647,83 @@
     const CITY_GATE_X = 4800;
     const PARALYZE_CHANCE = 0.10;
     const PLATFORM_HEIGHT_BONUS = 48;
+    const HOLD_E_FRAMES = 24; // 長按 E >= 0.4 秒觸發強化蓄力技能
+    let eHoldFrames = 0, eHoldFired = false;
+
+    // ===== 多樣 2D 地形定義（峭壁／藤蔓牆／木橋／坡道／浮空島／城牆） =====
+    const TERRAIN_FEATURES = [
+      { kind: 'city_wall',       label: '硯台城牆', x: CITY_GATE_X, w: 56,  h: 230, climbable: true,  color: '#334155' },
+      { kind: 'cliff',           label: '青墨峭壁', x: 6400,        w: 140, h: 170, climbable: true,  color: '#1e293b' },
+      { kind: 'vine_wall',       label: '靈藤攀壁', x: 8400,        w: 90,  h: 210, climbable: true,  color: '#166534' },
+      { kind: 'bridge',          label: '玄木吊橋', x: 10200,       w: 360, h: 24,  climbable: false, color: '#78350f' },
+      { kind: 'slope',           label: '赤岩緩坡', x: 12400,       w: 280, h: 110, climbable: true,  color: '#7c2d12' },
+      { kind: 'floating_island', label: '浮空墨島', x: 16200,       w: 260, h: 190, climbable: true,  color: '#312e81' }
+    ];
+    function drawTerrainFeatures() {
+      const hy = IS_PURE_2D ? GROUND_Y : (Z_MIN - 14);
+      for (const tf of TERRAIN_FEATURES) {
+        if (tf.x + tf.w < cameraX - 200 || tf.x - tf.w > cameraX + canvas.width + 200) continue;
+        ctx.save();
+        ctx.fillStyle = tf.color;
+        if (tf.kind === 'slope') {
+          ctx.beginPath();
+          ctx.moveTo(tf.x - tf.w / 2, hy);
+          ctx.lineTo(tf.x + tf.w / 2, hy - tf.h);
+          ctx.lineTo(tf.x + tf.w / 2, hy);
+          ctx.closePath();
+          ctx.fill();
+        } else if (tf.kind === 'floating_island') {
+          ctx.fillRect(tf.x - tf.w / 2, hy - tf.h, tf.w, 34);
+          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2;
+          ctx.strokeRect(tf.x - tf.w / 2, hy - tf.h, tf.w, 34);
+        } else if (tf.kind === 'bridge') {
+          ctx.fillRect(tf.x - tf.w / 2, hy - 84, tf.w, 16);
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+          ctx.strokeRect(tf.x - tf.w / 2, hy - 84, tf.w, 16);
+        } else if (tf.kind !== 'city_wall') {
+          ctx.fillRect(tf.x - tf.w / 2, hy - tf.h, tf.w, tf.h);
+          ctx.strokeStyle = tf.kind === 'vine_wall' ? '#4ade80' : '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tf.x - tf.w / 2, hy - tf.h, tf.w, tf.h);
+        }
+        if (tf.kind !== 'city_wall') {
+          ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${tf.label}${tf.climbable ? ' [W攀爬]' : ''}`, tf.x, hy - tf.h - 10);
+        }
+        ctx.restore();
+      }
+    }
+    function updateClimbing() {
+      if (!player || player.stamina <= 0 || (!keys['KeyW'] && !keys['ArrowUp'])) {
+        if (player) player.isClimbing = false;
+        return false;
+      }
+      let targetWall = null;
+      for (const tf of TERRAIN_FEATURES) {
+        if (Math.abs(player.x - tf.x) <= tf.w / 2 + 28 && player.h < tf.h) {
+          targetWall = tf;
+          break;
+        }
+      }
+      if (!targetWall) {
+        for (const pl of terrainPlatforms) {
+          if ((Math.abs(player.x - pl.x) < 28 || Math.abs(player.x - (pl.x + pl.w)) < 28) && player.h < pl.h) {
+            targetWall = { h: pl.h };
+            break;
+          }
+        }
+      }
+      if (!targetWall) {
+        player.isClimbing = false;
+        return false;
+      }
+      player.isClimbing = true;
+      player.onGround = false;
+      player.vh = 0;
+      player.h = Math.min(targetWall.h, (player.h || 0) + 4.8);
+      player.stamina = Math.max(0, player.stamina - 0.45);
+      return true;
+    }
     function isInsideSafeZone(x) { return x <= CITY_GATE_X; }
     function getBasicAtkMultForWorldLevel(wl = (saveData && saveData.worldLevel) || 1) {
       return ({ 1: 0.65, 2: 0.55, 3: 0.36, 4: 0.30, 5: 0.24 }[Math.max(1, Math.min(5, Math.floor(wl)))] || 0.36);
@@ -3738,17 +3816,63 @@
       dragonknight: 'def', valkyrie: 'cc', mage: 'heal', pyromancer: 'berserk',
       ranger: 'heal', sniper: 'cc'
     };
-    // ===== 全 52 位角色獨立特殊技能與大招定義（UNIQUE_CHAR_SKILLS） =====
+    // ===== 全 52 位角色獨立特殊技能與長按 E 蓄力技能定義（UNIQUE_CHAR_SKILLS） =====
     const UNIQUE_CHAR_SKILLS = Object.fromEntries(Object.values(CHARACTERS).map((ch, idx) => [
       ch.id,
       {
         eName: `${ch.name}·${ch.skillName}`,
+        holdName: `${ch.name}·極意${ch.skillName}`,
         qName: `${ch.name}·${ch.ultName}`,
         style: `${ch.id}_unique_${idx}`,
         fxColor: ch.color || '#38bdf8',
-        desc: `【專屬】${ch.name}獨有技能演出與效果（${ch.skillName} / ${ch.ultName}）`
+        desc: `【專屬】${ch.name}獨有技能演出與效果（${ch.skillName} / ${ch.ultName}）`,
+        holdDesc: `【長按 E】蓄力 0.4s 施放強化版「${ch.name}·極意${ch.skillName}」`
       }
     ]));
+
+    function triggerHoldSkill() {
+      if (appMode !== 'playing' || learnTimer > 0 || !player || (player.holdSkCooldown || 0) > 0) return { ok: false };
+      const ch = getCurrentCharacter(), wp = getCurrentWeapon();
+      const singleTrait = getSingleSkillTrait(ch);
+      const u = UNIQUE_CHAR_SKILLS[ch.id] || { holdName: ch.skillName, fxColor: ch.color || '#38bdf8' };
+      player.holdSkCooldown = 180;
+      player.invincibleTimer = Math.max(player.invincibleTimer || 0, 20);
+      skillEffects.push({ kind: 'ring', x: player.x, z: player.z, y: player.z - 42, r: 190, color: u.fxColor, timer: 32, maxTimer: 32 });
+      addText(player.x, player.z - 156, `✨ 長按蓄力：${u.holdName}!`, '#fde047');
+
+      if (singleTrait === 'summon') {
+        const mode = CHARACTER_SKILL_MODES[ch.id];
+        spawnSummon((mode && mode.summonId) || undefined);
+      } else if (singleTrait === 'lifesteal') {
+        const healAmt = Math.max(24, Math.round(player.maxHp * 0.32));
+        for (const en of enemies) {
+          if (en.hp > 0 && Math.hypot(en.x - player.x, en.z - player.z) < 340) {
+            damageEnemy(en, Math.round(wp.dmg * 2.1), '#f43f5e', '🩸極意吸血', { knockback: 14 });
+          }
+        }
+        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+      } else if (singleTrait === 'cc') {
+        for (const en of enemies) {
+          if (en.hp > 0 && Math.hypot(en.x - player.x, en.z - player.z) < 400) {
+            en.freezeTimer = Math.max(en.freezeTimer || 0, 180);
+            en.stunTimer = Math.max(en.stunTimer || 0, 120);
+          }
+        }
+      } else if (singleTrait === 'def') {
+        player.shield = (player.shield || 0) + Math.round(player.maxHp * 0.55);
+        player.defBuffTimer = 480;
+      } else if (singleTrait === 'berserk') {
+        player.berserkTimer = 480;
+        player.atkBuffTimer = Math.max(player.atkBuffTimer || 0, 480);
+        player.hasteTimer = Math.max(player.hasteTimer || 0, 480);
+        player.flameAuraTimer = 480;
+      } else if (singleTrait === 'heal') {
+        player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.55));
+        player.stamina = player.maxStamina;
+      }
+      enemies = enemies.filter((e) => e.hp > 0);
+      return { ok: true, name: u.holdName, trait: singleTrait };
+    }
 
     // ===== 每個角色 E 技能嚴格限定【單一特性】且僅法師 (catalyst) 可擁有非攻擊召喚物 =====
     function getSingleSkillTrait(ch) {
@@ -5213,6 +5337,20 @@
           autoSaveNow('periodic_10s');
         }
         if (IS_PURE_2D && player) player.z = GROUND_Y;
+        if (player) {
+          if (player.holdSkCooldown > 0) player.holdSkCooldown--;
+          if (keys['KeyE']) {
+            eHoldFrames++;
+            if (eHoldFrames >= HOLD_E_FRAMES && !eHoldFired) {
+              eHoldFired = true;
+              triggerHoldSkill();
+            }
+          } else {
+            eHoldFrames = 0;
+            eHoldFired = false;
+          }
+          updateClimbing();
+        }
       }
       if (introCutscene) {
         updateIntroCutscene();
@@ -5659,7 +5797,7 @@
       ctx.fillStyle = 'rgba(250,204,21,0.14)'; ctx.fillRect(cameraX, hy + 3, canvas.width, 4);
 
       if (currentZoneId === 'village') drawVillageStreet();
-      else if (currentZoneId === 'world') { drawVillageStreet(); drawCityGateWall(); }
+      else if (currentZoneId === 'world') { drawVillageStreet(); drawCityGateWall(); drawTerrainFeatures(); }
       else if (CITY_IDS.includes(currentZoneId)) drawCityLandmark(currentZoneId);
       for (const sm of summons) {
         const bob = Math.sin(worldTime * 0.1 + sm.x) * 4;
